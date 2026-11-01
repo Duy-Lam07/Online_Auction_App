@@ -1,11 +1,13 @@
 package com.auction.server.dao;
 
+
+
+import com.auction.common.dto.UserProfileDTO;
 import com.auction.common.moder.users.Admin;
 import com.auction.common.moder.users.Bidder;
 import com.auction.common.moder.users.Seller;
 import com.auction.common.moder.users.User;
 import com.auction.server.database.DatabaseConnection;
-import com.auction.common.dto.UserProfileDTO;
 
 
 import java.sql.Connection;
@@ -99,7 +101,7 @@ public class UserDAO {
             pstmt.setString(2, user.getPassword());
             pstmt.setString(3, user.getRoleDescription().name());
             pstmt.setLong(4, user.getBalance());
-            pstmt.setLong(5, user.getUnavailableBalance());
+            pstmt.setLong(5, user.getUnvailableBalance());
             pstmt.setString(6, user.getId());
 
             return pstmt.executeUpdate() > 0;
