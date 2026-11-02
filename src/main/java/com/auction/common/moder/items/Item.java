@@ -2,7 +2,7 @@ package com.auction.common.moder.items;
 
 import com.auction.common.moder.Entity;
 
-public class Item extends Entity{
+public abstract class Item extends Entity{
     private String name;
     private String description;
     private String category;
