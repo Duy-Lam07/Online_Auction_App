@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextArea?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
@@ -34,14 +35,18 @@
         <!-- Phần nội dung chính chia 2 cột -->
         <HBox spacing="30.0" VBox.vgrow="ALWAYS">
             <children>
-                <!-- Cột trái: Khung ảnh sản phẩm lớn -->
-                <AnchorPane prefHeight="580.0" prefWidth="450.0" style="-fx-background-color: #1b263b; -fx-background-radius: 10;" HBox.hgrow="ALWAYS" />
+                <!-- Cột trái: Khung chứa ảnh sản phẩm lớn -->
+                <AnchorPane prefHeight="580.0" prefWidth="450.0" style="-fx-background-color: #1b263b; -fx-background-radius: 10;" HBox.hgrow="ALWAYS">
+                    <children>
+                        <ImageView fx:id="imgProduct" fitHeight="580.0" fitWidth="450.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
+                    </children>
+                </AnchorPane>
 
                 <!-- Cột phải: Thông tin chi tiết & Bảng thông số & Nút Join -->
                 <VBox prefWidth="480.0" spacing="12.0" HBox.hgrow="ALWAYS">
                     <children>
                         <!-- Tiêu đề sản phẩm -->
-                        <Label text="Đang tải..." textFill="#1b263b">
+                        <Label fx:id="lblProductName" text="Đang tải..." textFill="#1b263b">
                             <font>
                                 <Font name="System Bold" size="24.0" />
                             </font>
@@ -50,12 +55,12 @@
                         <!-- Current Bid và Timer -->
                         <HBox alignment="CENTER_LEFT" spacing="20.0">
                             <children>
-                                <Label text="Current Bid: $0" textFill="#2e7d32">
+                                <Label fx:id="lblCurrentBid" text="Current Bid: --" textFill="#2e7d32">
                                     <font>
                                         <Font name="System Bold" size="16.0" />
                                     </font>
                                 </Label>
-                                <Label style="-fx-background-color: #fce4ec; -fx-text-fill: #c2185b; -fx-background-radius: 4; -fx-padding: 3 8;" text="--:--:--">
+                                <Label fx:id="lblRemainingTime" style="-fx-background-color: #fce4ec; -fx-text-fill: #c2185b; -fx-background-radius: 4; -fx-padding: 3 8;" text="--:--:--">
                                     <font>
                                         <Font name="System Bold" size="12.0" />
                                     </font>
@@ -71,7 +76,7 @@
                                         <Font name="System Bold" size="12.0" />
                                     </font>
                                 </Label>
-                                <TextArea editable="false" prefHeight="80.0" prefWidth="200.0" style="-fx-control-inner-background: white;" />
+                                <TextArea fx:id="txtDescription" editable="false" prefHeight="80.0" prefWidth="200.0" style="-fx-control-inner-background: white;" />
                             </children>
                         </VBox>
 
@@ -93,29 +98,29 @@
                                     </rowConstraints>
                                     <children>
                                         <Label text="Giá khởi điểm:" textFill="#6b7280" />
-                                        <Label text="--" textFill="#1b263b" GridPane.columnIndex="1" />
+                                        <Label fx:id="lblStartingPrice" text="--" textFill="#1b263b" GridPane.columnIndex="1" />
 
                                         <Label text="Bước giá:" textFill="#6b7280" GridPane.rowIndex="1" />
-                                        <Label text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                        <Label fx:id="lblStepPrice" text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
                                         <Label text="Tình trạng:" textFill="#6b7280" GridPane.rowIndex="2" />
-                                        <Label text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                        <Label fx:id="lblStatus" text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
                                         <Label text="Danh mục hàng:" textFill="#6b7280" GridPane.rowIndex="3" />
-                                        <Label text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                                        <Label fx:id="lblCategory" text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="3" />
 
                                         <Label text="Xuất xứ:" textFill="#6b7280" GridPane.rowIndex="4" />
-                                        <Label text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                                        <Label fx:id="lblOrigin" text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="4" />
 
                                         <Label text="Người bán:" textFill="#6b7280" GridPane.rowIndex="5" />
-                                        <Label text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                                        <Label fx:id="lblSeller" text="--" textFill="#1b263b" GridPane.columnIndex="1" GridPane.rowIndex="5" />
                                     </children>
                                 </GridPane>
                             </children>
                         </VBox>
 
                         <!-- Nút Join Bidding Room -->
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleJoinRoom" style="-fx-background-color: #1b263b; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="● Join Bidding Room">
+                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleJoinBiddingRoom" style="-fx-background-color: #1b263b; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="● Join Bidding Room">
                             <font>
                                 <Font name="System Bold" size="14.0" />
                             </font>

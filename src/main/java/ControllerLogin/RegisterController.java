@@ -1,5 +1,6 @@
 package ControllerLogin;
 
+import javafx.event.Event;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -7,89 +8,127 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
-import java.io.IOException;
+import java.net.URL;
 
 public class RegisterController {
 
-    // Thêm 2 trường cấu hình server ở màn hình đăng ký
-    @FXML
-    private TextField hostField;
+    // Khai báo hỗ trợ linh hoạt tên fx:id trong FXML
+    @FXML private TextField usernameField;
+    @FXML private TextField txtUsername;
 
-    @FXML
-    private TextField portField;
+    @FXML private PasswordField passwordField;
+    @FXML private PasswordField txtPassword;
 
-    @FXML
-    private TextField usernameField;
-
-    @FXML
-    private TextField emailField;
-
-    @FXML
-    private PasswordField passwordField;
-
-    @FXML
-    private PasswordField confirmPasswordField;
+    @FXML private PasswordField confirmPasswordField;
+    @FXML private PasswordField txtConfirmPassword;
 
     @FXML
     public void handleRegister(ActionEvent event) {
-        String username = usernameField != null ? usernameField.getText().trim() : "";
-        String email = emailField != null ? emailField.getText().trim() : "";
-        String password = passwordField != null ? passwordField.getText().trim() : "";
-        String confirmPassword = confirmPasswordField != null ? confirmPasswordField.getText().trim() : "";
+        String username = getUsernameInput();
+        String password = getPasswordInput();
+        String confirmPassword = getConfirmPasswordInput();
 
-        // Kiểm tra trống
-        if (username.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
-            showAlert(AlertType.WARNING, "Cảnh báo", "Vui lòng điền đầy đủ tất cả các trường thông tin!");
+        if (username.isEmpty() || password.isEmpty()) {
+            showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Vui lòng điền đầy đủ tên đăng nhập và mật khẩu!");
             return;
         }
 
-        // Kiểm tra mật khẩu khớp nhau
         if (!password.equals(confirmPassword)) {
-            showAlert(AlertType.ERROR, "Lỗi đăng ký", "Mật khẩu xác nhận không khớp!");
+            showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Mật khẩu xác nhận không trùng khớp!");
             return;
         }
 
-        // Thực hiện đăng ký vào bộ nhớ chung
+        // Thực hiện đăng ký
         boolean success = UserManager.register(username, password);
+
         if (!success) {
-            showAlert(AlertType.ERROR, "Lỗi đăng ký", "Tên đăng nhập này đã tồn tại, vui lòng chọn tên khác!");
+            showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Tài khoản đã tồn tại! Vui lòng chọn tên khác.");
             return;
         }
 
-        // Đăng ký thành công -> Thông báo và chuyển về trang đăng nhập
-        showAlert(AlertType.INFORMATION, "Thành công", "Đăng ký tài khoản thành công! Hãy đăng nhập lại.");
-        switchToLogin(event);
-    }
-    @FXML
-    public void handleBackToLogin(ActionEvent event) {
+        // Đăng ký thành công -> Thông báo và tự động quay về trang đăng nhập
+        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đăng ký tài khoản thành công! Bạn sẽ được chuyển về màn hình đăng nhập.");
         switchToLogin(event);
     }
 
-    private void switchToLogin(ActionEvent event) {
+    // Xử lý khi bấm nút / link "Quay lại đăng nhập"
+    @FXML
+    public void handleBackToLogin(Event event) {
+        switchToLogin(event);
+    }
+
+    private void switchToLogin(Event event) {
+        // Danh sách các đường dẫn FXML đăng nhập có thể có trong dự án
+        String[] possiblePaths = {
+                "/com/example/demo2/giaodiendangnhap.fxml",
+                "/ControllerLogin/Login.fxml",
+                "/com/example/demo2/Login.fxml",
+                "/giaodiendangnhap.fxml",
+                "/Login.fxml"
+        };
+
+        URL url = null;
+        for (String path : possiblePaths) {
+            url = getClass().getResource(path);
+            if (url != null) break;
+        }
+
+        if (url == null) {
+            showAlert(Alert.AlertType.ERROR, "Lỗi chuyển cảnh", "Không tìm thấy file FXML Đăng nhập (giaodiendangnhap.fxml)!");
+            return;
+        }
+
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/demo2/giaodiendangnhap.fxml"));
+            FXMLLoader loader = new FXMLLoader(url);
             Parent root = loader.load();
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            Scene scene = new Scene(root);
-            stage.setScene(scene);
+            stage.setScene(new Scene(root, 900, 600));
+            stage.setTitle("AuctionUET - Đăng nhập");
+            stage.setResizable(false);
+            stage.setMaximized(false);
+            stage.centerOnScreen();
             stage.show();
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
-            showAlert(AlertType.ERROR, "Lỗi hệ thống", "Không thể quay lại màn hình đăng nhập: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể nạp màn hình Đăng nhập!");
         }
     }
 
-    private void showAlert(AlertType alertType, String title, String content) {
-        Alert alert = new Alert(alertType);
+    // --- HÀM HỖ TRỢ ĐỌC DỮ LIỆU AN TOÀN ---
+    private String getUsernameInput() {
+        if (usernameField != null && !usernameField.getText().trim().isEmpty()) return usernameField.getText().trim();
+        if (txtUsername != null && !txtUsername.getText().trim().isEmpty()) return txtUsername.getText().trim();
+        if (usernameField != null) return usernameField.getText().trim();
+        if (txtUsername != null) return txtUsername.getText().trim();
+        return "";
+    }
+
+    private String getPasswordInput() {
+        if (passwordField != null && !passwordField.getText().trim().isEmpty()) return passwordField.getText().trim();
+        if (txtPassword != null && !txtPassword.getText().trim().isEmpty()) return txtPassword.getText().trim();
+        if (passwordField != null) return passwordField.getText().trim();
+        if (txtPassword != null) return txtPassword.getText().trim();
+        return "";
+    }
+
+    private String getConfirmPasswordInput() {
+        if (confirmPasswordField != null && !confirmPasswordField.getText().trim().isEmpty()) return confirmPasswordField.getText().trim();
+        if (txtConfirmPassword != null && !txtConfirmPassword.getText().trim().isEmpty()) return txtConfirmPassword.getText().trim();
+        if (confirmPasswordField != null) return confirmPasswordField.getText().trim();
+        if (txtConfirmPassword != null) return txtConfirmPassword.getText().trim();
+        return "";
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String msg) {
+        Alert alert = new Alert(type);
         alert.setTitle(title);
         alert.setHeaderText(null);
-        alert.setContentText(content);
+        alert.setContentText(msg);
         alert.showAndWait();
     }
 }

@@ -1,5 +1,6 @@
 package Controllerkhachhang;
 
+import ControllerLogin.UserManager;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -12,205 +13,250 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 
 import java.io.File;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 public class SellerDashboardController {
 
-    // --- CÁC TRƯỜNG NHẬP LIỆU BÊN TRÁI ---
+    // --- FORM NHẬP THÔNG TIN (BÊN TRÁI) ---
     @FXML private TextField txtProductName;
     @FXML private TextField txtStartingPrice;
     @FXML private TextField txtStepPrice;
     @FXML private TextArea txtDescription;
 
-    @FXML private ToggleGroup categoryGroup;
-    @FXML private ToggleButton btnCategoryArt;
-    @FXML private ToggleButton btnCategoryElectronic;
-    @FXML private ToggleButton btnCategoryVehicle;
+    // 3 Nút danh mục
+    @FXML private Button btnArt;
+    @FXML private Button btnElectronic;
+    @FXML private Button btnVehicle;
 
+    // Thời gian bắt đầu
     @FXML private DatePicker dpStartDate;
     @FXML private TextField txtStartHour;
-    @FXML private TextField txtStartMinute;
-    @FXML private TextField txtStartSecond;
+    @FXML private TextField txtStartMin;
+    @FXML private TextField txtStartSec;
 
+    // Thời gian kết thúc
     @FXML private DatePicker dpEndDate;
     @FXML private TextField txtEndHour;
-    @FXML private TextField txtEndMinute;
-    @FXML private TextField txtEndSecond;
+    @FXML private TextField txtEndMin;
+    @FXML private TextField txtEndSec;
 
-    @FXML private ImageView imgProduct;
+    // Ảnh xem trước
+    @FXML private ImageView imgProductPreview;
 
-    // --- BẢNG BÊN PHẢI ---
-    @FXML private TableView<Product> tableProduct;
-    @FXML private TableColumn<Product, String> colName;
+    // --- BẢNG DANH SÁCH SẢN PHẨM (BÊN PHẢI) ---
+    @FXML private TableView<Product> tableProducts;
+    @FXML private TableColumn<Product, String> colProductName;
     @FXML private TableColumn<Product, String> colStartingPrice;
     @FXML private TableColumn<Product, String> colEndTime;
     @FXML private TableColumn<Product, String> colStatus;
     @FXML private TableColumn<Product, String> colCurrentPrice;
 
-    // Lấy danh sách sản phẩm dùng chung từ ProductManager
-    private final ObservableList<Product> productList = ProductManager.getInstance().getProductList();
-    private String selectedImagePath = "";
+    private String selectedCategory = "Art"; // Mặc định danh mục chọn ban đầu
+    private String uploadedImagePath = "";
     private final DecimalFormat formatter = new DecimalFormat("#,###");
 
     @FXML
     public void initialize() {
-        // 1. Ánh xạ dữ liệu cột không xài Reflection (Khắc phục lỗi trống cột Tên)
-        colName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
-        colStartingPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getStartingPrice())));
-        colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
-        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
-        colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice())));
+        // Cấu hình các cột cho Bảng
+        if (colProductName != null) colProductName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
+        if (colStartingPrice != null) colStartingPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getStartingPrice()) + " VNĐ"));
+        if (colEndTime != null) colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
+        if (colStatus != null) colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
+        if (colCurrentPrice != null) colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNĐ"));
 
-        tableProduct.setItems(productList);
-
-        // 2. Click sản phẩm bên bảng -> Tự động đổ thông tin sang Form bên trái
-        tableProduct.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+        // Lắng nghe sự kiện chọn dòng trên bảng để đổ dữ liệu ngược lại Form
+        tableProducts.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
-                fillFormFromProduct(newVal);
+                populateForm(newVal);
             }
         });
+
+        // Đặt màu mặc định cho 3 nút danh mục (Art được chọn đầu tiên)
+        updateCategoryButtonsUI();
+
+        // Nạp danh sách sản phẩm hiện tại
+        loadProductData();
     }
 
-    // Nút phân loại sản phẩm
+    // XỬ LÝ SỰ KIỆN CHỌN 1 TRONG 3 NÚT DANH MỤC
     @FXML
     private void handleSelectCategory(ActionEvent event) {
-        ToggleButton btn = (ToggleButton) event.getSource();
-        if (btn.isSelected()) {
-            btn.setStyle("-fx-background-color: #3B82F6; -fx-text-fill: #FFFFFF; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px;");
+        Button clickedButton = (Button) event.getSource();
+
+        if (clickedButton == btnArt) {
+            selectedCategory = "Art";
+        } else if (clickedButton == btnElectronic) {
+            selectedCategory = "Electronic";
+        } else if (clickedButton == btnVehicle) {
+            selectedCategory = "Vehicle";
         }
+
+        updateCategoryButtonsUI();
     }
 
-    // Upload Ảnh
+    // Cập nhật giao diện nổi bật cho 1 nút được chọn và mờ 2 nút còn lại
+    private void updateCategoryButtonsUI() {
+        String activeStyle = "-fx-background-color: #2b7fff; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand; -fx-font-weight: bold;";
+        String inactiveStyle = "-fx-background-color: #a0aec0; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;";
+
+        if (btnArt != null) btnArt.setStyle("Art".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
+        if (btnElectronic != null) btnElectronic.setStyle("Electronic".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
+        if (btnVehicle != null) btnVehicle.setStyle("Vehicle".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
+    }
+
+    // TẢI ẢNH TỪ MÁY TÍNH
     @FXML
-    private void handleUploadPhoto() {
+    private void handleUploadPhoto(ActionEvent event) {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Chọn ảnh sản phẩm");
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg"));
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg")
+        );
+        File selectedFile = fileChooser.showOpenDialog(((Node) event.getSource()).getScene().getWindow());
 
-        File file = fileChooser.showOpenDialog(txtProductName.getScene().getWindow());
-        if (file != null) {
-            selectedImagePath = file.toURI().toString();
-            imgProduct.setImage(new Image(selectedImagePath));
-        }
-    }
-
-    // NÚT THÊM SẢN PHẨM (MÀU XANH BIỂN)
-    @FXML
-    private void handleAddProduct() {
-        if (!validateInput()) return;
-
-        Product newProduct = buildProductFromInputs();
-        productList.add(newProduct);
-        ProductManager.getInstance().saveProductsToFile(); // Lưu dữ liệu xuống file tĩnh
-
-        tableProduct.getSelectionModel().select(newProduct);
-        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã thêm sản phẩm mới vào danh sách!");
-    }
-
-    // NÚT CẬP NHẬT (MÀU XANH LÁ)
-    @FXML
-    private void handleUpdateProduct() {
-        Product selectedProduct = tableProduct.getSelectionModel().getSelectedItem();
-
-        if (selectedProduct == null) {
-            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm trong bảng bên phải để cập nhật!");
-            return;
-        }
-
-        if (!validateInput()) return;
-
-        double newStartingPrice = parsePrice(txtStartingPrice.getText());
-
-        selectedProduct.setName(txtProductName.getText().trim());
-        selectedProduct.setStartingPrice(newStartingPrice);
-        selectedProduct.setCurrentPrice(newStartingPrice); // <-- BỔ SUNG DÒNG NÀY ĐỂ ĐỒNG BỘ GIÁ HIỆN TẠI
-        selectedProduct.setStepPrice(parsePrice(txtStepPrice.getText()));
-        selectedProduct.setDescription(txtDescription.getText().trim());
-        selectedProduct.setCategory(getSelectedCategoryText());
-        selectedProduct.setStartDateTime(parseDateTime(dpStartDate.getValue(), txtStartHour.getText(), txtStartMinute.getText(), txtStartSecond.getText()));
-        selectedProduct.setEndDateTime(parseDateTime(dpEndDate.getValue(), txtEndHour.getText(), txtEndMinute.getText(), txtEndSecond.getText()));
-        selectedProduct.setImagePath(selectedImagePath);
-
-        tableProduct.refresh();
-        ProductManager.getInstance().saveProductsToFile(); // Lưu xuống file tĩnh
-        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã lưu cập nhật thông tin sản phẩm!");
-    }
-    // NÚT XÓA (MÀU ĐỎ)
-    @FXML
-    private void handleDeleteProduct() {
-        Product selectedProduct = tableProduct.getSelectionModel().getSelectedItem();
-
-        if (selectedProduct == null) {
-            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm trong bảng trước khi xóa!");
-            return;
-        }
-
-        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmAlert.setTitle("Xác nhận xóa");
-        confirmAlert.setHeaderText(null);
-        confirmAlert.setContentText("Bạn có chắc muốn xóa sản phẩm '" + selectedProduct.getName() + "' không?");
-
-        confirmAlert.showAndWait().ifPresent(buttonType -> {
-            if (buttonType == ButtonType.OK) {
-                productList.remove(selectedProduct);
-                clearForm();
-                ProductManager.getInstance().saveProductsToFile(); // Lưu dữ liệu xuống file tĩnh
-                showAlert(Alert.AlertType.INFORMATION, "Thông báo", "Đã xóa sản phẩm khỏi danh sách!");
+        if (selectedFile != null) {
+            uploadedImagePath = selectedFile.toURI().toString();
+            try {
+                imgProductPreview.setImage(new Image(uploadedImagePath));
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-        });
+        }
     }
 
-    // NÚT QUAY LẠI MÀN HÌNH CHÍNH
+    // THÊM SẢN PHẨM MỚI
+    @FXML
+    private void handleAddProduct(ActionEvent event) {
+        Product p = buildProductFromInput();
+        if (p == null) return;
+
+        ProductManager.getInstance().addProduct(p);
+        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã thêm sản phẩm đăng đấu giá thành công!");
+        clearForm();
+        loadProductData();
+    }
+
+    // CẬP NHẬT SẢN PHẨM DANG CHỌN
+    @FXML
+    private void handleUpdateProduct(ActionEvent event) {
+        Product selected = tableProducts.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm trong bảng để cập nhật!");
+            return;
+        }
+
+        Product updatedData = buildProductFromInput();
+        if (updatedData == null) return;
+
+        selected.setName(updatedData.getName());
+        selected.setStartingPrice(updatedData.getStartingPrice());
+        selected.setStepPrice(updatedData.getStepPrice());
+        selected.setDescription(updatedData.getDescription());
+        selected.setCategory(selectedCategory);
+        selected.setImagePath(uploadedImagePath);
+        selected.setEndDateTime(updatedData.getEndDateTime());
+
+        tableProducts.refresh();
+        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Cập nhật thông tin sản phẩm thành công!");
+    }
+
+    // XÓA SẢN PHẨM DANG CHỌN
+    @FXML
+    private void handleDeleteProduct(ActionEvent event) {
+        Product selected = tableProducts.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm cần xóa trong bảng!");
+            return;
+        }
+
+        ProductManager.getInstance().removeProduct(selected);
+        clearForm();
+        loadProductData();
+        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm thành công!");
+    }
+
+    // QUAY LẠI MÀN HÌNH CHÍNH
     @FXML
     private void handleBackToMain(ActionEvent event) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/Manhinhchinhdaugiasanpham/Mainmenu.fxml"));
             Parent root = loader.load();
-            Scene currentScene = ((Node) event.getSource()).getScene();
-            currentScene.setRoot(root);
+            Scene scene = ((Node) event.getSource()).getScene();
+            scene.setRoot(root);
         } catch (Exception e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Lỗi chuyển cảnh", "Không thể tải giao diện màn hình chính!");
+            showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể quay lại màn hình chính!");
         }
     }
 
-    // --- HÀM HỖ TRỢ ---
+    private void loadProductData() {
+        ObservableList<Product> products = ProductManager.getInstance().getAllProducts();
+        tableProducts.setItems(products);
+        tableProducts.refresh();
+    }
 
-    private void fillFormFromProduct(Product p) {
+    private Product buildProductFromInput() {
+        String name = txtProductName.getText().trim();
+        String startPriceStr = txtStartingPrice.getText().trim();
+        String stepPriceStr = txtStepPrice.getText().trim();
+        String desc = txtDescription.getText().trim();
+
+        if (name.isEmpty() || startPriceStr.isEmpty() || stepPriceStr.isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng điền đầy đủ tên, giá khởi điểm và bước giá!");
+            return null;
+        }
+
+        double startPrice, stepPrice;
+        try {
+            startPrice = Double.parseDouble(startPriceStr.replaceAll(",", "").replaceAll("\\.", ""));
+            stepPrice = Double.parseDouble(stepPriceStr.replaceAll(",", "").replaceAll("\\.", ""));
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Giá khởi điểm và bước giá phải là con số hợp lệ!");
+            return null;
+        }
+
+        // Xử lý ngày kết thúc
+        LocalDate endDate = dpEndDate.getValue() != null ? dpEndDate.getValue() : LocalDate.now().plusDays(1);
+        int hour = parseTime(txtEndHour != null ? txtEndHour.getText() : "10", 10);
+        int min = parseTime(txtEndMin != null ? txtEndMin.getText() : "00", 0);
+        LocalDateTime endDateTime = endDate.atTime(hour, min);
+
+        String currentUser = UserManager.getCurrentUser();
+        Product product = new Product(name, startPrice, stepPrice, desc, uploadedImagePath, endDateTime);
+        product.setCategory(selectedCategory);
+        product.setOwnerUsername(currentUser != null ? currentUser : "SellerA");
+        return product;
+    }
+
+    private void populateForm(Product p) {
         txtProductName.setText(p.getName());
-        txtStartingPrice.setText(formatter.format(p.getStartingPrice()));
-        txtStepPrice.setText(formatter.format(p.getStepPrice()));
+        txtStartingPrice.setText(String.valueOf((long) p.getStartingPrice()));
+        txtStepPrice.setText(String.valueOf((long) p.getStepPrice()));
         txtDescription.setText(p.getDescription());
 
-        if ("🎨 Art".equals(p.getCategory())) categoryGroup.selectToggle(btnCategoryArt);
-        else if ("💻 Electronic".equals(p.getCategory())) categoryGroup.selectToggle(btnCategoryElectronic);
-        else if ("🚗 Vehicle".equals(p.getCategory())) categoryGroup.selectToggle(btnCategoryVehicle);
-        else categoryGroup.selectToggle(null);
+        selectedCategory = p.getCategory() != null ? p.getCategory() : "Art";
+        updateCategoryButtonsUI();
 
-        if (p.getStartDateTime() != null) {
-            dpStartDate.setValue(p.getStartDateTime().toLocalDate());
-            txtStartHour.setText(String.format("%02d", p.getStartDateTime().getHour()));
-            txtStartMinute.setText(String.format("%02d", p.getStartDateTime().getMinute()));
-            txtStartSecond.setText(String.format("%02d", p.getStartDateTime().getSecond()));
+        uploadedImagePath = p.getImagePath();
+        if (uploadedImagePath != null && !uploadedImagePath.isEmpty()) {
+            try {
+                imgProductPreview.setImage(new Image(uploadedImagePath));
+            } catch (Exception e) {
+                imgProductPreview.setImage(null);
+            }
+        } else {
+            imgProductPreview.setImage(null);
         }
 
         if (p.getEndDateTime() != null) {
             dpEndDate.setValue(p.getEndDateTime().toLocalDate());
-            txtEndHour.setText(String.format("%02d", p.getEndDateTime().getHour()));
-            txtEndMinute.setText(String.format("%02d", p.getEndDateTime().getMinute()));
-            txtEndSecond.setText(String.format("%02d", p.getEndDateTime().getSecond()));
-        }
-
-        selectedImagePath = p.getImagePath();
-        if (selectedImagePath != null && !selectedImagePath.isEmpty()) {
-            imgProduct.setImage(new Image(selectedImagePath));
-        } else {
-            imgProduct.setImage(null);
+            if (txtEndHour != null) txtEndHour.setText(String.format("%02d", p.getEndDateTime().getHour()));
+            if (txtEndMin != null) txtEndMin.setText(String.format("%02d", p.getEndDateTime().getMinute()));
         }
     }
 
@@ -219,70 +265,18 @@ public class SellerDashboardController {
         txtStartingPrice.clear();
         txtStepPrice.clear();
         txtDescription.clear();
-        if (categoryGroup != null) categoryGroup.selectToggle(null);
-        dpStartDate.setValue(null);
-        txtStartHour.clear(); txtStartMinute.clear(); txtStartSecond.clear();
-        dpEndDate.setValue(null);
-        txtEndHour.clear(); txtEndMinute.clear(); txtEndSecond.clear();
-        imgProduct.setImage(null);
-        selectedImagePath = "";
-        tableProduct.getSelectionModel().clearSelection();
+        imgProductPreview.setImage(null);
+        uploadedImagePath = "";
+        selectedCategory = "Art";
+        updateCategoryButtonsUI();
     }
 
-    private Product buildProductFromInputs() {
-        String name = txtProductName.getText().trim();
-        double startPrice = parsePrice(txtStartingPrice.getText());
-        double stepPrice = parsePrice(txtStepPrice.getText());
-        String desc = txtDescription.getText().trim();
-        String category = getSelectedCategoryText();
-        LocalDateTime startDT = parseDateTime(dpStartDate.getValue(), txtStartHour.getText(), txtStartMinute.getText(), txtStartSecond.getText());
-        LocalDateTime endDT = parseDateTime(dpEndDate.getValue(), txtEndHour.getText(), txtEndMinute.getText(), txtEndSecond.getText());
-
-        return new Product(name, startPrice, stepPrice, desc, category, startDT, endDT, selectedImagePath);
-    }
-
-    private double parsePrice(String text) {
-        if (text == null) return 0;
-        String cleanText = text.replaceAll(",", "").replaceAll("\\s+", "").trim();
-        return Double.parseDouble(cleanText);
-    }
-
-    private String getSelectedCategoryText() {
-        Toggle selected = categoryGroup.getSelectedToggle();
-        return (selected != null) ? ((ToggleButton) selected).getText() : "";
-    }
-
-    private LocalDateTime parseDateTime(LocalDate date, String h, String m, String s) {
-        if (date == null) return null;
-        int hour = (h == null || h.trim().isEmpty()) ? 0 : Integer.parseInt(h.trim());
-        int minute = (m == null || m.trim().isEmpty()) ? 0 : Integer.parseInt(m.trim());
-        int second = (s == null || s.trim().isEmpty()) ? 0 : Integer.parseInt(s.trim());
-        return LocalDateTime.of(date, LocalTime.of(hour, minute, second));
-    }
-
-    private boolean validateInput() {
-        if (txtProductName.getText().trim().isEmpty() ||
-                txtStartingPrice.getText().trim().isEmpty() ||
-                txtStepPrice.getText().trim().isEmpty() ||
-                dpStartDate.getValue() == null ||
-                dpEndDate.getValue() == null) {
-            showAlert(Alert.AlertType.ERROR, "Lỗi nhập liệu", "Vui lòng nhập đầy đủ các thông tin bắt buộc bên trái!");
-            return false;
-        }
-
+    private int parseTime(String text, int defaultVal) {
         try {
-            double price = parsePrice(txtStartingPrice.getText());
-            double step = parsePrice(txtStepPrice.getText());
-            if (price <= 0 || step <= 0) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi nhập liệu", "Giá khởi điểm và Bước giá phải lớn hơn 0!");
-                return false;
-            }
-        } catch (NumberFormatException e) {
-            showAlert(Alert.AlertType.ERROR, "Lỗi nhập liệu", "Giá khởi điểm và Bước giá phải là định dạng số!");
-            return false;
+            return Integer.parseInt(text.trim());
+        } catch (Exception e) {
+            return defaultVal;
         }
-
-        return true;
     }
 
     private void showAlert(Alert.AlertType type, String title, String msg) {

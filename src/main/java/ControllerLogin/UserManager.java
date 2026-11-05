@@ -1,31 +1,79 @@
 package ControllerLogin;
 
+import java.io.*;
 import java.util.HashMap;
 import java.util.Map;
 
 public class UserManager {
-    // Lưu tài khoản: Key = Tên đăng nhập, Value = Mật khẩu
-    private static final Map<String, String> userDatabase = new HashMap<>();
+    private static String currentUser = "SellerA";
+    private static final String FILE_PATH = "users.dat";
+    private static Map<String, String> userDatabase = new HashMap<>();
 
     static {
-        // 👉 Ní sửa lại tên đăng nhập và mật khẩu admin ở đây nhé:
-        userDatabase.put("admin", "123456");
+        loadUsersFromFile();
+        // Mặc định tạo các tài khoản dùng thử nếu chưa có
+        if (!userDatabase.containsKey("SellerA")) userDatabase.put("SellerA", "123456");
+        if (!userDatabase.containsKey("SellerB")) userDatabase.put("SellerB", "123456");
+        if (!userDatabase.containsKey("admin")) userDatabase.put("admin", "123456");
     }
 
-    // Hàm đăng ký tài khoản mới cho khách hàng
-    public static boolean register(String username, String password) {
-        if (userDatabase.containsKey(username)) {
-            return false; // Tên đăng nhập đã tồn tại
+    public static boolean checkLogin(String username, String password) {
+        if (username == null || password == null) return false;
+
+        String u = username.trim();
+        String p = password.trim();
+
+        if (userDatabase.containsKey(u) && userDatabase.get(u).equals(p)) {
+            currentUser = u;
+            return true;
         }
-        userDatabase.put(username, password);
+        return false;
+    }
+
+    public static boolean register(String username, String password) {
+        if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
+            return false;
+        }
+        String u = username.trim();
+        String p = password.trim();
+
+        if (userDatabase.containsKey(u)) {
+            return false; // Tài khoản đã tồn tại
+        }
+        userDatabase.put(u, p);
+        saveUsersToFile(); // Lưu ngay xuống đĩa cứng
         return true;
     }
 
-    // Hàm kiểm tra đăng nhập
-    public static boolean checkLogin(String username, String password) {
-        if (userDatabase.containsKey(username)) {
-            return userDatabase.get(username).equals(password);
+    public static String getCurrentUser() {
+        return currentUser;
+    }
+
+    public static void setCurrentUser(String username) {
+        currentUser = username;
+    }
+
+    // --- ĐỌC & LƯU TÀI KHOẢN XUỐNG FILE TĨNH ---
+    private static void saveUsersToFile() {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_PATH))) {
+            oos.writeObject(userDatabase);
+        } catch (IOException e) {
+            e.printStackTrace();
         }
-        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void loadUsersFromFile() {
+        File file = new File(FILE_PATH);
+        if (!file.exists()) return;
+
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
+            Object data = ois.readObject();
+            if (data instanceof Map) {
+                userDatabase = (Map<String, String>) data;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

@@ -2,19 +2,22 @@ package Controllerkhachhang;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 
 import java.io.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ProductManager {
     private static ProductManager instance;
+    private static final String FILE_PATH = "products.dat";
     private final ObservableList<Product> productList = FXCollections.observableArrayList();
-    private static final String FILE_PATH = "products.dat"; // Tệp lưu dữ liệu trên ổ cứng
 
     private ProductManager() {
-        loadProductsFromFile(); // Tự động load dữ liệu cũ khi khởi tạo
+        loadProductsFromFile();
+        if (productList.isEmpty()) {
+            initDefaultProducts();
+        }
     }
 
     public static synchronized ProductManager getInstance() {
@@ -24,34 +27,65 @@ public class ProductManager {
         return instance;
     }
 
-    public ObservableList<Product> getProductList() {
+    // LẤY TẤT CẢ SẢN PHẨM (SỬA LỖI getAllProducts)
+    public ObservableList<Product> getAllProducts() {
         return productList;
     }
 
-    public FilteredList<Product> getLiveProducts() {
-        return new FilteredList<>(productList, p -> "Đang diễn ra".equals(p.getStatus()));
+    // LẤY SẢN PHẨM ĐANG ĐẤU GIÁ
+    public ObservableList<Product> getLiveProducts() {
+        ObservableList<Product> live = FXCollections.observableArrayList();
+        LocalDateTime now = LocalDateTime.now();
+        for (Product p : productList) {
+            if (p.getEndDateTime() == null || p.getEndDateTime().isAfter(now)) {
+                live.add(p);
+            }
+        }
+        return live;
     }
 
-    // --- LƯU DỮ LIỆU XUỐNG FILE ---
+    // THÊM SẢN PHẨM (SỬA LỖI addProduct)
+    public void addProduct(Product product) {
+        if (product != null) {
+            productList.add(0, product);
+            saveProductsToFile();
+        }
+    }
+
+    // XÓA SẢN PHẨM (SỬA LỖI removeProduct)
+    public void removeProduct(Product product) {
+        if (product != null) {
+            productList.remove(product);
+            saveProductsToFile();
+        }
+    }
+
+    private void initDefaultProducts() {
+        Product p1 = new Product("UET Logo Pin", 1000000, 50000, "Vật phẩm lưu niệm UET", "", LocalDateTime.now().plusHours(15));
+        Product p2 = new Product("F4 Laptop", 10000000, 500000, "Laptop cấu hình cao", "", LocalDateTime.now().plusHours(20));
+        productList.add(p1);
+        productList.add(p2);
+        saveProductsToFile();
+    }
+
     public void saveProductsToFile() {
         try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_PATH))) {
-            List<Product> listToSave = new ArrayList<>(productList);
-            oos.writeObject(listToSave);
+            oos.writeObject(new ArrayList<>(productList));
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
-    // --- ĐỌC DỮ LIỆU TỪ FILE ---
     @SuppressWarnings("unchecked")
     private void loadProductsFromFile() {
         File file = new File(FILE_PATH);
         if (!file.exists()) return;
 
         try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
-            List<Product> loadedList = (List<Product>) ois.readObject();
-            productList.setAll(loadedList);
-        } catch (IOException | ClassNotFoundException e) {
+            List<Product> loaded = (List<Product>) ois.readObject();
+            productList.clear();
+            productList.addAll(loaded);
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }

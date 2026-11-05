@@ -1,13 +1,12 @@
 package ControllerLogin;
 
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -20,46 +19,46 @@ import java.net.URL;
 public class LoginController {
 
     @FXML private TextField usernameField;
+    @FXML private TextField txtUsername;
+
     @FXML private PasswordField passwordField;
+    @FXML private PasswordField txtPassword;
+
     @FXML private Label errorLabel;
+    @FXML private Label lblError;
 
     @FXML
     public void initialize() {
-        if (errorLabel != null) {
-            errorLabel.setText("");
-        }
+        showError("");
     }
 
     @FXML
     public void handleLogin(ActionEvent event) {
-        String username = usernameField != null ? usernameField.getText().trim() : "";
-        String password = passwordField != null ? passwordField.getText().trim() : "";
+        String username = getUsernameInput();
+        String password = getPasswordInput();
 
         if (username.isEmpty() || password.isEmpty()) {
-            if (errorLabel != null) {
-                errorLabel.setText("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!");
-            }
+            showError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!");
             return;
         }
 
         boolean isValid = UserManager.checkLogin(username, password);
 
         if (!isValid) {
-            if (errorLabel != null) {
-                errorLabel.setText("Tài khoản hoặc mật khẩu không chính xác!");
-            }
+            showError("Tài khoản hoặc mật khẩu không chính xác!");
             return;
         }
 
-        if (errorLabel != null) {
-            errorLabel.setText("");
-        }
+        showError("");
 
-        // PHÂN QUYỀN ĐĂNG NHẬP & BẬT FULLSCREEN (truyền tham số true ở cuối)
-        if (username.equals("admin")) {
+        // ĐỒNG BỘ TÀI KHOẢN ĐĂNG NHẬP HIỆN TẠI VÀO USERMANAGER
+        UserManager.setCurrentUser(username);
+
+        // PHÂN QUYỀN ĐĂNG NHẬP & BẬT FULLSCREEN
+        if ("admin".equalsIgnoreCase(username)) {
             loadStage(event, "/trangdaugia/dau-gia.fxml", "AuctionUET - Quản trị Admin", true);
         } else {
-            // 👉 Chuyển sang Mainmenu của khách hàng và BẬT PHÓNG TO TOÀN MÀN HÌNH (true)
+            // Chuyển sang Mainmenu của khách hàng và BẬT PHÓNG TO TOÀN MÀN HÌNH (true)
             loadStage(event, "/Manhinhchinhdaugiasanpham/Mainmenu.fxml", "AuctionUET - Khách Hàng", true);
         }
     }
@@ -68,7 +67,7 @@ public class LoginController {
         try {
             URL url = getClass().getResource(fxmlPath);
             if (url == null) {
-                System.err.println("Không tìm thấy file FXML: " + fxmlPath);
+                showError("Không tìm thấy file FXML: " + fxmlPath);
                 return;
             }
 
@@ -76,7 +75,7 @@ public class LoginController {
             Parent root = loader.load();
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            Scene scene = new Scene(root); // Không đặt kích thước cứng để giao diện tự co giãn
+            Scene scene = new Scene(root);
             stage.setScene(scene);
             stage.setTitle(title);
 
@@ -87,13 +86,36 @@ public class LoginController {
 
         } catch (IOException e) {
             e.printStackTrace();
+            showError("Lỗi không thể tải giao diện màn hình chính!");
         }
     }
 
+    // XỬ LÝ NÚT/LINK ĐĂNG KÝ (Hỗ trợ cả MouseEvent từ FXML)
     @FXML
-    public void handleSwitchToRegister(MouseEvent event) {
+    public void handleSwitchToRegister(Event event) {
+        showError("");
+
+        // Danh sách các đường dẫn FXML đăng ký (Ưu tiên đúng tệp giaodiendangki.fxml của bạn)
+        String[] possiblePaths = {
+                "/com/example/demo2/giaodiendangki.fxml",
+                "/com/example/demo2/giaodiendangky.fxml",
+                "/ControllerLogin/Register.fxml",
+                "/giaodiendangki.fxml"
+        };
+
+        URL url = null;
+        for (String path : possiblePaths) {
+            url = getClass().getResource(path);
+            if (url != null) break;
+        }
+
+        if (url == null) {
+            showError("Không tìm thấy file FXML Đăng ký (giaodiendangki.fxml)!");
+            return;
+        }
+
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/demo2/giaodiendangki.fxml"));
+            FXMLLoader loader = new FXMLLoader(url);
             Parent root = loader.load();
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
@@ -105,6 +127,29 @@ public class LoginController {
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
+            showError("Lỗi không thể nạp màn hình Đăng ký!");
         }
+    }
+
+    // --- HÀM HỖ TRỢ ĐỌC DỮ LIỆU VÀ BÁO LỖI AN TOÀN ---
+    private String getUsernameInput() {
+        if (usernameField != null && !usernameField.getText().trim().isEmpty()) return usernameField.getText().trim();
+        if (txtUsername != null && !txtUsername.getText().trim().isEmpty()) return txtUsername.getText().trim();
+        if (usernameField != null) return usernameField.getText().trim();
+        if (txtUsername != null) return txtUsername.getText().trim();
+        return "";
+    }
+
+    private String getPasswordInput() {
+        if (passwordField != null && !passwordField.getText().trim().isEmpty()) return passwordField.getText().trim();
+        if (txtPassword != null && !txtPassword.getText().trim().isEmpty()) return txtPassword.getText().trim();
+        if (passwordField != null) return passwordField.getText().trim();
+        if (txtPassword != null) return txtPassword.getText().trim();
+        return "";
+    }
+
+    private void showError(String message) {
+        if (errorLabel != null) errorLabel.setText(message);
+        if (lblError != null) lblError.setText(message);
     }
 }

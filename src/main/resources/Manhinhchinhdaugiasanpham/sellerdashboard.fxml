@@ -1,256 +1,225 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.ToggleButton?>
-<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.image.ImageView?>
-<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Pane?>
-<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="mainLayout" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="785.0" prefWidth="1266.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllerkhachhang.SellerDashboardController">
-   <top>
-      <HBox prefHeight="65.0" prefWidth="1000.0" spacing="5.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+<VBox prefHeight="720.0" prefWidth="1280.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllerkhachhang.SellerDashboardController">
+   <children>
+      <!-- THANH HEADER ĐẦU TRANG -->
+      <HBox alignment="CENTER_LEFT" prefHeight="50.0" style="-fx-background-color: #1b263b;">
+         <padding>
+            <Insets left="20.0" right="20.0" />
+         </padding>
          <children>
-            <HBox prefHeight="66.0" prefWidth="243.0">
+            <Label text="🔨 THE CURATOR" textFill="WHITE">
+               <font>
+                  <Font name="System Bold" size="18.0" />
+               </font>
+            </Label>
+         </children>
+      </HBox>
+
+      <!-- KHU VỰC NỘI DUNG CHÍNH (CHIA 2 CỘT TỶ LỆ) -->
+      <HBox spacing="20.0" VBox.vgrow="ALWAYS">
+         <padding>
+            <Insets bottom="20.0" left="20.0" right="20.0" top="15.0" />
+         </padding>
+         <children>
+            <!-- CỘT TRÁI: FORM FORM INFORMATION -->
+            <VBox prefWidth="480.0" spacing="10.0">
                <children>
-                  <Pane prefHeight="66.0" prefWidth="34.0" />
-                  <Label prefHeight="66.0" prefWidth="169.0" style="-fx-text-fill: #ffffff !important;" text="🔨THE CURATOR">
+                  <Label text="INFORMATION" textFill="#1b263b">
                      <font>
                         <Font name="System Bold" size="20.0" />
                      </font>
                   </Label>
-               </children>
-            </HBox>
-         </children>
-      </HBox>
-   </top>
-   <center>
-      <StackPane style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER">
-         <children>
-            <HBox alignment="CENTER" spacing="30.0">
-               <children>
-                  <!-- Cột bên trái: INFORMATION -->
-                  <VBox fillWidth="false" prefHeight="720.0" prefWidth="510.0" spacing="10.0">
+
+                  <!-- Các trường thông tin -->
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
                      <children>
-                        <Label prefHeight="42.0" prefWidth="184.0" text="INFORMATION">
-                           <font>
-                              <Font name="System Bold" size="21.0" />
-                           </font>
-                           <padding>
-                              <Insets left="20.0" top="10.0" />
-                           </padding>
-                        </Label>
-                        <HBox prefHeight="30.0" prefWidth="462.0" spacing="10.0">
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                           <children>
-                              <Label text="Tên sản phẩm :" textFill="#535353" />
-                              <TextField fx:id="txtProductName" prefHeight="30.0" prefWidth="354.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                           </children>
-                        </HBox>
-                        <HBox prefHeight="30.0" prefWidth="462.0" spacing="10.0">
-                           <children>
-                              <Label text="Giá khởi điểm :" textFill="#535353" />
-                              <TextField fx:id="txtStartingPrice" prefHeight="29.0" prefWidth="359.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                           </children>
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                        </HBox>
-                        <HBox prefHeight="30.0" prefWidth="462.0" spacing="10.0">
-                           <children>
-                              <Label prefHeight="18.0" prefWidth="80.0" text="Bước giá :     " textFill="#535353" />
-                              <TextField fx:id="txtStepPrice" prefHeight="30.0" prefWidth="357.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;">
-                                 <padding>
-                                    <Insets left="15.0" />
-                                 </padding>
-                              </TextField>
-                           </children>
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                        </HBox>
-                        <HBox prefHeight="66.0" prefWidth="474.0" spacing="10.0">
-                           <children>
-                              <Label prefHeight="18.0" prefWidth="128.0" text="Mô tả :" textFill="#535353" />
-                              <TextArea fx:id="txtDescription" prefHeight="66.0" prefWidth="406.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                           </children>
-                           <padding>
-                              <Insets left="25.0" />
-                           </padding>
-                        </HBox>
-                        <Label text="📂 loại sản phẩm">
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
+                        <Label prefWidth="100.0" text="Tên sản phẩm :" textFill="#4b5563" />
+                        <TextField fx:id="txtProductName" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label prefWidth="100.0" text="Giá khởi điểm :" textFill="#4b5563" />
+                        <TextField fx:id="txtStartingPrice" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label prefWidth="100.0" text="Bước giá :" textFill="#4b5563" />
+                        <TextField fx:id="txtStepPrice" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+
+                  <HBox alignment="TOP_LEFT" spacing="10.0">
+                     <children>
+                        <Label prefWidth="100.0" text="Mô tả :" textFill="#4b5563" />
+                        <TextArea fx:id="txtDescription" prefHeight="65.0" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+
+                  <!-- LỰA CHỌN LOẠI SẢN PHẨM (CHỈ ĐƯỢC CHỌN 1 TRONG 3) -->
+                  <VBox spacing="5.0">
+                     <children>
+                        <Label text="📷 Loại sản phẩm" textFill="#1b263b">
                            <font>
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <HBox prefHeight="36.0" prefWidth="411.0" spacing="30.0">
-                           <VBox.margin>
-                              <Insets left="40.0" />
-                           </VBox.margin>
+                        <HBox spacing="15.0">
                            <children>
-                              <ToggleButton fx:id="btnCategoryArt" mnemonicParsing="false" onAction="#handleSelectCategory" prefHeight="33.0" prefWidth="111.0" style="-fx-background-color: #F1F5F9; -fx-text-fill: #475569; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="🎨 Art">
-                                 <toggleGroup>
-                                    <ToggleGroup fx:id="categoryGroup" />
-                                 </toggleGroup>
-                              </ToggleButton>
-                              <ToggleButton fx:id="btnCategoryElectronic" mnemonicParsing="false" onAction="#handleSelectCategory" prefHeight="33.0" prefWidth="111.0" style="-fx-background-color: #F1F5F9; -fx-text-fill: #475569; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="💻 Electronic" toggleGroup="$categoryGroup" />
-                              <ToggleButton fx:id="btnCategoryVehicle" mnemonicParsing="false" onAction="#handleSelectCategory" prefHeight="33.0" prefWidth="111.0" style="-fx-background-color: #F1F5F9; -fx-text-fill: #475569; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="🚗 Vehicle" toggleGroup="$categoryGroup" />
+                              <Button fx:id="btnArt" mnemonicParsing="false" onAction="#handleSelectCategory" prefWidth="110.0" text="🎨 Art" />
+                              <Button fx:id="btnElectronic" mnemonicParsing="false" onAction="#handleSelectCategory" prefWidth="110.0" text="💻 Electronic" />
+                              <Button fx:id="btnVehicle" mnemonicParsing="false" onAction="#handleSelectCategory" prefWidth="110.0" text="🚗 Vehicle" />
                            </children>
-                        </HBox>
-                        <Label text="⏰ Thời gian bắt đầu">
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                           <font>
-                              <Font name="System Bold" size="12.0" />
-                           </font>
-                        </Label>
-                        <HBox prefHeight="28.0" prefWidth="454.0" spacing="10.0">
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                           <children>
-                              <Label prefHeight="26.0" prefWidth="75.0" text="Ngày :" />
-                              <DatePicker fx:id="dpStartDate" prefHeight="26.0" prefWidth="146.0" />
-                              <Label prefHeight="27.0" prefWidth="27.0" text="Giờ:" />
-                              <TextField fx:id="txtStartHour" prefHeight="26.0" prefWidth="34.0" promptText="HH" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                              <Label prefHeight="25.0" prefWidth="10.0" text=":" />
-                              <TextField fx:id="txtStartMinute" prefHeight="26.0" prefWidth="34.0" promptText="mm" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                              <Label prefHeight="25.0" prefWidth="10.0" text=":" />
-                              <TextField fx:id="txtStartSecond" prefHeight="26.0" prefWidth="34.0" promptText="ss" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                           </children>
-                        </HBox>
-                        <Label text="⏳ Thời gian kết thúc">
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                           <font>
-                              <Font name="System Bold" size="12.0" />
-                           </font>
-                        </Label>
-                        <HBox prefHeight="28.0" prefWidth="454.0" spacing="10.0">
-                           <children>
-                              <Label prefHeight="26.0" prefWidth="75.0" text="Ngày :" />
-                              <DatePicker fx:id="dpEndDate" prefHeight="26.0" prefWidth="146.0" />
-                              <Label prefHeight="27.0" prefWidth="27.0" text="Giờ:" />
-                              <TextField fx:id="txtEndHour" prefHeight="26.0" prefWidth="34.0" promptText="HH" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                              <Label prefHeight="25.0" prefWidth="10.0" text=":" />
-                              <TextField fx:id="txtEndMinute" prefHeight="26.0" prefWidth="34.0" promptText="mm" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                              <Label prefHeight="25.0" prefWidth="10.0" text=":" />
-                              <TextField fx:id="txtEndSecond" prefHeight="26.0" prefWidth="34.0" promptText="ss" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0;" />
-                           </children>
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                        </HBox>
-                        <Label text="🖼 Upload hình ảnh sản phẩm">
-                           <font>
-                              <Font name="System Bold" size="12.0" />
-                           </font>
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                        </Label>
-                        <StackPane prefHeight="135.0" prefWidth="154.0" style="-fx-background-color: #EBF2FA; -fx-border-color: #CBD5E1; -fx-border-width: 1px; -fx-background-radius: 6px; -fx-border-radius: 6px;">
-                           <VBox.margin>
-                              <Insets left="150.0" />
-                           </VBox.margin>
-                           <children>
-                              <ImageView fx:id="imgProduct" fitHeight="124.0" fitWidth="139.0" pickOnBounds="true" preserveRatio="true" />
-                           </children>
-                        </StackPane>
-                        <ToggleButton fx:id="btnUploadPhoto" mnemonicParsing="false" onAction="#handleUploadPhoto" prefHeight="33.0" prefWidth="111.0" style="-fx-background-color: #F1F5F9; -fx-text-fill: #475569; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="Upload photo">
-                           <VBox.margin>
-                              <Insets left="175.0" />
-                           </VBox.margin>
-                        </ToggleButton>
-                        <HBox prefHeight="49.0" prefWidth="610.0" spacing="25.0">
-                           <children>
-                              <ToggleButton fx:id="btnAddProduct" mnemonicParsing="false" onAction="#handleAddProduct" prefHeight="34.0" prefWidth="150.0" style="-fx-background-color: #3B82F6; -fx-text-fill: #FFFFFF; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="Thêm sản phẩm">
-                                 <font>
-                                    <Font name="System Bold" size="13.0" />
-                                 </font>
-                              </ToggleButton>
-                              <ToggleButton fx:id="btnUpdateProduct" mnemonicParsing="false" onAction="#handleUpdateProduct" prefHeight="34.0" prefWidth="150.0" style="-fx-background-color: #10B981; -fx-text-fill: #FFFFFF; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="Cập nhật">
-                                 <font>
-                                    <Font name="System Bold" size="13.0" />
-                                 </font>
-                              </ToggleButton>
-                           </children>
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
                         </HBox>
                      </children>
                   </VBox>
 
-                  <!-- Cột bên phải: LIST PRODUCT -->
-                  <VBox fillWidth="false" prefHeight="758.0" prefWidth="680.0" spacing="15.0" style="-fx-background-color: #EAF1F6; -fx-border-color: #E2E8F0; -fx-background-radius: 10px; -fx-border-radius: 10px;">
+                  <!-- Thời gian bắt đầu -->
+                  <VBox spacing="4.0">
                      <children>
-                        <Label prefHeight="42.0" prefWidth="184.0" text="LIST PRODUCT">
+                        <Label text="⏰ Thời gian bắt đầu" textFill="#1b263b">
                            <font>
-                              <Font name="System Bold" size="21.0" />
+                              <Font name="System Bold" size="12.0" />
                            </font>
-                           <padding>
-                              <Insets left="20.0" top="10.0" />
-                           </padding>
                         </Label>
-                        <HBox prefHeight="548.0" prefWidth="620.0" style="-fx-background-color: #CBD5E1; -fx-background-radius: 16px;">
-                           <VBox.margin>
-                              <Insets left="30.0" />
-                           </VBox.margin>
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
                            <children>
-                              <TableView fx:id="tableProduct" prefHeight="551.0" prefWidth="620.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-background-radius: 16px;">
-                                 <columns>
-                                    <TableColumn fx:id="colName" prefWidth="130.0" text="Tên sản phẩm" />
-                                    <TableColumn fx:id="colStartingPrice" prefWidth="105.0" text="Giá khởi điểm" />
-                                    <TableColumn fx:id="colEndTime" prefWidth="135.0" text="Kết thúc" />
-                                    <TableColumn fx:id="colStatus" prefWidth="110.0" text="Trạng thái" />
-                                    <TableColumn fx:id="colCurrentPrice" prefWidth="118.0" text="Giá hiện tại" />
-                                 </columns>
-                              </TableView>
-                           </children>
-                        </HBox>
-                        <HBox prefHeight="95.0" prefWidth="646.0" spacing="30.0">
-                           <VBox.margin>
-                              <Insets left="25.0" />
-                           </VBox.margin>
-                           <padding>
-                              <Insets left="25.0" />
-                           </padding>
-                           <children>
-                              <ToggleButton fx:id="btnDeleteProduct" mnemonicParsing="false" onAction="#handleDeleteProduct" prefHeight="34.0" prefWidth="150.0" style="-fx-background-color: #ff0000; -fx-text-fill: #FFFFFF; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="Xóa " textFill="WHITE">
-                                 <font>
-                                    <Font name="System Bold" size="13.0" />
-                                 </font>
-                              </ToggleButton>
-                              <ToggleButton mnemonicParsing="false" onAction="#handleBackToMain" prefHeight="34.0" prefWidth="192.0" style="-fx-background-color: #595858; -fx-text-fill: #FFFFFF; -fx-border-color: #CBD5E1; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-cursor: hand;" text="Quay lại màn hình chính" textFill="WHITE">
-                                 <font>
-                                    <Font name="System Bold" size="13.0" />
-                                 </font>
-                              </ToggleButton>
+                              <Label text="Ngày :" textFill="#6b7280" />
+                              <DatePicker fx:id="dpStartDate" prefWidth="130.0" />
+                              <Label text="Giờ :" textFill="#6b7280" />
+                              <TextField fx:id="txtStartHour" prefWidth="40.0" text="08" />
+                              <Label text=":" />
+                              <TextField fx:id="txtStartMin" prefWidth="40.0" text="00" />
+                              <Label text=":" />
+                              <TextField fx:id="txtStartSec" prefWidth="40.0" text="00" />
                            </children>
                         </HBox>
                      </children>
                   </VBox>
+
+                  <!-- Thời gian kết thúc -->
+                  <VBox spacing="4.0">
+                     <children>
+                        <Label text="⌛ Thời gian kết thúc" textFill="#1b263b">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Label>
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                           <children>
+                              <Label text="Ngày :" textFill="#6b7280" />
+                              <DatePicker fx:id="dpEndDate" prefWidth="130.0" />
+                              <Label text="Giờ :" textFill="#6b7280" />
+                              <TextField fx:id="txtEndHour" prefWidth="40.0" text="10" />
+                              <Label text=":" />
+                              <TextField fx:id="txtEndMin" prefWidth="40.0" text="00" />
+                              <Label text=":" />
+                              <TextField fx:id="txtEndSec" prefWidth="40.0" text="00" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+
+                  <!-- Upload hình ảnh sản phẩm -->
+                  <VBox spacing="5.0">
+                     <children>
+                        <Label text="🖼 Upload hình ảnh sản phẩm" textFill="#1b263b">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Label>
+                        <HBox alignment="CENTER_LEFT" spacing="15.0">
+                           <children>
+                              <AnchorPane prefHeight="100.0" prefWidth="120.0" style="-fx-background-color: #e5e7eb; -fx-background-radius: 8px;">
+                                 <children>
+                                    <ImageView fx:id="imgProductPreview" fitHeight="100.0" fitWidth="120.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
+                                 </children>
+                              </AnchorPane>
+                              <Button mnemonicParsing="false" onAction="#handleUploadPhoto" style="-fx-background-color: #edf2f7; -fx-border-color: #cbd5e0; -fx-border-radius: 4px; -fx-cursor: hand;" text="Upload photo" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+
+                  <!-- Nút Thêm & Cập nhật -->
+                  <HBox spacing="15.0">
+                     <VBox.margin>
+                        <Insets top="10.0" />
+                     </VBox.margin>
+                     <children>
+                        <Button mnemonicParsing="false" onAction="#handleAddProduct" prefHeight="35.0" prefWidth="140.0" style="-fx-background-color: #2b7fff; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;" text="Thêm sản phẩm">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Button>
+                        <Button mnemonicParsing="false" onAction="#handleUpdateProduct" prefHeight="35.0" prefWidth="140.0" style="-fx-background-color: #00a86b; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;" text="Cập nhật">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Button>
+                     </children>
+                  </HBox>
                </children>
-            </HBox>
+            </VBox>
+
+            <!-- CỘT PHẢI: BẢNG LIST PRODUCT -->
+            <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+               <children>
+                  <Label text="LIST PRODUCT" textFill="#1b263b">
+                     <font>
+                        <Font name="System Bold" size="20.0" />
+                     </font>
+                  </Label>
+
+                  <TableView fx:id="tableProducts" prefHeight="450.0" style="-fx-background-color: white; -fx-background-radius: 8px;" VBox.vgrow="ALWAYS">
+                     <columns>
+                        <TableColumn fx:id="colProductName" prefWidth="140.0" text="Tên sản phẩm" />
+                        <TableColumn fx:id="colStartingPrice" prefWidth="110.0" text="Giá khởi điểm" />
+                        <TableColumn fx:id="colEndTime" prefWidth="130.0" text="Kết thúc" />
+                        <TableColumn fx:id="colStatus" prefWidth="100.0" text="Trạng thái" />
+                        <TableColumn fx:id="colCurrentPrice" prefWidth="120.0" text="Giá hiện tại" />
+                     </columns>
+                  </TableView>
+
+                  <!-- Nút Xóa và Quay lại màn hình chính -->
+                  <HBox alignment="CENTER_RIGHT" spacing="15.0">
+                     <VBox.margin>
+                        <Insets top="10.0" />
+                     </VBox.margin>
+                     <children>
+                        <Button mnemonicParsing="false" onAction="#handleDeleteProduct" prefHeight="35.0" prefWidth="110.0" style="-fx-background-color: #ff0000; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;" text="Xóa">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Button>
+                        <Button mnemonicParsing="false" onAction="#handleBackToMain" prefHeight="35.0" prefWidth="160.0" style="-fx-background-color: #4a5568; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;" text="Quay lại màn hình chính">
+                           <font>
+                              <Font name="System Bold" size="12.0" />
+                           </font>
+                        </Button>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
          </children>
-      </StackPane>
-   </center>
-</BorderPane>
+      </HBox>
+   </children>
+</VBox>

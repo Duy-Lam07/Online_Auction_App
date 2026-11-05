@@ -26,6 +26,7 @@
             <Insets bottom="65.0" left="65.0" right="65.0" top="10.0" />
          </VBox.margin>
          <children>
+            <!-- PHẦN BÊN TRÁI: VÍ TIỀN & THAO TÁC NẠP / RÚT -->
             <VBox prefHeight="587.0" prefWidth="593.0" spacing="12.0" style="-fx-background-color: #EAF1F6;">
                <children>
                   <Pane prefHeight="20.0" prefWidth="594.0" />
@@ -37,6 +38,8 @@
                         <Insets left="150.0" top="15.0" />
                      </VBox.margin>
                   </Label>
+
+                  <!-- SỐ DƯ KHẢ DỤNG -->
                   <HBox prefHeight="34.0" prefWidth="578.0" spacing="15.0">
                      <VBox.margin>
                         <Insets left="50.0" />
@@ -62,6 +65,8 @@
                         </Label>
                      </children>
                   </HBox>
+
+                  <!-- TỔNG TIỀN ĐANG CỌC -->
                   <HBox prefHeight="34.0" prefWidth="578.0" spacing="15.0">
                      <children>
                         <Label prefHeight="19.0" prefWidth="154.0" text="Tổng tiền đang cọc :" textFill="#404753">
@@ -87,11 +92,14 @@
                         <Insets left="50.0" />
                      </VBox.margin>
                   </HBox>
+
                   <Separator opacity="0.17" prefWidth="200.0" style="-fx-background-color: #182126;">
                      <VBox.margin>
                         <Insets left="30.0" right="30.0" />
                      </VBox.margin>
                   </Separator>
+
+                  <!-- TỔNG SỐ DƯ -->
                   <HBox prefHeight="34.0" prefWidth="578.0" spacing="15.0">
                      <children>
                         <Label prefHeight="19.0" prefWidth="154.0" text="Tổng số dư :" textFill="#404753">
@@ -117,6 +125,8 @@
                         <Insets left="50.0" />
                      </VBox.margin>
                   </HBox>
+
+                  <!-- KHUNG NẠP TIỀN -->
                   <HBox>
                      <VBox.margin>
                         <Insets left="50.0" right="50.0" top="30.0" />
@@ -140,13 +150,15 @@
                            </font>
                         </Label>
                         <TextField fx:id="txtSoTienNap" prefHeight="30.0" prefWidth="293.0" promptText="Nhập số tiền muốn nạp" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" />
-                        <Button mnemonicParsing="false" onAction="#handleOpenNapTienPopup" prefHeight="39.0" prefWidth="103.0" style="-fx-background-color: #274166; -fx-background-radius: 10PX;" text="Nạp tiền" textFill="#eef2ff">
+                        <Button mnemonicParsing="false" onAction="#handleNapTien" prefHeight="39.0" prefWidth="103.0" style="-fx-background-color: #274166; -fx-background-radius: 10PX; -fx-cursor: hand;" text="Nạp tiền" textFill="#eef2ff">
                            <font>
                               <Font name="System Bold" size="15.0" />
                            </font>
                         </Button>
                      </children>
                   </HBox>
+
+                  <!-- KHUNG RÚT TIỀN (ĐÃ SỬA) -->
                   <HBox>
                      <children>
                         <Label text="RÚT TIỀN">
@@ -166,8 +178,8 @@
                               <Font size="13.0" />
                            </font>
                         </Label>
-                        <TextField prefHeight="30.0" prefWidth="293.0" promptText="Nhập số tiền muốn nạp" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" />
-                        <Button mnemonicParsing="false" prefHeight="39.0" prefWidth="103.0" style="-fx-background-color: #ff2a2a; -fx-background-radius: 10PX;" text="Nạp tiền" textFill="WHITE">
+                        <TextField fx:id="txtSoTienRut" prefHeight="30.0" prefWidth="293.0" promptText="Nhập số tiền muốn rút" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" />
+                        <Button mnemonicParsing="false" onAction="#handleRutTien" prefHeight="39.0" prefWidth="103.0" style="-fx-background-color: #ff2a2a; -fx-background-radius: 10PX; -fx-cursor: hand;" text="Rút tiền" textFill="WHITE">
                            <font>
                               <Font name="System Bold" size="15.0" />
                            </font>
@@ -179,7 +191,9 @@
                   </HBox>
                </children>
             </VBox>
-            <VBox prefHeight="576.0" prefWidth="646.0" style="-fx-background-color: #e6eaef;">
+
+            <!-- PHẦN BÊN PHẢI: BẢNG LỊCH SỬ GIAO DỊCH -->
+            <VBox prefHeight="576.0" prefWidth="646.0" style="-fx-background-color: #e6eaef;" HBox.hgrow="ALWAYS">
                <children>
                   <Label text="LỊCH SỬ GIAO DỊCH" textFill="#404753">
                      <font>
@@ -189,9 +203,9 @@
                         <Insets left="200.0" top="20.0" />
                      </VBox.margin>
                   </Label>
-                  <ListView prefHeight="391.0" prefWidth="551.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;">
+                  <ListView fx:id="listLichSu" prefHeight="391.0" prefWidth="551.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;" VBox.vgrow="ALWAYS">
                      <VBox.margin>
-                        <Insets left="10.0" right="10.0" top="10.0" />
+                        <Insets bottom="20.0" left="20.0" right="20.0" top="10.0" />
                      </VBox.margin>
                   </ListView>
                </children>
