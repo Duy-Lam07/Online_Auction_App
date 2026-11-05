@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane fx:id="mainLayout" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="646.0" prefWidth="1159.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllerkhachhang.KhachHangController">
+   <left>
+      <VBox prefHeight="563.0" prefWidth="242.0" spacing="15.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+         <children>
+            <Label alignment="CENTER" prefHeight="22.0" prefWidth="204.0" style="-fx-text-fill: #8c95a3;" text="Menu">
+               <font>
+                  <Font name="System Bold" size="11.0" />
+               </font>
+            </Label>
+            <Button fx:id="btnDanhSachDauGia" alignment="CENTER" mnemonicParsing="false" onAction="#showDanhSachDauGia" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📋 Danh sách đấu giá" />
+            <Button fx:id="btnDangSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#handleDangSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🗂 Đăng sản phẩm" />
+            <Button fx:id="btnLichSu" alignment="CENTER" mnemonicParsing="false" onAction="#showLichSu" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📊 Lịch sử đấu giá" />
+            <Button fx:id="btnNapTien" alignment="CENTER" mnemonicParsing="false" onAction="#showNapTien" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="💰 Nạp tiền" />
+            <Pane prefHeight="158.0" prefWidth="189.0" VBox.vgrow="ALWAYS" />
+            <Separator opacity="0.41" prefWidth="200.0" />
+            <Label style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm :" />
+            <Label style="-fx-text-fill: #8c95a3;" text="👥 Người dùng :" />
+            <Label style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá :" />
+         </children>
+         <padding>
+            <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+         </padding>
+      </VBox>
+   </left>
+   <top>
+      <HBox prefHeight="65.0" prefWidth="1000.0" spacing="5.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+         <children>
+            <HBox prefHeight="66.0" prefWidth="243.0">
+               <children>
+                  <Pane prefHeight="66.0" prefWidth="24.0" />
+                  <Label prefHeight="93.0" prefWidth="174.0" style="-fx-text-fill: #ffffff !important;" text="🔨THE CURATOR">
+                     <font>
+                        <Font name="System Bold" size="20.0" />
+                     </font>
+                  </Label>
+               </children>
+            </HBox>
+            <Pane prefHeight="66.0" prefWidth="434.0" HBox.hgrow="ALWAYS" />
+            <Button mnemonicParsing="false" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" textFill="#617086" translateY="20.0">
+               <font>
+                  <Font size="19.0" />
+               </font>
+            </Button>
+            <!-- Đã gắn thêm onAction="#handleLogOut" cho nút Log out -->
+            <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #E53943; -fx-text-fill: white; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="Log out" translateY="20.0">
+               <font>
+                  <Font size="19.0" />
+               </font>
+            </Button>
+            <Pane prefHeight="66.0" prefWidth="22.0" />
+         </children>
+         <BorderPane.margin>
+            <Insets />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <VBox fx:id="contentArea" prefHeight="526.0" prefWidth="868.0" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER" />
+   </center>
+</BorderPane>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="680.0" prefWidth="950.0" style="-fx-background-color: white;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ControllerLogin.RegisterController">
+    <children>
+        <!-- PHẦN BÊN TRÁI: Banner thương hiệu UET -->
+        <VBox alignment="CENTER" prefWidth="450.0" spacing="20.0" style="-fx-background-color: #0d5cbe;">
+            <padding>
+                <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
+            </padding>
+            <children>
+                <!-- Logo / Biểu tượng trường -->
+                <VBox alignment="CENTER" prefHeight="90.0" prefWidth="90.0">
+               <children>
+                  <ImageView fitHeight="184.0" fitWidth="185.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@uet_logo.png" />
+                     </image>
+                  </ImageView>
+               </children>
+                </VBox>
+
+                <Label text="AuctionUET" textFill="WHITE">
+                    <font>
+                        <Font name="System Bold" size="32.0" />
+                    </font>
+                </Label>
+
+                <Label text="Welcome User!" textFill="WHITE">
+                    <font>
+                        <Font name="System Bold" size="16.0" />
+                    </font>
+                </Label>
+
+                <Label alignment="CENTER" text="Nền tảng đấu giá trực tuyến uy tín dành cho sinh viên UET" textAlignment="CENTER" textFill="#cbd5e1" wrapText="true">
+                    <font>
+                        <Font size="13.0" />
+                    </font>
+                </Label>
+            </children>
+        </VBox>
+
+        <!-- PHẦN BÊN PHẢI: Form Đăng ký -->
+        <VBox prefWidth="500.0" spacing="12.0" HBox.hgrow="ALWAYS">
+            <padding>
+                <Insets bottom="25.0" left="40.0" right="40.0" top="15.0" />
+            </padding>
+            <children>
+                <!-- Top bar nhỏ chứa avatar góc phải -->
+                <HBox alignment="CENTER_RIGHT">
+                    <children>
+                        <Button mnemonicParsing="false" style="-fx-background-color: #e2e8f0; -fx-background-radius: 15;" text="S" textFill="#475569">
+                            <font>
+                                <Font name="System Bold" size="11.0" />
+                            </font>
+                            <padding>
+                                <Insets bottom="5.0" left="9.0" right="9.0" top="5.0" />
+                            </padding>
+                        </Button>
+                    </children>
+                </HBox>
+
+                <!-- Tiêu đề -->
+                <VBox alignment="CENTER" spacing="2.0">
+                    <children>
+                        <Label text="Tạo tài khoản mới" textFill="#1e293b">
+                            <font>
+                                <Font name="System Bold" size="22.0" />
+                            </font>
+                        </Label>
+                        <Label text="Điền thông tin bên dưới để đăng ký" textFill="#64748b">
+                            <font>
+                                <Font size="11.0" />
+                            </font>
+                        </Label>
+                    </children>
+                </VBox>
+
+                <VBox spacing="10.0">
+                    <children>
+                        <!-- Cấu hình Server -->
+                        <VBox spacing="3.0">
+                            <children>
+                                <Label text="Cấu hình Server" textFill="#475569">
+                                    <font>
+                                        <Font size="11.0" />
+                                    </font>
+                                </Label>
+                                <HBox spacing="10.0">
+                                    <children>
+                                        <TextField fx:id="hostField" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="localhost" HBox.hgrow="ALWAYS" />
+                                        <TextField fx:id="portField" prefWidth="80.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="8888" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+
+                        <!-- Tên đăng nhập -->
+                        <VBox spacing="3.0">
+                            <children>
+                                <Label text="Tên đăng nhập" textFill="#475569">
+                                    <font>
+                                        <Font size="11.0" />
+                                    </font>
+                                </Label>
+                                <TextField fx:id="usernameField" promptText="Tên đăng nhập (≥ 3 ký tự)" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                            </children>
+                        </VBox>
+
+                        <!-- Email -->
+                        <VBox spacing="3.0">
+                            <children>
+                                <Label text="Email" textFill="#475569">
+                                    <font>
+                                        <Font size="11.0" />
+                                    </font>
+                                </Label>
+                                <TextField fx:id="emailField" promptText="Email của bạn" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                            </children>
+                        </VBox>
+
+                        <!-- Mật khẩu -->
+                        <VBox spacing="3.0">
+                            <children>
+                                <Label text="Mật khẩu" textFill="#475569">
+                                    <font>
+                                        <Font size="11.0" />
+                                    </font>
+                                </Label>
+                                <PasswordField fx:id="passwordField" promptText="Mật khẩu (≥ 8 ký tự)" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                            </children>
+                        </VBox>
+
+                        <!-- Nhập lại mật khẩu -->
+                        <VBox spacing="3.0">
+                            <children>
+                                <Label text="Nhập lại mật khẩu" textFill="#475569">
+                                    <font>
+                                        <Font size="11.0" />
+                                    </font>
+                                </Label>
+                                <PasswordField fx:id="confirmPasswordField" promptText="Xác nhận mật khẩu" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+
+                <!-- Nút Đăng ký -->
+                <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" onMouseClicked="#handleBackToLogin" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng ký">
+                    <font>
+                        <Font name="System Bold" size="13.0" />
+                    </font>
+                    <padding>
+                        <Insets bottom="8.0" top="8.0" />
+                    </padding>
+                </Button>
+            </children>
+        </VBox>
+    </children>
+</HBox>

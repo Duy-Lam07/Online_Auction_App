@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="716.0" prefWidth="1353.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllerkhachhang.SoDuTaiKhoanController">
+   <children>
+      <Label text="Chào mừng quay trở lại!">
+         <font>
+            <Font name="System Bold" size="20.0" />
+         </font>
+         <VBox.margin>
+            <Insets left="60.0" top="35.0" />
+         </VBox.margin>
+      </Label>
+      <HBox prefHeight="638.0" prefWidth="1224.0" style="-fx-background-color: #dce1f2; -fx-background-radius: 10px;" VBox.vgrow="ALWAYS">
+         <VBox.margin>
+            <Insets bottom="65.0" left="65.0" right="65.0" top="10.0" />
+         </VBox.margin>
+         <children>
+            <VBox prefHeight="587.0" prefWidth="593.0" spacing="12.0" style="-fx-background-color: #EAF1F6;">
+               <children>
+                  <Pane prefHeight="20.0" prefWidth="594.0" />
+                  <Label text="💰 VÍ TIỀN CỦA TÔI" textFill="#404753">
+                     <font>
+                        <Font name="System Bold" size="23.0" />
+                     </font>
+                     <VBox.margin>
+                        <Insets left="150.0" top="15.0" />
+                     </VBox.margin>
+                  </Label>
+                  <HBox prefHeight="34.0" prefWidth="578.0" spacing="15.0">
+                     <VBox.margin>
+                        <Insets left="50.0" />
+                     </VBox.margin>
+                     <children>
+                        <Label prefHeight="19.0" prefWidth="154.0" text="Số dư khả dụng :" textFill="#404753">
+                           <font>
+                              <Font size="13.0" />
+                           </font>
+                           <HBox.margin>
+                              <Insets top="7.0" />
+                           </HBox.margin>
+                        </Label>
+                        <Label fx:id="lblSoDuKhaDung" prefHeight="34.0" prefWidth="200.0" text="1,000,000" textFill="#515151">
+                           <font>
+                              <Font name="System Bold" size="23.0" />
+                           </font>
+                        </Label>
+                        <Label prefHeight="34.0" prefWidth="125.0" text="VND">
+                           <font>
+                              <Font name="System Bold" size="23.0" />
+                           </font>
+                        </Label>
+                     </children>
+                  </HBox>
+                  <HBox prefHeight="34.0" prefWidth="578.0" spacing="15.0">
+                     <children>
+                        <Label prefHeight="19.0" prefWidth="154.0" text="Tổng tiền đang cọc :" textFill="#404753">
+                           <font>
+                              <Font size="13.0" />
+                           </font>
+                           <HBox.margin>
+                              <Insets top="7.0" />
+                           </HBox.margin>
+                        </Label>
+                        <Label prefHeight="34.0" prefWidth="107.0" text="0">
+                           <font>
+                              <Font name="System Bold" size="23.0" />
+                           </font>
+                        </Label>
+                        <Label prefHeight="34.0" prefWidth="125.0" text="VND">
+                           <font>
+                              <Font name="System Bold" size="23.0" />
+                           </font>
+                        </Label>
+                     </children>
+                     <VBox.margin>
+                        <Insets left="50.0" />
+                     </VBox.margin>
+                  </HBox>
+                  <Separator opacity="0.17" prefWidth="200.0" style="-fx-background-color: #182126;">
+                     <VBox.margin>
+                        <Insets left="30.0" right="30.0" />
+                     </VBox.margin>
+                  </Separator>
+                  <HBox prefHeight="34.0" prefWidth="578.0" spacing="15.0">
+                     <children>
+                        <Label prefHeight="19.0" prefWidth="154.0" text="Tổng số dư :" textFill="#404753">
+                           <font>
+                              <Font name="System Bold" size="14.0" />
+                           </font>
+                           <HBox.margin>
+                              <Insets top="7.0" />
+                           </HBox.margin>
+                        </Label>
+                        <Label fx:id="lblTongSoDu" prefHeight="34.0" prefWidth="200.0" text="1,000,000" textFill="#16d71d">
+                           <font>
+                              <Font name="System Bold" size="23.0" />
+                           </font>
+                        </Label>
+                        <Label prefHeight="34.0" prefWidth="125.0" text="VND">
+                           <font>
+                              <Font name="System Bold" size="23.0" />
+                           </font>
+                        </Label>
+                     </children>
+                     <VBox.margin>
+                        <Insets left="50.0" />
+                     </VBox.margin>
+                  </HBox>
+                  <HBox>
+                     <VBox.margin>
+                        <Insets left="50.0" right="50.0" top="30.0" />
+                     </VBox.margin>
+                     <children>
+                        <Label text="NẠP TIỀN">
+                           <font>
+                              <Font name="System Bold" size="18.0" />
+                           </font>
+                        </Label>
+                     </children>
+                  </HBox>
+                  <HBox prefHeight="70.0" prefWidth="549.0" spacing="10.0">
+                     <VBox.margin>
+                        <Insets left="45.0" />
+                     </VBox.margin>
+                     <children>
+                        <Label prefHeight="30.0" prefWidth="46.0" text="Số tiền :">
+                           <font>
+                              <Font size="13.0" />
+                           </font>
+                        </Label>
+                        <TextField fx:id="txtSoTienNap" prefHeight="30.0" prefWidth="293.0" promptText="Nhập số tiền muốn nạp" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" />
+                        <Button mnemonicParsing="false" onAction="#handleOpenNapTienPopup" prefHeight="39.0" prefWidth="103.0" style="-fx-background-color: #274166; -fx-background-radius: 10PX;" text="Nạp tiền" textFill="#eef2ff">
+                           <font>
+                              <Font name="System Bold" size="15.0" />
+                           </font>
+                        </Button>
+                     </children>
+                  </HBox>
+                  <HBox>
+                     <children>
+                        <Label text="RÚT TIỀN">
+                           <font>
+                              <Font name="System Bold" size="18.0" />
+                           </font>
+                        </Label>
+                     </children>
+                     <VBox.margin>
+                        <Insets left="50.0" />
+                     </VBox.margin>
+                  </HBox>
+                  <HBox prefHeight="70.0" prefWidth="549.0" spacing="10.0">
+                     <children>
+                        <Label prefHeight="30.0" prefWidth="46.0" text="Số tiền :">
+                           <font>
+                              <Font size="13.0" />
+                           </font>
+                        </Label>
+                        <TextField prefHeight="30.0" prefWidth="293.0" promptText="Nhập số tiền muốn nạp" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" />
+                        <Button mnemonicParsing="false" prefHeight="39.0" prefWidth="103.0" style="-fx-background-color: #ff2a2a; -fx-background-radius: 10PX;" text="Nạp tiền" textFill="WHITE">
+                           <font>
+                              <Font name="System Bold" size="15.0" />
+                           </font>
+                        </Button>
+                     </children>
+                     <VBox.margin>
+                        <Insets left="45.0" />
+                     </VBox.margin>
+                  </HBox>
+               </children>
+            </VBox>
+            <VBox prefHeight="576.0" prefWidth="646.0" style="-fx-background-color: #e6eaef;">
+               <children>
+                  <Label text="LỊCH SỬ GIAO DỊCH" textFill="#404753">
+                     <font>
+                        <Font name="System Bold" size="23.0" />
+                     </font>
+                     <VBox.margin>
+                        <Insets left="200.0" top="20.0" />
+                     </VBox.margin>
+                  </Label>
+                  <ListView prefHeight="391.0" prefWidth="551.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;">
+                     <VBox.margin>
+                        <Insets left="10.0" right="10.0" top="10.0" />
+                     </VBox.margin>
+                  </ListView>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+   </children>
+</VBox>
