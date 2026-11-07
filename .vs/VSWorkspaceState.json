@@ -1,7 +1,15 @@
 {
   "ExpandedNodes": [
-    ""
+    "",
+    "\\src",
+    "\\src\\main",
+    "\\src\\main\\java",
+    "\\src\\main\\java\\com",
+    "\\src\\main\\java\\com\\auction",
+    "\\src\\main\\java\\com\\auction\\server",
+    "\\src\\main\\java\\com\\auction\\server\\database",
+    "\\src\\main\\java\\com\\auction\\server\\engine",
+    "\\src\\main\\java\\com\\auction\\server\\network"
   ],
-  "SelectedNode": "\\tst.txt",
   "PreviewInSolutionExplorer": false
 }

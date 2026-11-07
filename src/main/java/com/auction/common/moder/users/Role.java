@@ -1,4 +1,4 @@
-package com.auction.common.moder.user;
+package com.auction.common.moder.users;
 
 public enum Role {
     ADMIN,
