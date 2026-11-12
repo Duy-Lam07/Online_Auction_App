@@ -4,7 +4,8 @@ import java.time.LocalDateTime;
 import java .util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.auction.common.moder.user.Bidder;
+
+import com.auction.common.moder.users.Bidder;
 import com.auction.common.moder.items.Item;
 
 

@@ -176,7 +176,7 @@ public class ItemDAO {
         String category = rs.getString("category");
         String imagePath = rs.getString("image_path");
 
-        Item item = ItemFactory.createItem(id, name, description, category);
+        Item item = ItemFactory.createNewItem(id, name, description, category);
         item.setImagePath(imagePath);
         item.setImageUrl(imagePath);
         return item;
