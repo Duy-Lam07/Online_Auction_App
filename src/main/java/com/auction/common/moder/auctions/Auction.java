@@ -1,10 +1,10 @@
 package com.auction.common.moder.auctions;
 
 import java.time.LocalDateTime;
-import java .util.ArrayList;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.auction.common.moder.user.Bidder;
+import com.auction.common.moder.users.Bidder;
 import com.auction.common.moder.items.Item;
 
 
@@ -289,7 +289,7 @@ public class Auction {
 
         this.endTime = newEndTime;
     }
-    @Override 
+    @Override
     public String toString(){
         return "Auction{" +
                 "item=" + item.getName() +

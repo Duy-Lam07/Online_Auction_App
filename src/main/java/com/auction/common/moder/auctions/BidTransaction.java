@@ -1,6 +1,6 @@
 package com.auction.common.moder.auctions;
 
-import com.auction.common.moder.user.Bidder;
+import com.auction.common.moder.users.Bidder;
 
 import java.time.LocalDateTime;
 
