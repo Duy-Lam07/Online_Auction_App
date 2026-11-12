@@ -1,6 +1,6 @@
 package com.auction.common.dto;
 
-import java.time.LocalDateTime;;
+import java.time.LocalDateTime;
 
 public class ProductAuctionInfo {
     private final String itemId;
@@ -10,12 +10,12 @@ public class ProductAuctionInfo {
     private final String status;
 
     public ProductAuctionInfo(
-        String itemId,
-        double currentPrice,
-        LocalDateTime startTime,
-        LocalDateTime endTime,
-        String status
-    ){
+            String itemId,
+            double currentPrice,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            String status
+    ) {
         this.itemId = itemId;
         this.currentPrice = currentPrice;
         this.startTime = startTime;
@@ -23,9 +23,23 @@ public class ProductAuctionInfo {
         this.status = status;
     }
 
-    public String getItemId(){return itemId;}
-    public double getCurrentPrice(){return currentPrice;}
-    public LocalDateTime getStartTime(){return startTime;}
-    public LocalDateTime getEndTime(){return endTime;}
-    public String getStatus(){return status;}
+    public String getItemId() {
+        return itemId;
+    }
+
+    public double getCurrentPrice() {
+        return currentPrice;
+    }
+
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
+
+    public String getStatus() {
+        return status;
+    }
 }

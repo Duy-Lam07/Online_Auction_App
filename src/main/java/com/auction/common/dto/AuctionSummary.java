@@ -18,14 +18,13 @@ public class AuctionSummary implements Serializable {
     private final String startTime;
     private final String endTime;
     private final String status;
-
     private int bidCount;
 
     public AuctionSummary(
-        String auctionId, String itemId, String itemName, String description,
-        String category, String imageUrl, double stactingPrice, double currentHighestBid,
-        double stepprice, String startTime, String endTime, String status, String leadingBidderUsername, double startingPrice, double stepPrice
-    ){
+            String auctionId, String itemId, String itemName, String description,
+            String category, String imageUrl, double startingPrice, double currentHighestBid,
+            double stepPrice, String startTime, String endTime, String status, String leadingBidderUsername
+    ) {
         this.auctionId = auctionId;
         this.itemId = itemId;
         this.itemName = itemName;
@@ -41,25 +40,25 @@ public class AuctionSummary implements Serializable {
         this.leadingBidderUsername = leadingBidderUsername;
     }
 
+    //  Setter
+    public void setAuctionId(String auctionId) { this.auctionId = auctionId; }
+    public void setCurrentHighestBid(double currentHighestBid) { this.currentHighestBid = currentHighestBid; }
+    public void setLeadingBidderUsername(String leadingBidderUsername) { this.leadingBidderUsername = leadingBidderUsername; }
+    public void setBidCount(int bidCount) { this.bidCount = bidCount; }
 
-    public void setAuctionId(String auctionId){this.auctionId = auctionId;}
-    public void setCurrentHighesBid(double currentHighestBid){this.currentHighestBid = currentHighestBid;}
-    public void setLeadingBidderUsername(String leadingBidderUsername){this.leadingBidderUsername = leadingBidderUsername;}
-    public void setBidcount(int bidCount){this.bidCount = bidCount;}
-
-
-    public int getbidCount(){return bidCount;}
-    public String getAuctionId(){return auctionId;}
-    public String getItemId(){return itemId;}
-    public String getItemName(){return itemName;}
-    public String getDescription(){return description;}
-    public String getCategory(){return category;}
-    public String getImageUrl(){return imageUrl;}
-    public double getStartingPrice(){return startingPrice;}
-    public double getCurrentHighestBid(){return currentHighestBid;}
-    public double getStepPrice(){return stepPrice;}
-    public String getStartTime(){return startTime;}
-    public String getEndTime(){return endTime;}
-    public String getStatus(){return status;}
-    public String getLeadingBidderUsername(){return leadingBidderUsername;}
+    // Getter
+    public int getBidCount() { return bidCount; }
+    public String getAuctionId() { return auctionId; }
+    public String getItemId() { return itemId; }
+    public String getItemName() { return itemName; }
+    public String getDescription() { return description; }
+    public String getCategory() { return category; }
+    public String getImageUrl() { return imageUrl; }
+    public double getStartingPrice() { return startingPrice; }
+    public double getCurrentHighestBid() { return currentHighestBid; }
+    public double getStepPrice() { return stepPrice; }
+    public String getStartTime() { return startTime; }
+    public String getEndTime() { return endTime; }
+    public String getStatus() { return status; }
+    public String getLeadingBidderUsername() { return leadingBidderUsername; }
 }

@@ -4,7 +4,7 @@ public class UserProfileDTO {
     private String userId;
     private String username;
     private String displayName;
-    private String gender; 
+    private String gender;
     private String fullName;
     private String phone;
     private String email;

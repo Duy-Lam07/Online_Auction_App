@@ -1,17 +1,15 @@
 package com.auction.server.dao;
 
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.moder.auctions.AuctionStatus;
-import com.auction.common.dto.AuctionSummary;
-import com.auction.common.dto.BidHistoryPoint;
-import com.auction.common.dto.ProductAuctionInfo;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
+import com.auction.common.moder.auctions.Auction;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
+import com.auction.common.dto.ProductAuctionInfo;
+import com.auction.common.moder.auctions.AuctionStatus;
 
 public interface AuctionDAO {
     record PaymentNotification(
@@ -107,4 +105,5 @@ public interface AuctionDAO {
     String getEndTimeByItemId(int itemId);
 
     String getStartTimeByItemId(int itemId);
+
 }
