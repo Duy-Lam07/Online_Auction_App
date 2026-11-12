@@ -1,6 +1,7 @@
 module com.example.demo2 {
     requires javafx.controls;
     requires javafx.fxml;
+    requires java.sql; // 👈 Thêm dòng này để cấp quyền đọc java.sql
 
     // Mở quyền các package chứa Controller để FXMLLoader đọc được
     opens Controllerkhachhang to javafx.fxml;

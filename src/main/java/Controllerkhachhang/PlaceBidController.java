@@ -35,7 +35,13 @@ public class PlaceBidController {
 
     private Product currentProduct;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
-
+    private void showAlert(Alert.AlertType alertType, String title, String content) {
+        Alert alert = new Alert(alertType);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(content);
+        alert.showAndWait();
+    }
     // NHẬN VÀ HIỂN THỊ DỮ LIỆU SẢN PHẨM ĐƯỢC CHỌN
     public void setProduct(Product product) {
         this.currentProduct = product;
@@ -113,15 +119,24 @@ public class PlaceBidController {
     // Nút Join Bidding Room
     @FXML
     private void handleJoinBiddingRoom(ActionEvent event) {
-        if (currentProduct == null) return;
-        // Chuyển sang giao diện phòng đấu giá trực tiếp tại đây
-    }
+        if (currentProduct == null) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Không tìm thấy thông tin sản phẩm!");
+            return;
+        }
 
-    private void showAlert(Alert.AlertType type, String title, String msg) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(msg);
-        alert.showAndWait();
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/Manhinhchinhdaugiasanpham/JoinBidingRoom.fxml"));
+            Parent root = loader.load();
+
+            // (Tùy chọn) Nếu muốn truyền thông tin sản phẩm sang phòng đấu giá,
+            // ní có thể gọi hàm nhận product ở JoinBiddingRoomController nếu có.
+
+            Scene scene = ((Node) event.getSource()).getScene();
+            scene.setRoot(root);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Lỗi chuyển cảnh", "Không thể vào phòng đấu giá trực tuyến!");
+        }
     }
 }

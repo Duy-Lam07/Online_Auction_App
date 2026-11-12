@@ -60,8 +60,16 @@ public class Product implements Serializable {
     public String getOwnerUsername() { return ownerUsername; }
     public void setOwnerUsername(String ownerUsername) { this.ownerUsername = ownerUsername; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public String getStatus() {
+        if (endDateTime != null) {
+            LocalDateTime now = LocalDateTime.now();
+            // Nếu thời gian hiện tại đã sau thời gian kết thúc -> Trả về "Đã kết thúc"
+            if (now.isAfter(endDateTime)) {
+                return "Đã kết thúc";
+            }
+        }
+        return status; // Nếu chưa hết giờ thì trả về trạng thái hiện tại (Đang diễn ra)
+    }
 
     public String getFormattedEndTime() {
         if (endDateTime == null) return "";

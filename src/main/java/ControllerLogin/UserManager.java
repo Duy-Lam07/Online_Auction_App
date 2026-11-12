@@ -61,7 +61,10 @@ public class UserManager {
             e.printStackTrace();
         }
     }
-
+    // Thêm phương thức này vào cuối class UserManager
+    public static Map<String, String> getAllUsers() {
+        return userDatabase;
+    }
     @SuppressWarnings("unchecked")
     private static void loadUsersFromFile() {
         File file = new File(FILE_PATH);
