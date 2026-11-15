@@ -1,6 +1,7 @@
 package com.auction.common.moder;
 
 import java.util.UUID;
+import java.util.Objects;
 
 public abstract class Entity {
     private final String id;
@@ -13,7 +14,7 @@ public abstract class Entity {
         }
         this.id=id;
     }
-    public String getId(){ 
+    public String getId(){
         return id;
     }
 }

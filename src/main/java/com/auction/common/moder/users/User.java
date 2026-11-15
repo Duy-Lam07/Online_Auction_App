@@ -1,4 +1,4 @@
-package com.auction.common.moder.user;
+package com.auction.common.moder.users;
 
 import com.auction.common.moder.Entity;
 
