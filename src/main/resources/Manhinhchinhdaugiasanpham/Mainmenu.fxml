@@ -10,9 +10,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="mainLayout" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="646.0" prefWidth="1159.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllerkhachhang.KhachHangController">
+<BorderPane fx:id="mainLayout" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="-Infinity" minWidth="-Infinity" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllerkhachhang.KhachHangController">
    <left>
-      <VBox prefHeight="563.0" prefWidth="242.0" spacing="15.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+      <VBox prefWidth="242.0" spacing="15.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <children>
             <Label alignment="CENTER" prefHeight="22.0" prefWidth="204.0" style="-fx-text-fill: #8c95a3;" text="Menu">
                <font>
@@ -35,38 +35,42 @@
       </VBox>
    </left>
    <top>
-      <HBox prefHeight="65.0" prefWidth="1000.0" spacing="5.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+      <HBox prefHeight="65.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <children>
             <HBox prefHeight="66.0" prefWidth="243.0">
                <children>
                   <Pane prefHeight="66.0" prefWidth="24.0" />
-                  <Label prefHeight="93.0" prefWidth="174.0" style="-fx-text-fill: #ffffff !important;" text="🔨THE CURATOR">
+                  <Label prefHeight="66.0" prefWidth="174.0" style="-fx-text-fill: #ffffff !important;" text="🔨THE CURATOR">
                      <font>
                         <Font name="System Bold" size="20.0" />
                      </font>
                   </Label>
                </children>
             </HBox>
-            <Pane prefHeight="66.0" prefWidth="434.0" HBox.hgrow="ALWAYS" />
-            <Button mnemonicParsing="false" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" textFill="#617086" translateY="20.0">
+            <Pane prefHeight="66.0" HBox.hgrow="ALWAYS" />
+
+            <!-- Nút hiển thị Vai trò + Tên tài khoản -->
+            <Button fx:id="accButton" mnemonicParsing="false" prefHeight="31.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" textFill="#617086" translateY="20.0">
                <font>
-                  <Font size="19.0" />
+                  <Font size="14.0" />
                </font>
+               <padding>
+                  <Insets left="10.0" right="10.0" />
+               </padding>
             </Button>
-            <!-- Đã gắn thêm onAction="#handleLogOut" cho nút Log out -->
+
+            <!-- Nút Log out -->
             <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #E53943; -fx-text-fill: white; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="Log out" translateY="20.0">
                <font>
-                  <Font size="19.0" />
+                  <Font size="14.0" />
                </font>
             </Button>
             <Pane prefHeight="66.0" prefWidth="22.0" />
          </children>
-         <BorderPane.margin>
-            <Insets />
-         </BorderPane.margin>
       </HBox>
    </top>
    <center>
-      <VBox fx:id="contentArea" prefHeight="526.0" prefWidth="868.0" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER" />
+      <!-- Đã bỏ prefWidth/prefHeight cứng để VBox tự động co giãn tràn đầy màn hình -->
+      <VBox fx:id="contentArea" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER" />
    </center>
 </BorderPane>

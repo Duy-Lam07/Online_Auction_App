@@ -2,7 +2,7 @@ package ControllerLogin;
 
 import javafx.event.ActionEvent;
 import javafx.event.Event;
-import javafx.fxml.FXML;
+import javafx.fxml.FXML; // <-- Đảm bảo có dòng này (f và m viết thường)
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -10,7 +10,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -51,6 +50,15 @@ public class LoginController {
 
         showError("");
 
+        // --- LẤY VAI TRÒ VÀ LƯU VÀO PHIÊN ĐĂNG NHẬP (USER SESSION) ---
+        String role = "admin".equalsIgnoreCase(username) ? "Admin" : UserManager.getRole(username);
+        if (role == null || role.trim().isEmpty()) {
+            role = "Bidder"; // Mặc định nếu không tìm thấy
+        }
+
+        // Lưu thông tin phiên đăng nhập
+        UserSession.setSession(username, role);
+
         // ĐỒNG BỘ TÀI KHOẢN ĐĂNG NHẬP HIỆN TẠI VÀO USERMANAGER
         UserManager.setCurrentUser(username);
 
@@ -58,7 +66,6 @@ public class LoginController {
         if ("admin".equalsIgnoreCase(username)) {
             loadStage(event, "/trangdaugia/dau-gia.fxml", "AuctionUET - Quản trị Admin", true);
         } else {
-            // Chuyển sang Mainmenu của khách hàng và BẬT PHÓNG TO TOÀN MÀN HÌNH (true)
             loadStage(event, "/Manhinhchinhdaugiasanpham/Mainmenu.fxml", "AuctionUET - Khách Hàng", true);
         }
     }
@@ -79,10 +86,17 @@ public class LoginController {
             stage.setScene(scene);
             stage.setTitle(title);
 
-            // Ép cửa sổ phóng to tối đa
-            stage.setMaximized(maximized);
-            stage.centerOnScreen();
+            // 1. Hiển thị stage lên màn hình trước tiên
             stage.show();
+
+            // 2. Sau đó mới xử lý trạng thái phóng to hoặc căn giữa
+            if (maximized) {
+                stage.setMaximized(true);
+            } else {
+                stage.setResizable(false);
+                stage.setMaximized(false);
+                stage.centerOnScreen();
+            }
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -90,12 +104,11 @@ public class LoginController {
         }
     }
 
-    // XỬ LÝ NÚT/LINK ĐĂNG KÝ (Hỗ trợ cả MouseEvent từ FXML)
+    // XỬ LÝ NÚT/LINK ĐĂNG KÝ
     @FXML
     public void handleSwitchToRegister(Event event) {
         showError("");
 
-        // Danh sách các đường dẫn FXML đăng ký (Ưu tiên đúng tệp giaodiendangki.fxml của bạn)
         String[] possiblePaths = {
                 "/com/example/demo2/giaodiendangki.fxml",
                 "/com/example/demo2/giaodiendangky.fxml",
@@ -122,7 +135,7 @@ public class LoginController {
             stage.setScene(new Scene(root, 900, 600));
             stage.setTitle("AuctionUET - Đăng ký tài khoản");
             stage.setResizable(false);
-            stage.setMaximized(false); // Màn đăng ký giữ nguyên nhỏ gọn
+            stage.setMaximized(false);
             stage.centerOnScreen();
             stage.show();
         } catch (IOException e) {
@@ -131,20 +144,15 @@ public class LoginController {
         }
     }
 
-    // --- HÀM HỖ TRỢ ĐỌC DỮ LIỆU VÀ BÁO LỖI AN TOÀN ---
     private String getUsernameInput() {
         if (usernameField != null && !usernameField.getText().trim().isEmpty()) return usernameField.getText().trim();
         if (txtUsername != null && !txtUsername.getText().trim().isEmpty()) return txtUsername.getText().trim();
-        if (usernameField != null) return usernameField.getText().trim();
-        if (txtUsername != null) return txtUsername.getText().trim();
         return "";
     }
 
     private String getPasswordInput() {
         if (passwordField != null && !passwordField.getText().trim().isEmpty()) return passwordField.getText().trim();
         if (txtPassword != null && !txtPassword.getText().trim().isEmpty()) return txtPassword.getText().trim();
-        if (passwordField != null) return passwordField.getText().trim();
-        if (txtPassword != null) return txtPassword.getText().trim();
         return "";
     }
 

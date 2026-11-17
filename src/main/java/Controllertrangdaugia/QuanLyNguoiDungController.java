@@ -62,6 +62,9 @@ public class QuanLyNguoiDungController {
 
         loadUserData();
         setupSearchFeature();
+
+        // --- TÍCH HỢP CHUỘT PHẢI ĐỂ XÓA TÀI KHOẢN ---
+        setupContextMenu();
     }
 
     @FXML
@@ -105,6 +108,57 @@ public class QuanLyNguoiDungController {
 
         filteredData = new FilteredList<>(userList, b -> true);
         tableUsers.setItems(filteredData);
+    }
+
+    // --- CÀI ĐẶT MENU CHUỘT PHẢI XÓA TÀI KHOẢN ---
+    private void setupContextMenu() {
+        if (tableUsers == null) return;
+
+        ContextMenu contextMenu = new ContextMenu();
+        MenuItem deleteItem = new MenuItem("Xóa tài khoản");
+
+        // Làm nổi bật nút xóa màu đỏ
+        deleteItem.setStyle("-fx-text-fill: red; -fx-font-weight: bold; -fx-cursor: hand;");
+
+        deleteItem.setOnAction(event -> {
+            UserItem selectedUser = tableUsers.getSelectionModel().getSelectedItem();
+            if (selectedUser != null) {
+                String username = selectedUser.getUsername();
+
+                // Ngăn chặn xóa tài khoản admin gốc
+                if ("admin".equalsIgnoreCase(username)) {
+                    System.out.println("Không thể xóa tài khoản Quản trị viên (Admin)!");
+                    return;
+                }
+
+                // Gọi hàm xóa tài khoản trong UserManager
+                boolean success = UserManager.deleteUser(username);
+
+                if (success) {
+                    System.out.println("Đã xóa thành công tài khoản: " + username);
+                    // Load lại dữ liệu bảng và cập nhật thống kê ngay lập tức
+                    loadUserData();
+                    if (filteredData != null) {
+                        filteredData.setPredicate(b -> true);
+                    }
+                } else {
+                    System.out.println("Xóa tài khoản thất bại!");
+                }
+            }
+        });
+
+        contextMenu.getItems().add(deleteItem);
+
+        // Gắn ContextMenu vào từng dòng trong TableView
+        tableUsers.setRowFactory(tv -> {
+            TableRow<UserItem> row = new TableRow<>();
+            row.contextMenuProperty().bind(
+                    javafx.beans.binding.Bindings.when(row.emptyProperty())
+                            .then((ContextMenu) null)
+                            .otherwise(contextMenu)
+            );
+            return row;
+        });
     }
 
     @FXML

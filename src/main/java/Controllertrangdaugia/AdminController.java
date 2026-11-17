@@ -17,20 +17,11 @@ import java.net.URL;
 
 public class AdminController {
 
-    @FXML
-    private VBox contentArea;
-
-    @FXML
-    private Button btnSanPham;
-
-    @FXML
-    private Button btnNguoiDung;
-
-    @FXML
-    private Button btnPhienDauGia;
-
-    @FXML
-    private Button btnNapTien; // Đã thêm nút Nạp tiền khớp với FXML
+    @FXML private VBox contentArea;
+    @FXML private Button btnSanPham;
+    @FXML private Button btnNguoiDung;
+    @FXML private Button btnPhienDauGia;
+    @FXML private Button btnNapTien;
 
     private static final String STYLE_NORMAL =
             "-fx-background-color: #172033;" +
@@ -46,51 +37,35 @@ public class AdminController {
 
     @FXML
     public void initialize() {
-        showSanPham();
+        showNguoiDung(); // Hoặc showSanPham() tùy mặc định bạn muốn hiển thị khi vào trang Admin
     }
 
     @FXML
     public void showSanPham() {
-        hienThiGiaoDien(
-                "/trangdaugia/quanlysanpham.fxml",
-                btnSanPham
-        );
+        hienThiGiaoDien("/trangdaugia/quanlysanpham.fxml", btnSanPham);
     }
 
     @FXML
     public void showNguoiDung() {
-        hienThiGiaoDien(
-                "/trangdaugia/quanlynguoidung.fxml",
-                btnNguoiDung
-        );
+        hienThiGiaoDien("/trangdaugia/quanlynguoidung.fxml", btnNguoiDung);
     }
 
     @FXML
     public void showPhienDauGia() {
-        hienThiGiaoDien(
-                "/trangdaugia/quanlyphiendaugia.fxml",
-                btnPhienDauGia
-        );
+        hienThiGiaoDien("/trangdaugia/quanlyphiendaugia.fxml", btnPhienDauGia);
     }
 
     @FXML
     public void showNapTien() {
-        hienThiGiaoDien(
-                "/trangdaugia/naptien.fxml", // Ní tạo file fxml naptien tương ứng nếu có nhé
-                btnNapTien
-        );
+        hienThiGiaoDien("/trangdaugia/naptien.fxml", btnNapTien);
     }
 
-    /**
-     * Xử lý sự kiện Đăng xuất quay về màn hình Login
-     */
     @FXML
     public void handleLogOut(ActionEvent event) {
         try {
             URL url = getClass().getResource("/com/example/demo2/giaodiendangnhap.fxml");
             if (url == null) {
-                System.err.println("Không tìm thấy file giao diện đăng nhập!");
-                return;
+                url = getClass().getResource("/ControllerLogin/Login.fxml");
             }
 
             FXMLLoader loader = new FXMLLoader(url);
@@ -112,43 +87,31 @@ public class AdminController {
     private void hienThiGiaoDien(String duongDan, Button nutDuocChon) {
         try {
             URL url = getClass().getResource(duongDan);
-
             if (url == null) {
-                throw new IOException(
-                        "Không tìm thấy file FXML: " + duongDan
-                );
+                throw new IOException("Không tìm thấy file FXML: " + duongDan);
             }
 
             FXMLLoader loader = new FXMLLoader(url);
             Parent view = loader.load();
 
             if (view instanceof Region region) {
-                region.setMaxSize(
-                        Double.MAX_VALUE,
-                        Double.MAX_VALUE
-                );
-
+                region.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
                 VBox.setVgrow(region, Priority.ALWAYS);
             }
 
-            // Thay giao diện cũ bằng giao diện mới
             contentArea.getChildren().setAll(view);
 
-            // Đưa tất cả các nút về trạng thái bình thường
             if (btnSanPham != null) btnSanPham.setStyle(STYLE_NORMAL);
             if (btnNguoiDung != null) btnNguoiDung.setStyle(STYLE_NORMAL);
             if (btnPhienDauGia != null) btnPhienDauGia.setStyle(STYLE_NORMAL);
             if (btnNapTien != null) btnNapTien.setStyle(STYLE_NORMAL);
 
-            // Đổi màu nút đang được chọn
             if (nutDuocChon != null) {
                 nutDuocChon.setStyle(STYLE_SELECTED);
             }
 
         } catch (IOException | RuntimeException e) {
-            System.err.println(
-                    "Lỗi khi tải giao diện: " + duongDan
-            );
+            System.err.println("Lỗi khi tải giao diện: " + duongDan);
             e.printStackTrace();
         }
     }
