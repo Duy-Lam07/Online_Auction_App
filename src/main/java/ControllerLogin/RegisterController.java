@@ -4,21 +4,25 @@ import javafx.event.Event;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.fxml.Initializable;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
 import java.net.URL;
+import java.util.ResourceBundle;
 
-public class RegisterController {
+public class RegisterController implements Initializable {
 
-    // Khai báo hỗ trợ linh hoạt tên fx:id trong FXML
+    // --- KHAI BÁO CÁC THÀNH PHẦN GIAO DIỆN (Đã gom gọn, không bị trùng) ---
     @FXML private TextField usernameField;
     @FXML private TextField txtUsername;
+    @FXML private TextField emailField;
 
     @FXML private PasswordField passwordField;
     @FXML private PasswordField txtPassword;
@@ -26,12 +30,24 @@ public class RegisterController {
     @FXML private PasswordField confirmPasswordField;
     @FXML private PasswordField txtConfirmPassword;
 
+    @FXML private ComboBox<String> roleComboBox; // Khớp với fx:id trong file FXML
+
+    @Override
+    public void initialize(URL location, ResourceBundle resources) {
+        // Nạp danh sách lựa chọn vào ComboBox khi mở màn hình đăng ký
+        if (roleComboBox != null) {
+            roleComboBox.getItems().addAll("Bidder", "Seller");
+        }
+    }
+
     @FXML
     public void handleRegister(ActionEvent event) {
         String username = getUsernameInput();
         String password = getPasswordInput();
         String confirmPassword = getConfirmPasswordInput();
+        String role = roleComboBox != null ? roleComboBox.getValue() : null;
 
+        // Kiểm tra thông tin bắt buộc
         if (username.isEmpty() || password.isEmpty()) {
             showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Vui lòng điền đầy đủ tên đăng nhập và mật khẩu!");
             return;
@@ -42,7 +58,14 @@ public class RegisterController {
             return;
         }
 
-        // Thực hiện đăng ký
+        if (role == null || role.isEmpty()) {
+            showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Vui lòng chọn vai trò (Bidder hoặc Seller)!");
+            return;
+        }
+
+        // Thực hiện đăng ký tài khoản qua UserManager
+        // Lưu ý: Nếu lớp UserManager của bạn hỗ trợ lưu role, bạn hãy truyền thêm role vào đây
+        // (Ví dụ: boolean success = UserManager.register(username, password, role);)
         boolean success = UserManager.register(username, password);
 
         if (!success) {
@@ -50,7 +73,7 @@ public class RegisterController {
             return;
         }
 
-        // Đăng ký thành công -> Thông báo và tự động quay về trang đăng nhập
+        // Đăng ký thành công -> Thông báo và quay về trang đăng nhập
         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đăng ký tài khoản thành công! Bạn sẽ được chuyển về màn hình đăng nhập.");
         switchToLogin(event);
     }
@@ -62,7 +85,6 @@ public class RegisterController {
     }
 
     private void switchToLogin(Event event) {
-        // Danh sách các đường dẫn FXML đăng nhập có thể có trong dự án
         String[] possiblePaths = {
                 "/com/example/demo2/giaodiendangnhap.fxml",
                 "/ControllerLogin/Login.fxml",
