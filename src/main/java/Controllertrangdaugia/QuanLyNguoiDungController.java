@@ -1,7 +1,7 @@
 package Controllertrangdaugia;
 
-import ControllerLogin.UserManager;
-import Controllerkhachhang.WalletManager;
+import com.auction.client.controller.temp.UserManager;
+import com.auction.client.controller.temp.WalletManager;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;

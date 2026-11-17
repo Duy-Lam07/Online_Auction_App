@@ -1,4 +1,4 @@
-package ControllerLogin;
+package com.auction.client.controller.temp;
 
 public class UserSession {
     private static String username;

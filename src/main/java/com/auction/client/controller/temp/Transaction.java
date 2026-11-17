@@ -1,4 +1,4 @@
-package Controllerkhachhang;
+package com.auction.client.controller.temp;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;

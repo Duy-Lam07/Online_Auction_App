@@ -1,4 +1,4 @@
-package ControllerLogin;
+package com.auction.client.controller.temp;
 
 import java.io.*;
 import java.util.HashMap;

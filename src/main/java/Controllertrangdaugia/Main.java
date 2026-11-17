@@ -9,12 +9,12 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        var url = getClass().getResource("/com/example/demo2/giaodiendangnhap.fxml");
+        var url = getClass().getResource("/com/auction/view/login.fxml");
 
         System.out.println("FXML URL = " + url);
 
         if (url == null) {
-            throw new IllegalStateException("Không tìm thấy giaodiendangnhap.fxml");
+            throw new IllegalStateException("Không tìm thấy login.fxml");
         }
 
         FXMLLoader loader = new FXMLLoader(url);

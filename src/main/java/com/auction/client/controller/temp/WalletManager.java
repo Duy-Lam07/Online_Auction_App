@@ -1,4 +1,4 @@
-package Controllerkhachhang;
+package com.auction.client.controller.temp;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;

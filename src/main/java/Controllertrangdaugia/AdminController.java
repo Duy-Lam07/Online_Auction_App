@@ -63,7 +63,7 @@ public class AdminController {
     @FXML
     public void handleLogOut(ActionEvent event) {
         try {
-            URL url = getClass().getResource("/com/example/demo2/giaodiendangnhap.fxml");
+            URL url = getClass().getResource("/com/auction/view/login.fxml");
             if (url == null) {
                 url = getClass().getResource("/ControllerLogin/Login.fxml");
             }

@@ -1,6 +1,8 @@
-package Controllerkhachhang;
+package com.auction.client.controller;
 
-import ControllerLogin.UserManager;
+import com.auction.client.controller.temp.Product;
+import com.auction.client.controller.temp.ProductManager;
+import com.auction.client.controller.temp.UserManager;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -13,42 +15,35 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
 
 import java.io.File;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-public class SellerDashboardController {
+public class SellerProductController {
 
-    // --- FORM NHẬP THÔNG TIN (BÊN TRÁI) ---
     @FXML private TextField txtProductName;
     @FXML private TextField txtStartingPrice;
     @FXML private TextField txtStepPrice;
     @FXML private TextArea txtDescription;
 
-    // 3 Nút danh mục
     @FXML private Button btnArt;
     @FXML private Button btnElectronic;
     @FXML private Button btnVehicle;
 
-    // Thời gian bắt đầu
     @FXML private DatePicker dpStartDate;
     @FXML private TextField txtStartHour;
     @FXML private TextField txtStartMin;
     @FXML private TextField txtStartSec;
 
-    // Thời gian kết thúc
     @FXML private DatePicker dpEndDate;
     @FXML private TextField txtEndHour;
     @FXML private TextField txtEndMin;
     @FXML private TextField txtEndSec;
 
-    // Ảnh xem trước
     @FXML private ImageView imgProductPreview;
 
-    // --- BẢNG DANH SÁCH SẢN PHẨM (BÊN PHẢI) ---
     @FXML private TableView<Product> tableProducts;
     @FXML private TableColumn<Product, String> colProductName;
     @FXML private TableColumn<Product, String> colStartingPrice;
@@ -56,38 +51,31 @@ public class SellerDashboardController {
     @FXML private TableColumn<Product, String> colStatus;
     @FXML private TableColumn<Product, String> colCurrentPrice;
 
-    private String selectedCategory = "Art"; // Mặc định danh mục chọn ban đầu
+    private String selectedCategory = "Art";
     private String uploadedImagePath = "";
     private final DecimalFormat formatter = new DecimalFormat("#,###");
 
     @FXML
     public void initialize() {
-        // Cấu hình các cột cho Bảng
         if (colProductName != null) colProductName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
         if (colStartingPrice != null) colStartingPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getStartingPrice()) + " VNĐ"));
         if (colEndTime != null) colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
         if (colStatus != null) colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
         if (colCurrentPrice != null) colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNĐ"));
 
-        // Lắng nghe sự kiện chọn dòng trên bảng để đổ dữ liệu ngược lại Form
         tableProducts.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 populateForm(newVal);
             }
         });
 
-        // Đặt màu mặc định cho 3 nút danh mục (Art được chọn đầu tiên)
         updateCategoryButtonsUI();
-
-        // Nạp danh sách sản phẩm hiện tại
         loadProductData();
     }
 
-    // XỬ LÝ SỰ KIỆN CHỌN 1 TRONG 3 NÚT DANH MỤC
     @FXML
     private void handleSelectCategory(ActionEvent event) {
         Button clickedButton = (Button) event.getSource();
-
         if (clickedButton == btnArt) {
             selectedCategory = "Art";
         } else if (clickedButton == btnElectronic) {
@@ -95,11 +83,9 @@ public class SellerDashboardController {
         } else if (clickedButton == btnVehicle) {
             selectedCategory = "Vehicle";
         }
-
         updateCategoryButtonsUI();
     }
 
-    // Cập nhật giao diện nổi bật cho 1 nút được chọn và mờ 2 nút còn lại
     private void updateCategoryButtonsUI() {
         String activeStyle = "-fx-background-color: #2b7fff; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand; -fx-font-weight: bold;";
         String inactiveStyle = "-fx-background-color: #a0aec0; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;";
@@ -109,7 +95,6 @@ public class SellerDashboardController {
         if (btnVehicle != null) btnVehicle.setStyle("Vehicle".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
     }
 
-    // TẢI ẢNH TỪ MÁY TÍNH
     @FXML
     private void handleUploadPhoto(ActionEvent event) {
         FileChooser fileChooser = new FileChooser();
@@ -129,7 +114,6 @@ public class SellerDashboardController {
         }
     }
 
-    // THÊM SẢN PHẨM MỚI
     @FXML
     private void handleAddProduct(ActionEvent event) {
         Product p = buildProductFromInput();
@@ -141,7 +125,6 @@ public class SellerDashboardController {
         loadProductData();
     }
 
-    // CẬP NHẬT SẢN PHẨM DANG CHỌN
     @FXML
     private void handleUpdateProduct(ActionEvent event) {
         Product selected = tableProducts.getSelectionModel().getSelectedItem();
@@ -165,7 +148,6 @@ public class SellerDashboardController {
         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Cập nhật thông tin sản phẩm thành công!");
     }
 
-    // XÓA SẢN PHẨM DANG CHỌN
     @FXML
     private void handleDeleteProduct(ActionEvent event) {
         Product selected = tableProducts.getSelectionModel().getSelectedItem();
@@ -180,11 +162,10 @@ public class SellerDashboardController {
         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm thành công!");
     }
 
-    // QUAY LẠI MÀN HÌNH CHÍNH
     @FXML
     private void handleBackToMain(ActionEvent event) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/Manhinhchinhdaugiasanpham/Mainmenu.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/view/main.fxml"));
             Parent root = loader.load();
             Scene scene = ((Node) event.getSource()).getScene();
             scene.setRoot(root);
@@ -220,7 +201,6 @@ public class SellerDashboardController {
             return null;
         }
 
-        // Xử lý ngày kết thúc
         LocalDate endDate = dpEndDate.getValue() != null ? dpEndDate.getValue() : LocalDate.now().plusDays(1);
         int hour = parseTime(txtEndHour != null ? txtEndHour.getText() : "10", 10);
         int min = parseTime(txtEndMin != null ? txtEndMin.getText() : "00", 0);
