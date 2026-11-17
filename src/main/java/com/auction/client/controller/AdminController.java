@@ -42,17 +42,17 @@ public class AdminController {
 
     @FXML
     public void showSanPham() {
-        hienThiGiaoDien("/trangdaugia/quanlysanpham.fxml", btnSanPham);
+        hienThiGiaoDien("/com/auction/view/quanlysanpham.fxml", btnSanPham);
     }
 
     @FXML
     public void showNguoiDung() {
-        hienThiGiaoDien("/trangdaugia/quanlynguoidung.fxml", btnNguoiDung);
+        hienThiGiaoDien("/com/auction/view/quanlynguoidung.fxml", btnNguoiDung);
     }
 
     @FXML
     public void showPhienDauGia() {
-        hienThiGiaoDien("/trangdaugia/quanlyphiendaugia.fxml", btnPhienDauGia);
+        hienThiGiaoDien("/com/auction/view/quanlyphiendaugia.fxml", btnPhienDauGia);
     }
 
     @FXML

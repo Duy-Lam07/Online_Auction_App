@@ -81,7 +81,7 @@ public class LoginController {
         UserManager.setCurrentUser(username);
 
         if ("admin".equalsIgnoreCase(username)) {
-            loadStage(event, "/trangdaugia/dau-gia.fxml", "AuctionUET - Quản trị Admin", true);
+            loadStage(event, "/com/auction/view/dau-gia.fxml", "AuctionUET - Quản trị Admin", true);
         } else {
             loadStage(event, "/com/auction/view/main.fxml", "AuctionUET - Khách Hàng", true);
         }
