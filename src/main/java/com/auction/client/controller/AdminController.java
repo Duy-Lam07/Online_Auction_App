@@ -57,7 +57,7 @@ public class AdminController {
 
     @FXML
     public void showNapTien() {
-        hienThiGiaoDien("/trangdaugia/naptien.fxml", btnNapTien);
+        hienThiGiaoDien("/com/auction/view/naptien.fxml", btnNapTien);
     }
 
     @FXML
