@@ -1,4 +1,4 @@
-package Controllertrangdaugia;
+package com.auction.client.controller;
 
 import com.auction.client.controller.temp.UserManager;
 import com.auction.client.controller.temp.WalletManager;

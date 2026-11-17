@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Controllertrangdaugia.QuanLyNguoiDungController">
+<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLyNguoiDungController">
    <children>
       <AnchorPane prefHeight="603.0" prefWidth="1127.0" style="-fx-background-color: #f4f6f9;">
          <children>

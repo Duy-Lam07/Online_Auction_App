@@ -3,10 +3,10 @@ module com.example.demo2 {
     requires javafx.fxml;
     requires java.sql;
 
-    opens Controllertrangdaugia to javafx.fxml;
     opens com.auction.client.controller to javafx.fxml;
-    opens com.auction.client.controller.temp to javafx.fxml;
+    opens com.auction.client.controller.temp to javafx.fxml, javafx.base;
 
-    exports Controllertrangdaugia;
+    exports com.auction.client;
     exports com.auction.client.controller;
+    exports com.auction.client.view;
 }
