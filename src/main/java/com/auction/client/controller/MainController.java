@@ -42,12 +42,14 @@ public class MainController implements Initializable {
     @FXML private Button btnDangSanPham;
     @FXML private Button btnLichSu;
     @FXML private Button btnNapTien;
+    @FXML private Button btnQuanLyNguoiDung;
     @FXML private Button btnLogout;
 
-    // 4 Khung con nằm bên trong StackPane (bật/tắt & bật popup QR đè lên trên)
+    // Các khung con nằm bên trong StackPane
     @FXML private Pane paneDanhSachDauGia;
     @FXML private Pane paneLichSuDauGia;
     @FXML private Pane paneSoDu;
+    @FXML private Pane paneQuanLyNguoiDung;
     @FXML private Pane paneXacNhanNapTien;
 
     // ================= 2. GIAO DIỆN DANH SÁCH ĐẤU GIÁ =================
@@ -92,6 +94,16 @@ public class MainController implements Initializable {
     @FXML private Label lblSoTienNapQR;
     @FXML private Label lblNoiDungQR;
 
+    // ================= 6. GIAO DIỆN QUẢN LÝ NGƯỜI DÙNG & ĐỔI MẬT KHẨU =================
+    @FXML private Label lblTenChuTaiKhoan;
+    @FXML private Label lblEmailDangKy;
+    @FXML private Label lblVaiTroTaiKhoan;
+    @FXML private Button btnHoiDoiMatKhau;
+    @FXML private VBox boxFormDoiMatKhau;
+    @FXML private PasswordField txtOldPassword;
+    @FXML private PasswordField txtNewPassword;
+    @FXML private PasswordField txtConfirmPassword;
+
     private final DecimalFormat formatter = new DecimalFormat("#,###");
     private String currentUsername;
     private double amountToDeposit = 0;
@@ -101,7 +113,9 @@ public class MainController implements Initializable {
         bindVisibilityToManaged(paneDanhSachDauGia);
         bindVisibilityToManaged(paneLichSuDauGia);
         bindVisibilityToManaged(paneSoDu);
+        bindVisibilityToManaged(paneQuanLyNguoiDung);
         bindVisibilityToManaged(paneXacNhanNapTien);
+        bindVisibilityToManaged(boxFormDoiMatKhau);
 
         String role = UserSession.getRole();
         currentUsername = UserSession.getUsername();
@@ -131,6 +145,7 @@ public class MainController implements Initializable {
         if (paneDanhSachDauGia != null) paneDanhSachDauGia.setVisible(activePane == paneDanhSachDauGia);
         if (paneLichSuDauGia != null) paneLichSuDauGia.setVisible(activePane == paneLichSuDauGia);
         if (paneSoDu != null) paneSoDu.setVisible(activePane == paneSoDu);
+        if (paneQuanLyNguoiDung != null) paneQuanLyNguoiDung.setVisible(activePane == paneQuanLyNguoiDung);
         if (paneXacNhanNapTien != null) paneXacNhanNapTien.setVisible(false);
     }
 
@@ -166,6 +181,26 @@ public class MainController implements Initializable {
     }
 
     @FXML
+    public void showQuanLyNguoiDung(ActionEvent event) {
+        setActiveButton(btnQuanLyNguoiDung);
+
+        if (lblTenChuTaiKhoan != null) {
+            lblTenChuTaiKhoan.setText(currentUsername != null ? currentUsername : "Guest");
+        }
+        if (lblEmailDangKy != null) {
+            lblEmailDangKy.setText(UserManager.getEmail(currentUsername));
+        }
+        if (lblVaiTroTaiKhoan != null) {
+            String role = UserSession.getRole();
+            lblVaiTroTaiKhoan.setText(role != null ? role : "Bidder");
+        }
+
+        // Mặc định ẩn form nhập mật khẩu, chỉ hiện câu hỏi lựa chọn thay đổi mật khẩu
+        resetPasswordForm();
+        switchCenterPane(paneQuanLyNguoiDung);
+    }
+
+    @FXML
     public void handleLogOut(ActionEvent event) {
         UserSession.clearSession();
         UserManager.setCurrentUser(null);
@@ -197,10 +232,71 @@ public class MainController implements Initializable {
         if (btnDangSanPham != null) btnDangSanPham.setStyle(defaultStyle);
         if (btnLichSu != null) btnLichSu.setStyle(defaultStyle);
         if (btnNapTien != null) btnNapTien.setStyle(defaultStyle);
+        if (btnQuanLyNguoiDung != null) btnQuanLyNguoiDung.setStyle(defaultStyle);
 
         if (selectedButton != null) {
             selectedButton.setStyle(activeStyle);
         }
+    }
+
+    // ================= LOGIC QUẢN LÝ NGƯỜI DÙNG & ĐỔI MẬT KHẨU =================
+
+    @FXML
+    public void handleHienFormDoiMatKhau(ActionEvent event) {
+        if (boxFormDoiMatKhau != null) {
+            boolean willShow = !boxFormDoiMatKhau.isVisible();
+            boxFormDoiMatKhau.setVisible(willShow);
+            if (!willShow) {
+                resetPasswordForm();
+            }
+        }
+    }
+
+    @FXML
+    public void handleHuyDoiMatKhau(ActionEvent event) {
+        resetPasswordForm();
+    }
+
+    @FXML
+    public void handleDoiMatKhau(ActionEvent event) {
+        String oldPass = txtOldPassword != null ? txtOldPassword.getText() : "";
+        String newPass = txtNewPassword != null ? txtNewPassword.getText() : "";
+        String confirmPass = txtConfirmPassword != null ? txtConfirmPassword.getText() : "";
+
+        if (oldPass.isEmpty() || newPass.isEmpty() || confirmPass.isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "Thiếu thông tin", "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới!");
+            return;
+        }
+
+        if (newPass.length() < 4) {
+            showAlert(Alert.AlertType.WARNING, "Mật khẩu yếu", "Mật khẩu mới phải có ít nhất 4 ký tự!");
+            return;
+        }
+
+        if (!newPass.equals(confirmPass)) {
+            showAlert(Alert.AlertType.WARNING, "Không khớp", "Xác nhận mật khẩu mới chưa trùng khớp!");
+            return;
+        }
+
+        if (oldPass.equals(newPass)) {
+            showAlert(Alert.AlertType.WARNING, "Trùng mật khẩu", "Mật khẩu mới phải khác mật khẩu hiện tại!");
+            return;
+        }
+
+        boolean success = UserManager.changePassword(currentUsername, oldPass, newPass);
+        if (success) {
+            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đổi mật khẩu thành công! Vui lòng dùng mật khẩu mới cho lần đăng nhập sau.");
+            resetPasswordForm();
+        } else {
+            showAlert(Alert.AlertType.ERROR, "Thất bại", "Mật khẩu hiện tại không chính xác!");
+        }
+    }
+
+    private void resetPasswordForm() {
+        if (txtOldPassword != null) txtOldPassword.clear();
+        if (txtNewPassword != null) txtNewPassword.clear();
+        if (txtConfirmPassword != null) txtConfirmPassword.clear();
+        if (boxFormDoiMatKhau != null) boxFormDoiMatKhau.setVisible(false);
     }
 
     // ================= LOGIC DANH SÁCH ĐẤU GIÁ =================
@@ -340,7 +436,6 @@ public class MainController implements Initializable {
         if (lblSoTienNapQR != null) lblSoTienNapQR.setText("Số tiền nạp : " + formattedAmount + " VND");
         if (lblNoiDungQR != null) lblNoiDungQR.setText("NOI DUNG CHUYEN KHOAN : " + currentUsername + " chuyen khoan");
 
-        // Bật cửa sổ QR nổi đè lên trên giao diện Ví tiền hiện tại
         if (paneXacNhanNapTien != null) {
             paneXacNhanNapTien.setVisible(true);
             paneXacNhanNapTien.toFront();

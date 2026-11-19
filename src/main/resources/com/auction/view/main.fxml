@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -35,6 +36,7 @@
             <Button fx:id="btnDangSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#handleDangSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🗂 Đăng sản phẩm" />
             <Button fx:id="btnLichSu" alignment="CENTER" mnemonicParsing="false" onAction="#showLichSu" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📊 Lịch sử đấu giá" />
             <Button fx:id="btnNapTien" alignment="CENTER" mnemonicParsing="false" onAction="#showNapTien" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="💰 Nạp tiền" />
+            <Button fx:id="btnQuanLyNguoiDung" alignment="CENTER" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👤 Quản lý người dùng" />
             <Pane prefHeight="158.0" prefWidth="189.0" VBox.vgrow="ALWAYS" />
             <Separator opacity="0.41" prefWidth="200.0" />
             <Label style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm :" />
@@ -61,7 +63,7 @@
             </HBox>
             <Pane prefHeight="66.0" HBox.hgrow="ALWAYS" />
 
-            <Button fx:id="accButton" mnemonicParsing="false" prefHeight="31.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" textFill="#617086" translateY="20.0">
+            <Button fx:id="accButton" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="31.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" textFill="#617086" translateY="20.0">
                <font>
                   <Font size="14.0" />
                </font>
@@ -531,7 +533,170 @@
                   </VBox>
 
                   <!-- ======================================================================= -->
-                  <!-- KHUNG 4: CỬA SỔ POPUP QR ĐÈ LÊN TRÊN MÀN HÌNH VÍ TIỀN                   -->
+                  <!-- KHUNG 4: QUẢN LÝ NGƯỜI DÙNG (THÔNG TIN & HỎI THAY ĐỔI MẬT KHẨU)         -->
+                  <!-- ======================================================================= -->
+                  <VBox fx:id="paneQuanLyNguoiDung" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
+                     <padding>
+                        <Insets bottom="25.0" left="40.0" right="40.0" top="25.0" />
+                     </padding>
+                     <children>
+                        <VBox spacing="4.0">
+                           <children>
+                              <Label text="Quản lý người dùng" textFill="#1e293b">
+                                 <font>
+                                    <Font name="System Bold" size="22.0" />
+                                 </font>
+                              </Label>
+                              <Label text="Thông tin chủ tài khoản và cài đặt bảo mật đăng nhập" textFill="#64748b">
+                                 <font>
+                                    <Font size="13.0" />
+                                 </font>
+                              </Label>
+                           </children>
+                        </VBox>
+
+                        <!-- THẺ 1: THÔNG TIN CHỦ TÀI KHOẢN & EMAIL -->
+                        <VBox maxWidth="680.0" spacing="16.0" style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
+                           <padding>
+                              <Insets bottom="22.0" left="25.0" right="25.0" top="22.0" />
+                           </padding>
+                           <children>
+                              <Label text="👤 THÔNG TIN CHỦ TÀI KHOẢN" textFill="#1e293b">
+                                 <font>
+                                    <Font name="System Bold" size="16.0" />
+                                 </font>
+                              </Label>
+                              <Separator />
+                              <GridPane hgap="16.0" vgap="14.0">
+                                 <columnConstraints>
+                                    <ColumnConstraints minWidth="180.0" prefWidth="190.0" />
+                                    <ColumnConstraints hgrow="ALWAYS" />
+                                 </columnConstraints>
+                                 <rowConstraints>
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                 </rowConstraints>
+                                 <children>
+                                    <Label text="Tên chủ tài khoản:" textFill="#64748b">
+                                       <font>
+                                          <Font size="14.0" />
+                                       </font>
+                                    </Label>
+                                    <Label fx:id="lblTenChuTaiKhoan" text="user" textFill="#0f172a" GridPane.columnIndex="1">
+                                       <font>
+                                          <Font name="System Bold" size="15.0" />
+                                       </font>
+                                    </Label>
+
+                                    <Label text="Địa chỉ email đã đăng ký:" textFill="#64748b" GridPane.rowIndex="1">
+                                       <font>
+                                          <Font size="14.0" />
+                                       </font>
+                                    </Label>
+                                    <Label fx:id="lblEmailDangKy" text="user@uet.vnu.edu.vn" textFill="#2563eb" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                       <font>
+                                          <Font name="System Bold" size="15.0" />
+                                       </font>
+                                    </Label>
+
+                                    <Label text="Vai trò tài khoản:" textFill="#64748b" GridPane.rowIndex="2">
+                                       <font>
+                                          <Font size="14.0" />
+                                       </font>
+                                    </Label>
+                                    <Label fx:id="lblVaiTroTaiKhoan" text="Bidder" textFill="#16a34a" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                                       <font>
+                                          <Font name="System Bold" size="14.0" />
+                                       </font>
+                                    </Label>
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+
+                        <!-- THẺ 2: LỰA CHỌN HỎI THAY ĐỔI MẬT KHẨU -->
+                        <VBox maxWidth="680.0" spacing="16.0" style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
+                           <padding>
+                              <Insets bottom="22.0" left="25.0" right="25.0" top="22.0" />
+                           </padding>
+                           <children>
+                              <HBox alignment="CENTER_LEFT" spacing="15.0">
+                                 <children>
+                                    <VBox spacing="3.0">
+                                       <children>
+                                          <Label text="🔒 Bạn có muốn thay đổi mật khẩu không?" textFill="#1e293b">
+                                             <font>
+                                                <Font name="System Bold" size="16.0" />
+                                             </font>
+                                          </Label>
+                                          <Label text="Cập nhật mật khẩu mới để tăng cường bảo mật cho tài khoản đấu giá" textFill="#64748b">
+                                             <font>
+                                                <Font size="12.5" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </VBox>
+                                    <Region HBox.hgrow="ALWAYS" />
+                                    <Button fx:id="btnHoiDoiMatKhau" mnemonicParsing="false" onAction="#handleHienFormDoiMatKhau" style="-fx-background-color: #274166; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Thay đổi mật khẩu" />
+                                 </children>
+                              </HBox>
+
+                              <!-- Form nhập mật khẩu (ẩn mặc định, mở ra khi người dùng chọn thay đổi mật khẩu) -->
+                              <VBox fx:id="boxFormDoiMatKhau" spacing="12.0" visible="false">
+                                 <children>
+                                    <Separator />
+                                    <VBox spacing="5.0">
+                                       <children>
+                                          <Label text="Mật khẩu hiện tại:" textFill="#475569">
+                                             <font>
+                                                <Font name="System Bold" size="13.0" />
+                                             </font>
+                                          </Label>
+                                          <PasswordField fx:id="txtOldPassword" prefHeight="38.0" promptText="Nhập mật khẩu đang sử dụng..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                       </children>
+                                    </VBox>
+
+                                    <VBox spacing="5.0">
+                                       <children>
+                                          <Label text="Mật khẩu mới:" textFill="#475569">
+                                             <font>
+                                                <Font name="System Bold" size="13.0" />
+                                             </font>
+                                          </Label>
+                                          <PasswordField fx:id="txtNewPassword" prefHeight="38.0" promptText="Nhập mật khẩu mới (tối thiểu 4 ký tự)..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                       </children>
+                                    </VBox>
+
+                                    <VBox spacing="5.0">
+                                       <children>
+                                          <Label text="Xác nhận mật khẩu mới:" textFill="#475569">
+                                             <font>
+                                                <Font name="System Bold" size="13.0" />
+                                             </font>
+                                          </Label>
+                                          <PasswordField fx:id="txtConfirmPassword" prefHeight="38.0" promptText="Nhập lại mật khẩu mới..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                       </children>
+                                    </VBox>
+
+                                    <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                                       <padding>
+                                          <Insets top="6.0" />
+                                       </padding>
+                                       <children>
+                                          <Button mnemonicParsing="false" onAction="#handleHuyDoiMatKhau" style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Không, giữ nguyên" />
+                                          <Button mnemonicParsing="false" onAction="#handleDoiMatKhau" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Lưu mật khẩu mới" />
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </children>
+                        </VBox>
+                     </children>
+                  </VBox>
+
+                  <!-- ======================================================================= -->
+                  <!-- KHUNG 5: CỬA SỔ POPUP QR ĐÈ LÊN TRÊN MÀN HÌNH VÍ TIỀN                   -->
                   <!-- ======================================================================= -->
                   <StackPane fx:id="paneXacNhanNapTien" style="-fx-background-color: rgba(15, 23, 42, 0.55);" visible="false">
                      <children>
