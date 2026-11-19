@@ -7,7 +7,7 @@ public class BidHistoryPoint implements Serializable{
     private final String bidTime;
     private final String bidderUsername;
 
-    public BidHistoryPoint(double mamount, String bidTime, String bidderUsername, double amount){
+    public BidHistoryPoint(double amount, String bidTime, String bidderUsername){
         this.amount = amount;
         this.bidTime = bidTime;
         this.bidderUsername = bidderUsername;

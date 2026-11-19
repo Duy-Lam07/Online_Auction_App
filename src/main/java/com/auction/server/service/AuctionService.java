@@ -7,6 +7,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import com.auction.common.dto.AuctionSummary;
+import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.moder.auctions.AuctionStatus;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionDAOImpl;
