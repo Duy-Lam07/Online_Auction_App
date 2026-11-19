@@ -10,10 +10,12 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.moder.auctions.AuctionStatus;
 import com.auction.server.dao.AuctionDAO;
-import com.auction.server.dao.AuctionDAOImpI;
+import com.auction.server.dao.AuctionDAOImpl;
 import com.auction.server.dao.UserDAO;
 import com.auction.common.moder.users.Bidder;
 import com.auction.common.moder.auctions.Auction;
+import com.auction.common.dto.DashboardStatsDTO;
+
 public class AuctionService {
 
     private static final ScheduledExecutorService STATUS_SCHEDULER = Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -32,7 +34,7 @@ public class AuctionService {
     // Private constructor cho singleton — chỉ getInstance() được phép gọi
     private AuctionService() {
         instance = this;
-        this.auctionDAO = new AuctionDAOImpI();
+        this.auctionDAO = new AuctionDAOImpl();
         this.userDAO = new UserDAO();
         startBackgroundStatusSync();
     }

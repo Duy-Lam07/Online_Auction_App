@@ -1,14 +1,14 @@
 package com.auction.server.dao;
 
-import com.auction.common.dto.AuctionSummary;
-import com.auction.common.dto.BidHistoryPoint;
-import com.auction.common.dto.DashboardStatsDTO;
-import com.auction.common.dto.ProductAuctionInfo;
 import com.auction.common.moder.auctions.Auction;
 import com.auction.common.moder.auctions.AuctionStatus;
 import com.auction.common.moder.items.Item;
 import com.auction.common.moder.users.Bidder;
 import com.auction.server.database.DatabaseConnection;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.common.dto.BidHistoryPoint;
+import com.auction.common.dto.DashboardStatsDTO;
+import com.auction.common.dto.ProductAuctionInfo;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -369,7 +369,7 @@ public class AuctionDAOImpl implements AuctionDAO {
                     String bidderUsername = rs.getString("username");
                     String timeStr = (bidTime == null) ? "" : String.valueOf(bidTime);
 
-                    result.add(new BidHistoryPoint(amount, timeStr, bidderUsername));
+                    result.add(new BidHistoryPoint(amount, timeStr, bidderUsername, amount));
                 }
             }
         } catch (SQLException | NumberFormatException e) {
