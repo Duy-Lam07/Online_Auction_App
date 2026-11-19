@@ -6,8 +6,10 @@ import java.util.Map;
 import java.util.Optional;
 import com.auction.common.moder.auctions.Auction;
 import com.auction.common.dto.AuctionSummary;
+import com.auction.common.dto.BidHistoryPoint;
+import com.auction.common.dto.DashboardStatsDTO;
+import com.auction.common.dto.ProductAuctionInfo;
 import com.auction.common.moder.auctions.AuctionStatus;
-import com.auction.common.dto.UserProfileDTO;
 
 public interface AuctionDAO {
     record PaymentNotification(

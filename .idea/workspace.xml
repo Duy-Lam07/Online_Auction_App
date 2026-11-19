@@ -4,7 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3ff77541-0ff3-4745-92d1-38c73c11c341" name="Changes" comment="" />
+    <list default="true" id="3ff77541-0ff3-4745-92d1-38c73c11c341" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/service/AntiSnipingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/service/AntiSnipingService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/service/AuctionManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/service/AuctionManager.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/service/BiddingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/service/BiddingService.java" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,7 +36,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "lam",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/Online_Auction_App-main",
     "settings.editor.selected.configurable": "terminal"
