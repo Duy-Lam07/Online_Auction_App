@@ -2,6 +2,7 @@ module com.example.demo2 {
     requires javafx.controls;
     requires javafx.fxml;
     requires java.sql;
+    requires com.zaxxer.hikari;
 
     opens com.auction.client.controller to javafx.fxml;
     opens com.auction.client.controller.temp to javafx.fxml, javafx.base;
