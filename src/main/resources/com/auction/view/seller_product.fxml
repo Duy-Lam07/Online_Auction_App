@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="760.0" prefWidth="1280.0" style="-fx-background-color: #f1f5f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.SellerProductController">
+   <!-- THANH HEADER -->
+   <top>
+      <HBox alignment="CENTER_LEFT" style="-fx-background-color: #1e293b; -fx-padding: 14 24;">
+         <Label text="↖ THE CURATOR" textFill="WHITE">
+            <font>
+               <Font name="System Bold" size="18.0" />
+            </font>
+         </Label>
+      </HBox>
+   </top>
+
+   <!-- NỘI DUNG CHÍNH CHIA 2 CỘT CO GIÃN -->
+   <center>
+      <HBox spacing="24.0">
+         <padding>
+            <Insets bottom="20.0" left="24.0" right="24.0" top="20.0" />
+         </padding>
+
+         <!-- CỘT TRÁI: FORM THÔNG TIN SẢN PHẨM -->
+         <VBox maxWidth="450.0" minWidth="400.0" prefWidth="430.0" spacing="12.0">
+            <Label text="INFORMATION" textFill="#0f172a">
+               <font>
+                  <Font name="System Bold" size="18.0" />
+               </font>
+            </Label>
+
+            <GridPane hgap="10.0" vgap="10.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="105.0" prefWidth="110.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints />
+               </rowConstraints>
+
+               <Label text="Tên sản phẩm :" textFill="#334155" />
+               <TextField fx:id="txtProductName" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" GridPane.columnIndex="1" />
+
+               <Label text="Giá khởi điểm :" textFill="#334155" GridPane.rowIndex="1" />
+               <TextField fx:id="txtStartingPrice" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+               <Label text="Bước giá :" textFill="#334155" GridPane.rowIndex="2" />
+               <TextField fx:id="txtStepPrice" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+               <Label text="Mô tả :" textFill="#334155" GridPane.rowIndex="3" />
+               <TextArea fx:id="txtDescription" prefHeight="75.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            </GridPane>
+
+            <!-- Chọn loại sản phẩm -->
+            <VBox spacing="6.0">
+               <Label text="Loại sản phẩm" textFill="#1e293b">
+                  <font>
+                     <Font name="System Bold" size="12.0" />
+                  </font>
+               </Label>
+               <HBox spacing="10.0">
+                  <Button fx:id="btnArt" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleSelectCategory" style="-fx-background-color: #2b7fff; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand; -fx-font-weight: bold;" text="Art" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnElectronic" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleSelectCategory" style="-fx-background-color: #a0aec0; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;" text="Electronic" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnVehicle" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleSelectCategory" style="-fx-background-color: #a0aec0; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;" text="Vehicle" HBox.hgrow="ALWAYS" />
+               </HBox>
+            </VBox>
+
+            <!-- Thời gian bắt đầu -->
+            <VBox spacing="6.0">
+               <Label text="Thời gian bắt đầu" textFill="#1e293b">
+                  <font>
+                     <Font name="System Bold" size="12.0" />
+                  </font>
+               </Label>
+               <HBox alignment="CENTER_LEFT" spacing="6.0">
+                  <Label text="Ngày :" textFill="#334155" />
+                  <DatePicker fx:id="dpStartDate" prefWidth="125.0" />
+                  <Label text="Giờ :" textFill="#334155" />
+                  <TextField fx:id="txtStartHour" alignment="CENTER" prefWidth="38.0" text="08" />
+                  <Label text=":" />
+                  <TextField fx:id="txtStartMin" alignment="CENTER" prefWidth="38.0" text="00" />
+                  <Label text=":" />
+                  <TextField fx:id="txtStartSec" alignment="CENTER" prefWidth="38.0" text="00" />
+               </HBox>
+            </VBox>
+
+            <!-- Thời gian kết thúc -->
+            <VBox spacing="6.0">
+               <Label text="Thời gian kết thúc" textFill="#1e293b">
+                  <font>
+                     <Font name="System Bold" size="12.0" />
+                  </font>
+               </Label>
+               <HBox alignment="CENTER_LEFT" spacing="6.0">
+                  <Label text="Ngày :" textFill="#334155" />
+                  <DatePicker fx:id="dpEndDate" prefWidth="125.0" />
+                  <Label text="Giờ :" textFill="#334155" />
+                  <TextField fx:id="txtEndHour" alignment="CENTER" prefWidth="38.0" text="10" />
+                  <Label text=":" />
+                  <TextField fx:id="txtEndMin" alignment="CENTER" prefWidth="38.0" text="00" />
+                  <Label text=":" />
+                  <TextField fx:id="txtEndSec" alignment="CENTER" prefWidth="38.0" text="00" />
+               </HBox>
+            </VBox>
+
+            <!-- Upload ảnh sản phẩm -->
+            <VBox spacing="6.0">
+               <Label text="Upload hình ảnh sản phẩm" textFill="#1e293b">
+                  <font>
+                     <Font name="System Bold" size="12.0" />
+                  </font>
+               </Label>
+               <HBox alignment="CENTER_LEFT" spacing="14.0">
+                  <StackPane prefHeight="95.0" prefWidth="95.0" style="-fx-background-color: #e2e8f0; -fx-border-color: #cbd5e1;">
+                     <ImageView fx:id="imgProductPreview" fitHeight="90.0" fitWidth="90.0" pickOnBounds="true" preserveRatio="true" />
+                  </StackPane>
+                  <Button mnemonicParsing="false" onAction="#handleUploadPhoto" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 6; -fx-cursor: hand; -fx-padding: 7 14;" text="Upload photo" />
+               </HBox>
+            </VBox>
+
+            <!-- Nút Thêm / Cập nhật -->
+            <HBox spacing="12.0">
+               <padding>
+                  <Insets top="6.0" />
+               </padding>
+               <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAddProduct" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 16;" text="Thêm sản phẩm" HBox.hgrow="ALWAYS">
+                  <font>
+                     <Font name="System Bold" size="13.0" />
+                  </font>
+               </Button>
+               <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleUpdateProduct" style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 16;" text="Cập nhật" HBox.hgrow="ALWAYS">
+                  <font>
+                     <Font name="System Bold" size="13.0" />
+                  </font>
+               </Button>
+            </HBox>
+         </VBox>
+
+         <!-- CỘT PHẢI: DANH SÁCH SẢN PHẨM CỦA NGƯỜI BÁN -->
+         <VBox spacing="12.0" HBox.hgrow="ALWAYS">
+            <Label text="LIST PRODUCT" textFill="#0f172a">
+               <font>
+                  <Font name="System Bold" size="18.0" />
+               </font>
+            </Label>
+
+            <TableView fx:id="tableProducts" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 8;" VBox.vgrow="ALWAYS">
+               <columns>
+                  <TableColumn fx:id="colProductName" prefWidth="200.0" text="Tên sản phẩm" />
+                  <TableColumn fx:id="colStartingPrice" prefWidth="140.0" text="Giá khởi điểm" />
+                  <TableColumn fx:id="colEndTime" prefWidth="160.0" text="Kết thúc" />
+                  <TableColumn fx:id="colStatus" prefWidth="120.0" text="Trạng thái" />
+                  <TableColumn fx:id="colCurrentPrice" prefWidth="140.0" text="Giá hiện tại" />
+               </columns>
+               <columnResizePolicy>
+                  <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+               </columnResizePolicy>
+            </TableView>
+
+            <HBox alignment="CENTER_RIGHT" spacing="12.0">
+               <Button mnemonicParsing="false" onAction="#handleDeleteProduct" prefWidth="110.0" style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 18;" text="Xóa">
+                  <font>
+                     <Font name="System Bold" size="13.0" />
+                  </font>
+               </Button>
+               <Button mnemonicParsing="false" onAction="#handleBackToMain" style="-fx-background-color: #475569; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 20;" text="Quay lại màn hình chính">
+                  <font>
+                     <Font name="System Bold" size="13.0" />
+                  </font>
+               </Button>
+            </HBox>
+         </VBox>
+      </HBox>
+   </center>
+</BorderPane>
