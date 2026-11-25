@@ -32,7 +32,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class AuctionDetailController {
 
@@ -81,6 +83,9 @@ public class AuctionDetailController {
     private boolean autoBidEnabled = false;
     private double autoMaxPrice = 0;
     private double autoStepPrice = 0;
+
+    // Lưu các phiên đã trừ tiền thắng để không trừ trùng
+    private static final Set<String> settledAuctions = new HashSet<>();
 
     private final DecimalFormat formatter = new DecimalFormat("#,###");
     private final DateTimeFormatter logTimeFmt = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -245,6 +250,7 @@ public class AuctionDetailController {
             if (lblStatus != null) lblStatus.setText("Đã kết thúc");
             setBiddingControlsDisabled(true);
             stopCountdownTimer();
+            settleAuctionWinnerIfNeeded();
             return;
         }
 
@@ -252,6 +258,26 @@ public class AuctionDetailController {
         String formatted = String.format("%02d:%02d:%02d", d.toHours(), d.toMinutesPart(), d.toSecondsPart());
         if (lblRemainingTime != null) lblRemainingTime.setText(formatted);
         if (lblRoomTimer != null) lblRoomTimer.setText(formatted);
+    }
+
+    private void settleAuctionWinnerIfNeeded() {
+        if (currentProduct == null) return;
+        String highestBidder = currentProduct.getHighestBidder();
+        if (highestBidder == null || highestBidder.isEmpty()) return;
+
+        String auctionKey = currentProduct.getName() + "|" + currentProduct.getEndDateTime() + "|" + highestBidder;
+        if (settledAuctions.contains(auctionKey)) return;
+
+        double winningAmount = currentProduct.getCurrentPrice();
+        if (winningAmount > 0) {
+            boolean charged = WalletManager.getInstance().withdraw(highestBidder, winningAmount);
+            settledAuctions.add(auctionKey);
+            if (charged) {
+                appendLog("Phiên kết thúc! Người thắng " + highestBidder + " đã thanh toán " + formatter.format(winningAmount) + " VNĐ.");
+            } else {
+                appendLog("Phiên kết thúc! Người thắng " + highestBidder + " cần thanh toán " + formatter.format(winningAmount) + " VNĐ (số dư ví không đủ).");
+            }
+        }
     }
 
     // ================= ĐẶT GIÁ THỦ CÔNG =================
