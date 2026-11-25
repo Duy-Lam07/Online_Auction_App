@@ -141,8 +141,46 @@ public class MainController implements Initializable {
         loadHistoryData();
         updateWalletUI();
         updateSidebarStats();
+        setupRolePermissions();
 
         openDanhSachDauGiaTab();
+    }
+
+    // ================= PHÂN QUYỀN BIDDER / SELLER =================
+
+    private void setupRolePermissions() {
+        if (isBidder()) {
+            // Bidder chỉ mua/đấu giá: Ẩn nút Đăng sản phẩm
+            hideSidebarButton(btnDangSanPham);
+        } else if (isSeller()) {
+            // Seller chỉ bán hàng: Ẩn Lịch sử đặt giá của người mua
+            hideSidebarButton(btnLichSu);
+
+            if (btnNapTien != null) {
+                btnNapTien.setText("💰 Ví & Rút tiền");
+            }
+            if (txtSoTienNap != null) {
+                txtSoTienNap.setDisable(true);
+                txtSoTienNap.setPromptText("Chỉ dành cho Bidder");
+            }
+        }
+    }
+
+    private void hideSidebarButton(Button btn) {
+        if (btn != null) {
+            btn.setVisible(false);
+            btn.setManaged(false);
+        }
+    }
+
+    private boolean isBidder() {
+        String role = UserSession.getRole();
+        return role != null && "Bidder".equalsIgnoreCase(role.trim());
+    }
+
+    private boolean isSeller() {
+        String role = UserSession.getRole();
+        return role != null && "Seller".equalsIgnoreCase(role.trim());
     }
 
     /**
@@ -211,6 +249,10 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleDangSanPham(ActionEvent event) {
+        if (!isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Chức năng đăng sản phẩm chỉ dành cho tài khoản Seller!");
+            return;
+        }
         switchScene(event, "/com/auction/view/seller_product.fxml", "AuctionUET - Quản lý sản phẩm bán");
     }
 
@@ -370,9 +412,8 @@ public class MainController implements Initializable {
 
         if (colAction != null) {
             colAction.setCellFactory(param -> new TableCell<>() {
-                private final Button btn = new Button("Đặt giá →");
+                private final Button btn = new Button();
                 {
-                    btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
                     btn.setOnAction(event -> {
                         Product product = getTableView().getItems().get(getIndex());
                         getTableView().getSelectionModel().select(product);
@@ -383,7 +424,23 @@ public class MainController implements Initializable {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
-                    setGraphic(empty ? null : btn);
+                    if (empty || getIndex() >= getTableView().getItems().size()) {
+                        setGraphic(null);
+                        return;
+                    }
+
+                    Product product = getTableView().getItems().get(getIndex());
+                    boolean isOwnProduct = currentUsername != null
+                            && currentUsername.equalsIgnoreCase(product.getOwnerUsername());
+
+                    if (isSeller() || isOwnProduct) {
+                        btn.setText("Xem phiên");
+                        btn.setStyle("-fx-background-color: #64748b; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
+                    } else {
+                        btn.setText("Đặt giá →");
+                        btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
+                    }
+                    setGraphic(btn);
                 }
             });
         }
@@ -543,6 +600,11 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleNapTien(ActionEvent event) {
+        if (isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Thông báo", "Tài khoản Seller chỉ nhận doanh thu bán hàng và rút tiền!");
+            return;
+        }
+
         String input = txtSoTienNap != null ? txtSoTienNap.getText().trim() : "";
         double amount = parseAmount(input);
 
