@@ -79,6 +79,7 @@ public class AuctionDetailController {
     private Product currentProduct;
     private Timeline countdownTimer;
     private PriceLineChart priceLineChart;
+    private String defaultPlaceBidText = "Đặt giá";
 
     private boolean autoBidEnabled = false;
     private double autoMaxPrice = 0;
@@ -100,9 +101,24 @@ public class AuctionDetailController {
             imgProduct.fitHeightProperty().bind(imageContainer.heightProperty().subtract(20));
         }
 
+        if (btnPlaceBid != null && btnPlaceBid.getText() != null && !btnPlaceBid.getText().isEmpty()) {
+            defaultPlaceBidText = btnPlaceBid.getText();
+        }
+
         setupBidHistoryTable();
         setupPriceChart();
         showProductDetailPane();
+    }
+
+    private boolean isSeller() {
+        String role = UserSession.getRole();
+        return role != null && "Seller".equalsIgnoreCase(role.trim());
+    }
+
+    private boolean isOwnProduct(Product product) {
+        if (product == null) return false;
+        String currentUser = getLoggedInUsername();
+        return currentUser != null && currentUser.equalsIgnoreCase(product.getOwnerUsername());
     }
 
     private void setupBidHistoryTable() {
@@ -138,7 +154,12 @@ public class AuctionDetailController {
         this.currentProduct = product;
         if (product == null) return;
 
-        setBiddingControlsDisabled(false);
+        boolean readOnlyMode = isSeller() || isOwnProduct(product);
+        setBiddingControlsDisabled(readOnlyMode);
+        if (btnPlaceBid != null) {
+            btnPlaceBid.setText(readOnlyMode ? "Chỉ chế độ xem" : defaultPlaceBidText);
+        }
+
         updatePriceLabels();
 
         if (lblProductName != null) lblProductName.setText(product.getName());
@@ -174,7 +195,11 @@ public class AuctionDetailController {
 
         double minNextBid = product.getCurrentPrice() + product.getStepPrice();
         if (txtGiaThuCong != null) {
-            txtGiaThuCong.setPromptText("Tối thiểu: " + formatter.format(minNextBid) + " VNĐ");
+            if (readOnlyMode) {
+                txtGiaThuCong.setPromptText("Seller chỉ xem diễn biến, không thể đặt giá");
+            } else {
+                txtGiaThuCong.setPromptText("Tối thiểu: " + formatter.format(minNextBid) + " VNĐ");
+            }
         }
 
         refreshBidHistoryAndChart();
@@ -182,6 +207,9 @@ public class AuctionDetailController {
         if (txtThongBao != null) {
             txtThongBao.clear();
             appendLog("Đã kết nối vào phòng đấu giá sản phẩm: " + product.getName());
+            if (readOnlyMode) {
+                appendLog("Chế độ chỉ xem: Tài khoản Seller / Chủ sản phẩm không thể tham gia đặt giá.");
+            }
         }
 
         startCountdownTimer();
@@ -273,6 +301,10 @@ public class AuctionDetailController {
             boolean charged = WalletManager.getInstance().withdraw(highestBidder, winningAmount);
             settledAuctions.add(auctionKey);
             if (charged) {
+                String seller = currentProduct.getOwnerUsername();
+                if (seller != null && !seller.isEmpty()) {
+                    WalletManager.getInstance().deposit(seller, winningAmount);
+                }
                 appendLog("Phiên kết thúc! Người thắng " + highestBidder + " đã thanh toán " + formatter.format(winningAmount) + " VNĐ.");
             } else {
                 appendLog("Phiên kết thúc! Người thắng " + highestBidder + " cần thanh toán " + formatter.format(winningAmount) + " VNĐ (số dư ví không đủ).");
@@ -285,6 +317,11 @@ public class AuctionDetailController {
     @FXML
     private void handlePlaceBid(ActionEvent event) {
         if (currentProduct == null) return;
+
+        if (isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Seller chỉ được bán hàng, không thể tham gia đặt giá!");
+            return;
+        }
 
         if ("Đã kết thúc".equals(currentProduct.getStatus())) {
             showAlert(Alert.AlertType.WARNING, "Hết giờ", "Phiên đấu giá này đã kết thúc!");
@@ -341,6 +378,11 @@ public class AuctionDetailController {
 
     @FXML
     private void handleToggleAutoBid(ActionEvent event) {
+        if (isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Seller không thể sử dụng tính năng đặt giá tự động!");
+            return;
+        }
+
         if (autoBidEnabled) {
             autoBidEnabled = false;
             updateAutoBidStatusUI(false);
@@ -353,6 +395,11 @@ public class AuctionDetailController {
     @FXML
     private void handleActivateAutoBid(ActionEvent event) {
         if (currentProduct == null) return;
+
+        if (isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Seller chỉ được bán hàng, không thể tham gia đặt giá!");
+            return;
+        }
 
         if ("Đã kết thúc".equals(currentProduct.getStatus())) {
             showAlert(Alert.AlertType.WARNING, "Hết giờ", "Phiên đấu giá đã kết thúc!");
