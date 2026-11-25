@@ -8,6 +8,7 @@ import com.auction.client.controller.temp.UserSession;
 import com.auction.client.controller.temp.WalletManager;
 
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -44,6 +45,11 @@ public class MainController implements Initializable {
     @FXML private Button btnNapTien;
     @FXML private Button btnQuanLyNguoiDung;
     @FXML private Button btnLogout;
+
+    // 3 Label thống kê ở góc dưới bên trái sidebar
+    @FXML private Label lblTongSanPham;
+    @FXML private Label lblTongNguoiDung;
+    @FXML private Label lblTongPhienDauGia;
 
     // Các khung con nằm bên trong StackPane
     @FXML private Pane paneDanhSachDauGia;
@@ -129,10 +135,50 @@ public class MainController implements Initializable {
         }
 
         setupLiveAuctionsTable();
+        setupHistoryTable();
+
         loadLiveData();
+        loadHistoryData();
         updateWalletUI();
+        updateSidebarStats();
 
         openDanhSachDauGiaTab();
+    }
+
+    /**
+     * Cập nhật 3 chỉ số ở góc dưới bên trái menu người dùng:
+     * 1. Sản phẩm: Tổng số sản phẩm đã tạo
+     * 2. Người dùng: Số tài khoản đã tạo ngoài admin
+     * 3. Phiên đấu giá: Số sản phẩm vẫn còn hạn
+     */
+    public void updateSidebarStats() {
+        ObservableList<Product> allProducts = ProductManager.getInstance().getAllProducts();
+        int totalProducts = (allProducts != null) ? allProducts.size() : 0;
+
+        LocalDateTime now = LocalDateTime.now();
+        long activeAuctions = 0;
+        if (allProducts != null) {
+            activeAuctions = allProducts.stream()
+                    .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
+                    .count();
+        }
+
+        long totalUsers = 0;
+        if (UserManager.getAllUsers() != null) {
+            totalUsers = UserManager.getAllUsers().keySet().stream()
+                    .filter(u -> u != null && !"admin".equalsIgnoreCase(String.valueOf(u).trim()))
+                    .count();
+        }
+
+        if (lblTongSanPham != null) {
+            lblTongSanPham.setText("📦 Sản phẩm : " + totalProducts);
+        }
+        if (lblTongNguoiDung != null) {
+            lblTongNguoiDung.setText("👥 Người dùng : " + totalUsers);
+        }
+        if (lblTongPhienDauGia != null) {
+            lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + activeAuctions);
+        }
     }
 
     private void bindVisibilityToManaged(Pane pane) {
@@ -159,6 +205,7 @@ public class MainController implements Initializable {
     private void openDanhSachDauGiaTab() {
         setActiveButton(btnDanhSachDauGia);
         loadLiveData();
+        updateSidebarStats();
         switchCenterPane(paneDanhSachDauGia);
     }
 
@@ -170,6 +217,8 @@ public class MainController implements Initializable {
     @FXML
     public void showLichSu(ActionEvent event) {
         setActiveButton(btnLichSu);
+        loadHistoryData();
+        updateSidebarStats();
         switchCenterPane(paneLichSuDauGia);
     }
 
@@ -177,12 +226,14 @@ public class MainController implements Initializable {
     public void showNapTien(ActionEvent event) {
         setActiveButton(btnNapTien);
         updateWalletUI();
+        updateSidebarStats();
         switchCenterPane(paneSoDu);
     }
 
     @FXML
     public void showQuanLyNguoiDung(ActionEvent event) {
         setActiveButton(btnQuanLyNguoiDung);
+        updateSidebarStats();
 
         if (lblTenChuTaiKhoan != null) {
             lblTenChuTaiKhoan.setText(currentUsername != null ? currentUsername : "Guest");
@@ -195,7 +246,6 @@ public class MainController implements Initializable {
             lblVaiTroTaiKhoan.setText(role != null ? role : "Bidder");
         }
 
-        // Mặc định ẩn form nhập mật khẩu, chỉ hiện câu hỏi lựa chọn thay đổi mật khẩu
         resetPasswordForm();
         switchCenterPane(paneQuanLyNguoiDung);
     }
@@ -346,6 +396,7 @@ public class MainController implements Initializable {
     @FXML
     public void handleRefresh(ActionEvent event) {
         loadLiveData();
+        updateSidebarStats();
     }
 
     private void loadLiveData() {
@@ -413,6 +464,79 @@ public class MainController implements Initializable {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Lỗi chuyển cảnh", "Không thể nạp màn hình chi tiết đấu giá!");
         }
+    }
+
+    // ================= LOGIC LỊCH SỬ ĐẤU GIÁ =================
+
+    private void setupHistoryTable() {
+        if (tableLichSu == null) return;
+
+        if (colSanPham != null) {
+            colSanPham.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
+        }
+        if (colGiaBanDat != null) {
+            colGiaBanDat.setCellValueFactory(c -> new SimpleStringProperty(formatter.format(c.getValue().getUserBidAmount(currentUsername)) + " VNĐ"));
+        }
+        if (colGiaCuoi != null) {
+            colGiaCuoi.setCellValueFactory(c -> new SimpleStringProperty(formatter.format(c.getValue().getCurrentPrice()) + " VNĐ"));
+        }
+        if (colKetQua != null) {
+            colKetQua.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getResultForUser(currentUsername)));
+        }
+        if (colThoiGianKetThuc != null) {
+            colThoiGianKetThuc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFormattedEndTime()));
+        }
+        if (colNguoiBan != null) {
+            colNguoiBan.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getOwnerUsername()));
+        }
+
+        if (searchHistoryField != null) {
+            searchHistoryField.textProperty().addListener((obs, oldVal, newVal) -> loadHistoryData());
+        }
+    }
+
+    @FXML
+    public void handleRefreshHistory(ActionEvent event) {
+        loadHistoryData();
+    }
+
+    private void loadHistoryData() {
+        if (tableLichSu == null) return;
+
+        String keyword = (searchHistoryField != null && searchHistoryField.getText() != null)
+                ? searchHistoryField.getText().trim().toLowerCase() : "";
+
+        ObservableList<Product> filtered = FXCollections.observableArrayList();
+        int totalSessions = 0;
+        int wonCount = 0;
+        int lostCount = 0;
+        double totalBidAmount = 0;
+
+        for (Product p : ProductManager.getInstance().getAllProducts()) {
+            if (p.hasUserBid(currentUsername)) {
+                totalSessions++;
+                totalBidAmount += p.getUserBidAmount(currentUsername);
+
+                String result = p.getResultForUser(currentUsername);
+                if ("Đã thắng".equals(result)) {
+                    wonCount++;
+                } else if ("Đã thua".equals(result)) {
+                    lostCount++;
+                }
+
+                if (keyword.isEmpty() || p.getName().toLowerCase().contains(keyword)) {
+                    filtered.add(p);
+                }
+            }
+        }
+
+        tableLichSu.setItems(filtered);
+        tableLichSu.refresh();
+
+        if (lblTongPhien != null) lblTongPhien.setText(String.valueOf(totalSessions));
+        if (lblDaThang != null) lblDaThang.setText(String.valueOf(wonCount));
+        if (lblDaThua != null) lblDaThua.setText(String.valueOf(lostCount));
+        if (lblTongTien != null) lblTongTien.setText(formatter.format(totalBidAmount) + " VNĐ");
     }
 
     // ================= LOGIC VÍ TIỀN & POPUP QR NẠP/RÚT =================

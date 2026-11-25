@@ -49,7 +49,7 @@ public class LoginController {
         if (registerPane != null) registerPane.setVisible(false);
 
         if (roleComboBox != null) {
-            roleComboBox.getItems().addAll("Bidder", "Seller");
+            roleComboBox.getItems().setAll("Bidder", "Seller");
         }
     }
 
@@ -102,6 +102,11 @@ public class LoginController {
             return;
         }
 
+        if (password.length() < 4) {
+            showAlert(Alert.AlertType.WARNING, "Mật khẩu yếu", "Mật khẩu phải có ít nhất 4 ký tự!");
+            return;
+        }
+
         if (!password.equals(confirmPassword)) {
             showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Mật khẩu xác nhận không trùng khớp!");
             return;
@@ -112,14 +117,23 @@ public class LoginController {
             return;
         }
 
-        boolean success = UserManager.register(username, password);
+        boolean success = UserManager.register(username, password, role, email);
         if (!success) {
             showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", "Tài khoản đã tồn tại! Vui lòng chọn tên khác.");
             return;
         }
 
+        clearRegisterForm();
         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đăng ký tài khoản thành công! Vui lòng đăng nhập.");
         handleBackToLogin(event);
+    }
+
+    private void clearRegisterForm() {
+        if (regUsernameField != null) regUsernameField.clear();
+        if (regEmailField != null) regEmailField.clear();
+        if (regPasswordField != null) regPasswordField.clear();
+        if (regConfirmPasswordField != null) regConfirmPasswordField.clear();
+        if (roleComboBox != null) roleComboBox.getSelectionModel().clearSelection();
     }
 
     // ================= CHUYỂN ĐỔI QUA LẠI GIỮA 2 KHUNG =================
@@ -153,7 +167,6 @@ public class LoginController {
             stage.setTitle(title);
 
             if (maximized) {
-                // Mở khóa resizable trước khi phóng to để Windows không kẹt ở 900x600
                 stage.setResizable(true);
                 stage.setScene(new Scene(root));
                 stage.setMaximized(false);

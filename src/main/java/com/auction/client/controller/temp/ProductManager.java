@@ -15,9 +15,6 @@ public class ProductManager {
 
     private ProductManager() {
         loadProductsFromFile();
-        if (productList.isEmpty()) {
-            initDefaultProducts();
-        }
     }
 
     public static synchronized ProductManager getInstance() {
@@ -27,12 +24,10 @@ public class ProductManager {
         return instance;
     }
 
-    // LẤY TẤT CẢ SẢN PHẨM (SỬA LỖI getAllProducts)
     public ObservableList<Product> getAllProducts() {
         return productList;
     }
 
-    // LẤY SẢN PHẨM ĐANG ĐẤU GIÁ
     public ObservableList<Product> getLiveProducts() {
         ObservableList<Product> live = FXCollections.observableArrayList();
         LocalDateTime now = LocalDateTime.now();
@@ -44,7 +39,6 @@ public class ProductManager {
         return live;
     }
 
-    // THÊM SẢN PHẨM (SỬA LỖI addProduct)
     public void addProduct(Product product) {
         if (product != null) {
             productList.add(0, product);
@@ -52,20 +46,11 @@ public class ProductManager {
         }
     }
 
-    // XÓA SẢN PHẨM (SỬA LỖI removeProduct)
     public void removeProduct(Product product) {
         if (product != null) {
             productList.remove(product);
             saveProductsToFile();
         }
-    }
-
-    private void initDefaultProducts() {
-        Product p1 = new Product("UET Logo Pin", 1000000, 50000, "Vật phẩm lưu niệm UET", "", LocalDateTime.now().plusHours(15));
-        Product p2 = new Product("F4 Laptop", 10000000, 500000, "Laptop cấu hình cao", "", LocalDateTime.now().plusHours(20));
-        productList.add(p1);
-        productList.add(p2);
-        saveProductsToFile();
     }
 
     public void saveProductsToFile() {

@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.controller.temp.UserManager;
 import com.auction.client.controller.temp.WalletManager;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -9,16 +10,18 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 
+import java.text.DecimalFormat;
 import java.util.Map;
+import java.util.Optional;
 
 public class QuanLyNguoiDungController {
 
     public static class UserItem {
-        private int id;
-        private String username;
-        private String email;
-        private String role;
-        private double balance;
+        private final int id;
+        private final String username;
+        private final String email;
+        private final String role;
+        private final double balance;
 
         public UserItem(int id, String username, String email, String role, double balance) {
             this.id = id;
@@ -49,8 +52,9 @@ public class QuanLyNguoiDungController {
     @FXML private TextField txtSearch;
     @FXML private Button btnRefresh;
 
-    private ObservableList<UserItem> userList = FXCollections.observableArrayList();
+    private final ObservableList<UserItem> userList = FXCollections.observableArrayList();
     private FilteredList<UserItem> filteredData;
+    private final DecimalFormat currencyFormatter = new DecimalFormat("#,###");
 
     @FXML
     public void initialize() {
@@ -58,12 +62,19 @@ public class QuanLyNguoiDungController {
         if (colUsername != null) colUsername.setCellValueFactory(new PropertyValueFactory<>("username"));
         if (colEmail != null) colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));
         if (colRole != null) colRole.setCellValueFactory(new PropertyValueFactory<>("role"));
-        if (colBalance != null) colBalance.setCellValueFactory(new PropertyValueFactory<>("balance"));
+        if (colBalance != null) {
+            colBalance.setCellValueFactory(new PropertyValueFactory<>("balance"));
+            colBalance.setCellFactory(column -> new TableCell<>() {
+                @Override
+                protected void updateItem(Double item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? null : currencyFormatter.format(item) + " VNĐ");
+                }
+            });
+        }
 
-        loadUserData();
         setupSearchFeature();
-
-        // --- TÍCH HỢP CHUỘT PHẢI ĐỂ XÓA TÀI KHOẢN ---
+        loadUserData();
         setupContextMenu();
     }
 
@@ -75,25 +86,21 @@ public class QuanLyNguoiDungController {
         Map<String, String> allUsers = UserManager.getAllUsers();
         int idCounter = 1;
 
-        for (Map.Entry<String, String> entry : allUsers.entrySet()) {
-            String username = entry.getKey();
-
-            String role = "Bidder";
-            if (username.equalsIgnoreCase("admin")) {
-                role = "Admin";
-            } else if (username.toLowerCase().startsWith("seller")) {
-                role = "Seller";
+        for (String username : allUsers.keySet()) {
+            String role = "admin".equalsIgnoreCase(username) ? "Admin" : UserManager.getRole(username);
+            if (role == null || role.trim().isEmpty()) {
+                role = "Bidder";
             }
 
-            String email = username + "@gmail.com";
+            String email = UserManager.getEmail(username);
             double balance = WalletManager.getInstance().getBalance(username);
 
             userList.add(new UserItem(idCounter++, username, email, role, balance));
 
             total++;
-            if (role.equalsIgnoreCase("Bidder")) {
+            if ("Bidder".equalsIgnoreCase(role)) {
                 bidders++;
-            } else if (role.equalsIgnoreCase("Seller")) {
+            } else if ("Seller".equalsIgnoreCase(role)) {
                 sellers++;
             }
         }
@@ -101,59 +108,55 @@ public class QuanLyNguoiDungController {
         if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(total));
         if (lblBidderCount != null) lblBidderCount.setText(String.valueOf(bidders));
         if (lblSellerCount != null) lblSellerCount.setText(String.valueOf(sellers));
+
+        handleSearch();
     }
 
     private void setupSearchFeature() {
-        if (txtSearch == null || tableUsers == null) return;
-
+        if (tableUsers == null) return;
         filteredData = new FilteredList<>(userList, b -> true);
         tableUsers.setItems(filteredData);
     }
 
-    // --- CÀI ĐẶT MENU CHUỘT PHẢI XÓA TÀI KHOẢN ---
     private void setupContextMenu() {
         if (tableUsers == null) return;
 
         ContextMenu contextMenu = new ContextMenu();
         MenuItem deleteItem = new MenuItem("Xóa tài khoản");
-
-        // Làm nổi bật nút xóa màu đỏ
         deleteItem.setStyle("-fx-text-fill: red; -fx-font-weight: bold; -fx-cursor: hand;");
 
         deleteItem.setOnAction(event -> {
             UserItem selectedUser = tableUsers.getSelectionModel().getSelectedItem();
-            if (selectedUser != null) {
-                String username = selectedUser.getUsername();
+            if (selectedUser == null) return;
 
-                // Ngăn chặn xóa tài khoản admin gốc
-                if ("admin".equalsIgnoreCase(username)) {
-                    System.out.println("Không thể xóa tài khoản Quản trị viên (Admin)!");
-                    return;
-                }
+            String username = selectedUser.getUsername();
+            if ("admin".equalsIgnoreCase(username)) {
+                showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Không thể xóa tài khoản Quản trị viên (Admin)!");
+                return;
+            }
 
-                // Gọi hàm xóa tài khoản trong UserManager
-                boolean success = UserManager.deleteUser(username);
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Xác nhận xóa");
+            confirm.setHeaderText(null);
+            confirm.setContentText("Bạn có chắc chắn muốn xóa tài khoản \"" + username + "\" không?");
 
-                if (success) {
-                    System.out.println("Đã xóa thành công tài khoản: " + username);
-                    // Load lại dữ liệu bảng và cập nhật thống kê ngay lập tức
+            Optional<ButtonType> result = confirm.showAndWait();
+            if (result.isPresent() && result.get() == ButtonType.OK) {
+                if (UserManager.deleteUser(username)) {
                     loadUserData();
-                    if (filteredData != null) {
-                        filteredData.setPredicate(b -> true);
-                    }
+                    showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa tài khoản " + username + "!");
                 } else {
-                    System.out.println("Xóa tài khoản thất bại!");
+                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Xóa tài khoản thất bại!");
                 }
             }
         });
 
         contextMenu.getItems().add(deleteItem);
 
-        // Gắn ContextMenu vào từng dòng trong TableView
         tableUsers.setRowFactory(tv -> {
             TableRow<UserItem> row = new TableRow<>();
             row.contextMenuProperty().bind(
-                    javafx.beans.binding.Bindings.when(row.emptyProperty())
+                    Bindings.when(row.emptyProperty())
                             .then((ContextMenu) null)
                             .otherwise(contextMenu)
             );
@@ -165,14 +168,15 @@ public class QuanLyNguoiDungController {
     private void handleSearch() {
         if (filteredData == null) return;
 
-        String keyword = txtSearch.getText();
+        String keyword = (txtSearch != null) ? txtSearch.getText() : "";
         filteredData.setPredicate(user -> {
             if (keyword == null || keyword.trim().isEmpty()) {
                 return true;
             }
             String lowerCaseFilter = keyword.toLowerCase().trim();
-            return user.getUsername().toLowerCase().contains(lowerCaseFilter) ||
-                    user.getEmail().toLowerCase().contains(lowerCaseFilter);
+            return user.getUsername().toLowerCase().contains(lowerCaseFilter)
+                    || user.getEmail().toLowerCase().contains(lowerCaseFilter)
+                    || user.getRole().toLowerCase().contains(lowerCaseFilter);
         });
     }
 
@@ -182,8 +186,13 @@ public class QuanLyNguoiDungController {
             txtSearch.clear();
         }
         loadUserData();
-        if (filteredData != null) {
-            filteredData.setPredicate(b -> true);
-        }
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String msg) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(msg);
+        alert.showAndWait();
     }
 }

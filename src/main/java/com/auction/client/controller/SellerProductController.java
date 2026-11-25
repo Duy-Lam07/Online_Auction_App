@@ -3,7 +3,9 @@ package com.auction.client.controller;
 import com.auction.client.controller.temp.Product;
 import com.auction.client.controller.temp.ProductManager;
 import com.auction.client.controller.temp.UserManager;
+import com.auction.client.controller.temp.UserSession;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -18,6 +20,7 @@ import javafx.stage.FileChooser;
 
 import java.io.File;
 import java.text.DecimalFormat;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -63,11 +66,16 @@ public class SellerProductController {
         if (colStatus != null) colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
         if (colCurrentPrice != null) colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNĐ"));
 
-        tableProducts.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                populateForm(newVal);
-            }
-        });
+        if (dpStartDate != null) dpStartDate.setValue(LocalDate.now());
+        if (dpEndDate != null) dpEndDate.setValue(LocalDate.now().plusDays(1));
+
+        if (tableProducts != null) {
+            tableProducts.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+                if (newVal != null) {
+                    populateForm(newVal);
+                }
+            });
+        }
 
         updateCategoryButtonsUI();
         loadProductData();
@@ -107,7 +115,9 @@ public class SellerProductController {
         if (selectedFile != null) {
             uploadedImagePath = selectedFile.toURI().toString();
             try {
-                imgProductPreview.setImage(new Image(uploadedImagePath));
+                if (imgProductPreview != null) {
+                    imgProductPreview.setImage(new Image(uploadedImagePath));
+                }
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -144,7 +154,8 @@ public class SellerProductController {
         selected.setImagePath(uploadedImagePath);
         selected.setEndDateTime(updatedData.getEndDateTime());
 
-        tableProducts.refresh();
+        ProductManager.getInstance().saveProductsToFile();
+        loadProductData();
         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Cập nhật thông tin sản phẩm thành công!");
     }
 
@@ -176,16 +187,29 @@ public class SellerProductController {
     }
 
     private void loadProductData() {
-        ObservableList<Product> products = ProductManager.getInstance().getAllProducts();
-        tableProducts.setItems(products);
+        if (tableProducts == null) return;
+        String currentUser = getLoggedInUsername();
+        ObservableList<Product> allProducts = ProductManager.getInstance().getAllProducts();
+
+        if ("admin".equalsIgnoreCase(currentUser)) {
+            tableProducts.setItems(allProducts);
+        } else {
+            ObservableList<Product> myProducts = FXCollections.observableArrayList();
+            for (Product p : allProducts) {
+                if (p.getOwnerUsername() != null && p.getOwnerUsername().equalsIgnoreCase(currentUser)) {
+                    myProducts.add(p);
+                }
+            }
+            tableProducts.setItems(myProducts);
+        }
         tableProducts.refresh();
     }
 
     private Product buildProductFromInput() {
-        String name = txtProductName.getText().trim();
-        String startPriceStr = txtStartingPrice.getText().trim();
-        String stepPriceStr = txtStepPrice.getText().trim();
-        String desc = txtDescription.getText().trim();
+        String name = txtProductName != null ? txtProductName.getText().trim() : "";
+        String startPriceStr = txtStartingPrice != null ? txtStartingPrice.getText().trim() : "";
+        String stepPriceStr = txtStepPrice != null ? txtStepPrice.getText().trim() : "";
+        String desc = txtDescription != null ? txtDescription.getText().trim() : "";
 
         if (name.isEmpty() || startPriceStr.isEmpty() || stepPriceStr.isEmpty()) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng điền đầy đủ tên, giá khởi điểm và bước giá!");
@@ -201,15 +225,34 @@ public class SellerProductController {
             return null;
         }
 
-        LocalDate endDate = dpEndDate.getValue() != null ? dpEndDate.getValue() : LocalDate.now().plusDays(1);
+        if (startPrice <= 0 || stepPrice <= 0) {
+            showAlert(Alert.AlertType.WARNING, "Giá trị không hợp lệ", "Giá khởi điểm và bước giá phải lớn hơn 0!");
+            return null;
+        }
+
+        LocalDate endDate = (dpEndDate != null && dpEndDate.getValue() != null)
+                ? dpEndDate.getValue() : LocalDate.now().plusDays(1);
         int hour = parseTime(txtEndHour != null ? txtEndHour.getText() : "10", 10);
         int min = parseTime(txtEndMin != null ? txtEndMin.getText() : "00", 0);
-        LocalDateTime endDateTime = endDate.atTime(hour, min);
+        int sec = parseTime(txtEndSec != null ? txtEndSec.getText() : "00", 0);
 
-        String currentUser = UserManager.getCurrentUser();
+        LocalDateTime endDateTime;
+        try {
+            endDateTime = endDate.atTime(hour, min, sec);
+        } catch (DateTimeException e) {
+            showAlert(Alert.AlertType.WARNING, "Sai định dạng giờ", "Giờ phải từ 00–23, phút và giây từ 00–59!");
+            return null;
+        }
+
+        if (!endDateTime.isAfter(LocalDateTime.now())) {
+            showAlert(Alert.AlertType.WARNING, "Thời gian không hợp lệ", "Thời gian kết thúc đấu giá phải lớn hơn thời điểm hiện tại!");
+            return null;
+        }
+
+        String currentUser = getLoggedInUsername();
         Product product = new Product(name, startPrice, stepPrice, desc, uploadedImagePath, endDateTime);
         product.setCategory(selectedCategory);
-        product.setOwnerUsername(currentUser != null ? currentUser : "SellerA");
+        product.setOwnerUsername(currentUser);
         return product;
     }
 
@@ -217,13 +260,13 @@ public class SellerProductController {
         txtProductName.setText(p.getName());
         txtStartingPrice.setText(String.valueOf((long) p.getStartingPrice()));
         txtStepPrice.setText(String.valueOf((long) p.getStepPrice()));
-        txtDescription.setText(p.getDescription());
+        txtDescription.setText(p.getDescription() != null ? p.getDescription() : "");
 
         selectedCategory = p.getCategory() != null ? p.getCategory() : "Art";
         updateCategoryButtonsUI();
 
-        uploadedImagePath = p.getImagePath();
-        if (uploadedImagePath != null && !uploadedImagePath.isEmpty()) {
+        uploadedImagePath = p.getImagePath() != null ? p.getImagePath() : "";
+        if (!uploadedImagePath.isEmpty()) {
             try {
                 imgProductPreview.setImage(new Image(uploadedImagePath));
             } catch (Exception e) {
@@ -237,18 +280,34 @@ public class SellerProductController {
             dpEndDate.setValue(p.getEndDateTime().toLocalDate());
             if (txtEndHour != null) txtEndHour.setText(String.format("%02d", p.getEndDateTime().getHour()));
             if (txtEndMin != null) txtEndMin.setText(String.format("%02d", p.getEndDateTime().getMinute()));
+            if (txtEndSec != null) txtEndSec.setText(String.format("%02d", p.getEndDateTime().getSecond()));
         }
     }
 
     private void clearForm() {
-        txtProductName.clear();
-        txtStartingPrice.clear();
-        txtStepPrice.clear();
-        txtDescription.clear();
-        imgProductPreview.setImage(null);
+        if (txtProductName != null) txtProductName.clear();
+        if (txtStartingPrice != null) txtStartingPrice.clear();
+        if (txtStepPrice != null) txtStepPrice.clear();
+        if (txtDescription != null) txtDescription.clear();
+        if (imgProductPreview != null) imgProductPreview.setImage(null);
+        if (dpStartDate != null) dpStartDate.setValue(LocalDate.now());
+        if (dpEndDate != null) dpEndDate.setValue(LocalDate.now().plusDays(1));
+        if (txtEndHour != null) txtEndHour.setText("10");
+        if (txtEndMin != null) txtEndMin.setText("00");
+        if (txtEndSec != null) txtEndSec.setText("00");
+        if (tableProducts != null) tableProducts.getSelectionModel().clearSelection();
+
         uploadedImagePath = "";
         selectedCategory = "Art";
         updateCategoryButtonsUI();
+    }
+
+    private String getLoggedInUsername() {
+        if (UserSession.getUsername() != null && !UserSession.getUsername().isEmpty()) {
+            return UserSession.getUsername();
+        }
+        String current = UserManager.getCurrentUser();
+        return (current != null && !current.isEmpty()) ? current : "Guest";
     }
 
     private int parseTime(String text, int defaultVal) {
