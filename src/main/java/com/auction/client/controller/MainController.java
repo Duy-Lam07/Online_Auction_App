@@ -45,6 +45,11 @@ public class MainController implements Initializable {
     @FXML private Button btnQuanLyNguoiDung;
     @FXML private Button btnLogout;
 
+    // 3 Label thống kê ở góc dưới bên trái sidebar
+    @FXML private Label lblTongSanPham;
+    @FXML private Label lblTongNguoiDung;
+    @FXML private Label lblTongPhienDauGia;
+
     // Các khung con nằm bên trong StackPane
     @FXML private Pane paneDanhSachDauGia;
     @FXML private Pane paneLichSuDauGia;
@@ -131,8 +136,45 @@ public class MainController implements Initializable {
         setupLiveAuctionsTable();
         loadLiveData();
         updateWalletUI();
+        updateSidebarStats();
 
         openDanhSachDauGiaTab();
+    }
+
+    /**
+     * Cập nhật 3 chỉ số ở góc dưới bên trái menu người dùng:
+     * 1. Sản phẩm: Tổng số sản phẩm đã tạo
+     * 2. Người dùng: Số tài khoản đã tạo ngoài admin
+     * 3. Phiên đấu giá: Số sản phẩm vẫn còn hạn
+     */
+    public void updateSidebarStats() {
+        ObservableList<Product> allProducts = ProductManager.getInstance().getLiveProducts();
+        int totalProducts = (allProducts != null) ? allProducts.size() : 0;
+
+        LocalDateTime now = LocalDateTime.now();
+        long activeAuctions = 0;
+        if (allProducts != null) {
+            activeAuctions = allProducts.stream()
+                    .filter(p -> p.getEndDateTime() != null && p.getEndDateTime().isAfter(now))
+                    .count();
+        }
+
+        long totalUsers = 0;
+        if (UserManager.getAllUsers() != null) {
+            totalUsers = UserManager.getAllUsers().keySet().stream()
+                    .filter(u -> u != null && !"admin".equalsIgnoreCase(String.valueOf(u).trim()))
+                    .count();
+        }
+
+        if (lblTongSanPham != null) {
+            lblTongSanPham.setText("📦 Sản phẩm : " + totalProducts);
+        }
+        if (lblTongNguoiDung != null) {
+            lblTongNguoiDung.setText("👥 Người dùng : " + totalUsers);
+        }
+        if (lblTongPhienDauGia != null) {
+            lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + activeAuctions);
+        }
     }
 
     private void bindVisibilityToManaged(Pane pane) {
@@ -159,6 +201,7 @@ public class MainController implements Initializable {
     private void openDanhSachDauGiaTab() {
         setActiveButton(btnDanhSachDauGia);
         loadLiveData();
+        updateSidebarStats();
         switchCenterPane(paneDanhSachDauGia);
     }
 
@@ -170,6 +213,7 @@ public class MainController implements Initializable {
     @FXML
     public void showLichSu(ActionEvent event) {
         setActiveButton(btnLichSu);
+        updateSidebarStats();
         switchCenterPane(paneLichSuDauGia);
     }
 
@@ -177,12 +221,14 @@ public class MainController implements Initializable {
     public void showNapTien(ActionEvent event) {
         setActiveButton(btnNapTien);
         updateWalletUI();
+        updateSidebarStats();
         switchCenterPane(paneSoDu);
     }
 
     @FXML
     public void showQuanLyNguoiDung(ActionEvent event) {
         setActiveButton(btnQuanLyNguoiDung);
+        updateSidebarStats();
 
         if (lblTenChuTaiKhoan != null) {
             lblTenChuTaiKhoan.setText(currentUsername != null ? currentUsername : "Guest");
@@ -195,7 +241,6 @@ public class MainController implements Initializable {
             lblVaiTroTaiKhoan.setText(role != null ? role : "Bidder");
         }
 
-        // Mặc định ẩn form nhập mật khẩu, chỉ hiện câu hỏi lựa chọn thay đổi mật khẩu
         resetPasswordForm();
         switchCenterPane(paneQuanLyNguoiDung);
     }
@@ -346,6 +391,7 @@ public class MainController implements Initializable {
     @FXML
     public void handleRefresh(ActionEvent event) {
         loadLiveData();
+        updateSidebarStats();
     }
 
     private void loadLiveData() {
