@@ -10,8 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-
-<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1">
+<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLyPhienDauGiaController">
    <children>
       <AnchorPane prefHeight="603.0" prefWidth="1127.0" style="-fx-background-color: #f4f6f9;">
          <children>
@@ -20,9 +19,9 @@
                   <Font name="System Bold" size="29.0" />
                </font>
             </Label>
-            <HBox layoutX="1033.0" layoutY="29.0" prefHeight="36.0" prefWidth="141.0" spacing="15.0">
+            <HBox layoutX="965.0" layoutY="29.0" prefHeight="36.0" prefWidth="141.0" spacing="15.0">
                <children>
-                  <Button minWidth="100.0" mnemonicParsing="false" prefHeight="36.0" prefWidth="145.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="⟳ Refresh" HBox.hgrow="ALWAYS" />
+                  <Button minWidth="100.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="36.0" prefWidth="141.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="⟳ Refresh" HBox.hgrow="ALWAYS" />
                </children>
             </HBox>
             <HBox layoutX="34.0" layoutY="70.0" prefHeight="86.0" prefWidth="795.0" spacing="15.0">
@@ -34,7 +33,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#fae25b">
+                        <Label fx:id="lblOngoing" text="0" textFill="#16a34a">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -48,7 +47,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#fae25b">
+                        <Label fx:id="lblUpcoming" text="0" textFill="#2563eb">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -62,7 +61,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#fae25b">
+                        <Label fx:id="lblEnded" text="0" textFill="#d97706">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -76,7 +75,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#fae25b">
+                        <Label fx:id="lblCancelled" text="0" textFill="#dc2626">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -92,16 +91,19 @@
                         <Font name="System Bold" size="11.0" />
                      </font>
                   </Label>
-                  <TableView prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
-                    <columns>
-                      <TableColumn prefWidth="75.0" text="ID" />
-                      <TableColumn prefWidth="204.53325653076172" text="Sản phẩm" />
-                        <TableColumn prefWidth="189.5999755859375" text="Người bán" />
-                        <TableColumn prefWidth="135.199951171875" text="Giá hiện tại" />
-                        <TableColumn prefWidth="190.933349609375" text="Trạng thái" />
-                        <TableColumn prefWidth="124.533203125" text="Thời gian kết thúc" />
-                        <TableColumn prefWidth="101.86676025390625" text="Thao tác" />
-                    </columns>
+                  <TableView fx:id="tableAuctions" prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
+                     <columns>
+                        <TableColumn fx:id="colId" prefWidth="60.0" text="ID" />
+                        <TableColumn fx:id="colProduct" prefWidth="220.0" text="Sản phẩm" />
+                        <TableColumn fx:id="colSeller" prefWidth="150.0" text="Người bán" />
+                        <TableColumn fx:id="colCurrentPrice" prefWidth="155.0" text="Giá hiện tại" />
+                        <TableColumn fx:id="colStatus" prefWidth="150.0" text="Trạng thái" />
+                        <TableColumn fx:id="colEndTime" prefWidth="165.0" text="Thời gian kết thúc" />
+                        <TableColumn fx:id="colAction" prefWidth="110.0" text="Thao tác" />
+                     </columns>
+                     <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                     </columnResizePolicy>
                   </TableView>
                </children>
             </VBox>

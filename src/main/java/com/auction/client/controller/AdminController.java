@@ -63,14 +63,14 @@ public class AdminController {
      * 3. Phiên đấu giá: Số sản phẩm vẫn còn hạn
      */
     public void updateSidebarStats() {
-        ObservableList<Product> allProducts = ProductManager.getInstance().getLiveProducts();
+        ObservableList<Product> allProducts = ProductManager.getInstance().getAllProducts();
         int totalProducts = (allProducts != null) ? allProducts.size() : 0;
 
         LocalDateTime now = LocalDateTime.now();
         long activeAuctions = 0;
         if (allProducts != null) {
             activeAuctions = allProducts.stream()
-                    .filter(p -> p.getEndDateTime() != null && p.getEndDateTime().isAfter(now))
+                    .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
                     .count();
         }
 
@@ -134,10 +134,9 @@ public class AdminController {
             if (url == null) {
                 url = getClass().getResource("/ControllerLogin/Login.fxml");
             }
+            if (url == null) return;
 
-            FXMLLoader loader = new FXMLLoader(url);
-            Parent root = loader.load();
-
+            Parent root = FXMLLoader.load(url);
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
 
             stage.setFullScreen(false);
