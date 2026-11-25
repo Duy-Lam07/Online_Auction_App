@@ -301,6 +301,10 @@ public class AuctionDetailController {
             boolean charged = WalletManager.getInstance().withdraw(highestBidder, winningAmount);
             settledAuctions.add(auctionKey);
             if (charged) {
+                String seller = currentProduct.getOwnerUsername();
+                if (seller != null && !seller.isEmpty()) {
+                    WalletManager.getInstance().deposit(seller, winningAmount);
+                }
                 appendLog("Phiên kết thúc! Người thắng " + highestBidder + " đã thanh toán " + formatter.format(winningAmount) + " VNĐ.");
             } else {
                 appendLog("Phiên kết thúc! Người thắng " + highestBidder + " cần thanh toán " + formatter.format(winningAmount) + " VNĐ (số dư ví không đủ).");
