@@ -510,15 +510,16 @@ public class MainController implements Initializable {
         int totalSessions = 0;
         int wonCount = 0;
         int lostCount = 0;
-        double totalWonAmount = 0;
+        double totalBidAmount = 0;
 
         for (Product p : ProductManager.getInstance().getAllProducts()) {
             if (p.hasUserBid(currentUsername)) {
                 totalSessions++;
+                totalBidAmount += p.getUserBidAmount(currentUsername);
+
                 String result = p.getResultForUser(currentUsername);
                 if ("Đã thắng".equals(result)) {
                     wonCount++;
-                    totalWonAmount += p.getUserBidAmount(currentUsername);
                 } else if ("Đã thua".equals(result)) {
                     lostCount++;
                 }
@@ -535,7 +536,7 @@ public class MainController implements Initializable {
         if (lblTongPhien != null) lblTongPhien.setText(String.valueOf(totalSessions));
         if (lblDaThang != null) lblDaThang.setText(String.valueOf(wonCount));
         if (lblDaThua != null) lblDaThua.setText(String.valueOf(lostCount));
-        if (lblTongTien != null) lblTongTien.setText(formatter.format(totalWonAmount) + " VNĐ");
+        if (lblTongTien != null) lblTongTien.setText(formatter.format(totalBidAmount) + " VNĐ");
     }
 
     // ================= LOGIC VÍ TIỀN & POPUP QR NẠP/RÚT =================
