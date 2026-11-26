@@ -22,7 +22,7 @@
     <children>
 
         <!-- ======================================================================= -->
-        <!-- KHUNG 1: CHI TIẾT SẢN PHẨM (Giao diện gốc placebid.fxml)                -->
+        <!-- KHUNG 1: CHI TIẾT SẢN PHẨM                                              -->
         <!-- ======================================================================= -->
         <VBox fx:id="paneProductDetail" spacing="15.0" style="-fx-background-color: #f4f6f9;">
             <padding>
@@ -44,14 +44,12 @@
 
                 <HBox spacing="25.0" VBox.vgrow="ALWAYS">
                     <children>
-                        <!-- Cột trái: Khung chứa ảnh phủ kín toàn bộ ô xanh than -->
                         <StackPane fx:id="imageContainer" alignment="CENTER" style="-fx-background-color: #1b263b; -fx-background-radius: 10;" HBox.hgrow="ALWAYS">
                             <children>
                                 <ImageView fx:id="imgProduct" pickOnBounds="true" preserveRatio="true" />
                             </children>
                         </StackPane>
 
-                        <!-- Cột phải: Thông tin chi tiết cố định chuẩn 420px -->
                         <VBox prefWidth="420.0" spacing="12.0">
                             <children>
                                 <Label fx:id="lblProductName" text="Đang tải..." textFill="#1b263b" wrapText="true">
@@ -140,7 +138,7 @@
         </VBox>
 
         <!-- ======================================================================= -->
-        <!-- KHUNG 2: PHÒNG ĐẤU GIÁ (Giao diện gốc JoinBidingRoom.fxml)              -->
+        <!-- KHUNG 2: PHÒNG ĐẤU GIÁ                                                  -->
         <!-- ======================================================================= -->
         <VBox fx:id="paneBiddingRoom" style="-fx-background-color: #f4f6f9;" visible="false">
             <children>
@@ -168,7 +166,7 @@
 
                         <Region HBox.hgrow="ALWAYS" />
 
-                        <Label fx:id="lblRoomTimer" style="-fx-text-fill: #ef4444;" text="05:00">
+                        <Label fx:id="lblRoomTimer" style="-fx-text-fill: #ef4444;" text="--:--:--">
                             <font>
                                 <Font name="System Bold" size="18.0" />
                             </font>
@@ -201,7 +199,7 @@
                                         <HBox spacing="10.0">
                                             <children>
                                                 <TextField fx:id="txtGiaThuCong" promptText="Nhập số tiền..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" HBox.hgrow="ALWAYS" />
-                                                <Button mnemonicParsing="false" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;" text="Place Bid">
+                                                <Button fx:id="btnPlaceBid" mnemonicParsing="false" onAction="#handlePlaceBid" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;" text="Place Bid">
                                                     <font>
                                                         <Font name="System Bold" size="12.0" />
                                                     </font>
@@ -225,7 +223,7 @@
                                                     </font>
                                                 </Label>
                                                 <Region HBox.hgrow="ALWAYS" />
-                                                <Button mnemonicParsing="false" style="-fx-background-color: #334155; -fx-text-fill: white; -fx-background-radius: 10; -fx-cursor: hand;" text="● TẮT">
+                                                <Button fx:id="btnAutoBidStatus" mnemonicParsing="false" onAction="#handleToggleAutoBid" style="-fx-background-color: #334155; -fx-text-fill: white; -fx-background-radius: 10; -fx-cursor: hand;" text="● TẮT">
                                                     <font>
                                                         <Font name="System Bold" size="10.0" />
                                                     </font>
@@ -249,7 +247,7 @@
                                                                 <Font size="10.0" />
                                                             </font>
                                                         </Label>
-                                                        <TextField promptText="Vd: 5000000" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                                        <TextField fx:id="txtAutoMaxPrice" promptText="Vd: 5000000" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
                                                     </children>
                                                 </VBox>
                                                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
@@ -259,12 +257,12 @@
                                                                 <Font size="10.0" />
                                                             </font>
                                                         </Label>
-                                                        <TextField promptText="Vd: 100000" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                                        <TextField fx:id="txtAutoStepPrice" promptText="Vd: 100000" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
                                                     </children>
                                                 </VBox>
                                                 <VBox alignment="BOTTOM_LEFT">
                                                     <children>
-                                                        <Button mnemonicParsing="false" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;" text="⚡ Kích hoạt">
+                                                        <Button fx:id="btnActivateAutoBid" mnemonicParsing="false" onAction="#handleActivateAutoBid" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;" text="⚡ Kích hoạt">
                                                             <font>
                                                                 <Font name="System Bold" size="12.0" />
                                                             </font>
@@ -282,36 +280,7 @@
                                 <!-- 3. Biểu đồ diễn biến giá -->
                                 <VBox spacing="6.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 12;" VBox.vgrow="ALWAYS">
                                     <children>
-                                        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="Biểu đồ diễn biến giá thời gian thực" textFill="#475569">
-                                            <font>
-                                                <Font name="System Bold" size="12.0" />
-                                            </font>
-                                        </Label>
-                                        <AnchorPane prefHeight="160.0" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 4;" VBox.vgrow="ALWAYS" />
-
-                                        <VBox alignment="CENTER" spacing="4.0">
-                                            <children>
-                                                <Label text="Thời gian trong ngày" textFill="#64748b">
-                                                    <font>
-                                                        <Font size="11.0" />
-                                                    </font>
-                                                </Label>
-                                                <HBox alignment="CENTER" spacing="6.0" style="-fx-background-color: #f1f5f9; -fx-background-radius: 4; -fx-padding: 4 10;">
-                                                    <children>
-                                                        <Label text="●" textFill="#ea580c">
-                                                            <font>
-                                                                <Font size="10.0" />
-                                                            </font>
-                                                        </Label>
-                                                        <Label text="Giá dẫn đầu (VNĐ)" textFill="#334155">
-                                                            <font>
-                                                                <Font size="11.0" />
-                                                            </font>
-                                                        </Label>
-                                                    </children>
-                                                </HBox>
-                                            </children>
-                                        </VBox>
+                                        <AnchorPane fx:id="chartContainer" prefHeight="180.0" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 4;" VBox.vgrow="ALWAYS" />
                                     </children>
                                 </VBox>
                             </children>
@@ -347,7 +316,7 @@
                                                 <Font name="System Bold" size="12.0" />
                                             </font>
                                         </Label>
-                                        <TextArea fx:id="txtThongBao" editable="false" prefHeight="100.0" style="-fx-control-inner-background: #f8fafc;" text="[01:00:56] Đang kết nối đến phòng đấu giá trực tuyến..." VBox.vgrow="ALWAYS" />
+                                        <TextArea fx:id="txtThongBao" editable="false" prefHeight="100.0" style="-fx-control-inner-background: #f8fafc;" wrapText="true" VBox.vgrow="ALWAYS" />
                                     </children>
                                 </VBox>
                             </children>

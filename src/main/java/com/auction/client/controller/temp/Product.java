@@ -3,9 +3,30 @@ package com.auction.client.controller.temp;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Product implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
+
+    public static class BidEntry implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final String time;
+        private final String username;
+        private final double amount;
+
+        public BidEntry(String time, String username, double amount) {
+            this.time = time;
+            this.username = username;
+            this.amount = amount;
+        }
+
+        public String getTime() { return time; }
+        public String getUsername() { return username; }
+        public double getAmount() { return amount; }
+    }
 
     private String name;
     private double startingPrice;
@@ -18,7 +39,10 @@ public class Product implements Serializable {
     private String ownerUsername;
     private String status;
 
-    // CONSTRUCTOR KHỚP VỚI SELLERDASHBOARDCONTROLLER
+    private String highestBidder;
+    private Map<String, Double> userBids = new HashMap<>();
+    private List<BidEntry> bidHistory = new ArrayList<>();
+
     public Product(String name, double startingPrice, double stepPrice, String description, String imagePath, LocalDateTime endDateTime) {
         this.name = name;
         this.startingPrice = startingPrice;
@@ -32,7 +56,50 @@ public class Product implements Serializable {
         this.ownerUsername = "SellerA";
     }
 
-    // --- GETTERS & SETTERS ---
+    // Ghi nhận một lượt đặt giá mới
+    public void recordBid(String username, double amount) {
+        this.currentPrice = amount;
+        this.highestBidder = username;
+
+        if (userBids == null) userBids = new HashMap<>();
+        double prevMax = userBids.getOrDefault(username, 0.0);
+        if (amount > prevMax) {
+            userBids.put(username, amount);
+        }
+
+        if (bidHistory == null) bidHistory = new ArrayList<>();
+        String timeStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM"));
+        bidHistory.add(0, new BidEntry(timeStr, username, amount));
+    }
+
+    public boolean hasUserBid(String username) {
+        return username != null && userBids != null && userBids.containsKey(username);
+    }
+
+    public double getUserBidAmount(String username) {
+        if (username == null || userBids == null) return 0.0;
+        return userBids.getOrDefault(username, 0.0);
+    }
+
+    public String getResultForUser(String username) {
+        if (!hasUserBid(username)) return "Chưa tham gia";
+        boolean isEnded = "Đã kết thúc".equals(getStatus());
+        boolean isLeading = username.equalsIgnoreCase(highestBidder);
+
+        if (isEnded) {
+            return isLeading ? "Đã thắng" : "Đã thua";
+        }
+        return isLeading ? "Đang dẫn đầu" : "Bị vượt giá";
+    }
+
+    public List<BidEntry> getBidHistory() {
+        if (bidHistory == null) bidHistory = new ArrayList<>();
+        return bidHistory;
+    }
+
+    public String getHighestBidder() { return highestBidder; }
+
+    // --- GETTERS & SETTERS CƠ BẢN ---
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
@@ -61,14 +128,10 @@ public class Product implements Serializable {
     public void setOwnerUsername(String ownerUsername) { this.ownerUsername = ownerUsername; }
 
     public String getStatus() {
-        if (endDateTime != null) {
-            LocalDateTime now = LocalDateTime.now();
-            // Nếu thời gian hiện tại đã sau thời gian kết thúc -> Trả về "Đã kết thúc"
-            if (now.isAfter(endDateTime)) {
-                return "Đã kết thúc";
-            }
+        if (endDateTime != null && LocalDateTime.now().isAfter(endDateTime)) {
+            return "Đã kết thúc";
         }
-        return status; // Nếu chưa hết giờ thì trả về trạng thái hiện tại (Đang diễn ra)
+        return status;
     }
 
     public String getFormattedEndTime() {

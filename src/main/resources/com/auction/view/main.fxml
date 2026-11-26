@@ -23,9 +23,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="mainLayout" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="-Infinity" minWidth="-Infinity" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.MainController">
+<BorderPane fx:id="mainLayout" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.MainController">
    <left>
-      <VBox prefWidth="242.0" spacing="15.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+      <VBox minHeight="0.0" prefWidth="242.0" spacing="10.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <children>
             <Label alignment="CENTER" prefHeight="22.0" prefWidth="204.0" style="-fx-text-fill: #8c95a3;" text="Menu">
                <font>
@@ -37,14 +37,14 @@
             <Button fx:id="btnLichSu" alignment="CENTER" mnemonicParsing="false" onAction="#showLichSu" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📊 Lịch sử đấu giá" />
             <Button fx:id="btnNapTien" alignment="CENTER" mnemonicParsing="false" onAction="#showNapTien" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="💰 Nạp tiền" />
             <Button fx:id="btnQuanLyNguoiDung" alignment="CENTER" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👤 Quản lý người dùng" />
-            <Pane prefHeight="158.0" prefWidth="189.0" VBox.vgrow="ALWAYS" />
+            <Pane minHeight="0.0" prefHeight="10.0" prefWidth="189.0" VBox.vgrow="ALWAYS" />
             <Separator opacity="0.41" prefWidth="200.0" />
-            <Label style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm :" />
-            <Label style="-fx-text-fill: #8c95a3;" text="👥 Người dùng :" />
-            <Label style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá :" />
+            <Label fx:id="lblTongSanPham" style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm : 0" />
+            <Label fx:id="lblTongNguoiDung" style="-fx-text-fill: #8c95a3;" text="👥 Người dùng : 0" />
+            <Label fx:id="lblTongPhienDauGia" style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá : 0" />
          </children>
          <padding>
-            <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+            <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
          </padding>
       </VBox>
    </left>
@@ -84,30 +84,30 @@
       </HBox>
    </top>
    <center>
-      <VBox fx:id="contentArea" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER">
+      <VBox fx:id="contentArea" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER">
          <children>
-            <StackPane VBox.vgrow="ALWAYS">
+            <StackPane minHeight="0.0" minWidth="0.0" VBox.vgrow="ALWAYS">
                <children>
 
                   <!-- ======================================================================= -->
                   <!-- KHUNG 1: DANH SÁCH ĐẤU GIÁ                                              -->
                   <!-- ======================================================================= -->
-                  <VBox fx:id="paneDanhSachDauGia" spacing="20.0" style="-fx-background-color: #f4f6f9;">
+                  <VBox fx:id="paneDanhSachDauGia" minHeight="0.0" spacing="15.0" style="-fx-background-color: #f4f6f9;">
                      <padding>
-                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                        <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
                      </padding>
                      <children>
-                        <HBox alignment="CENTER_LEFT" prefHeight="220.0" style="-fx-background-color: #1b263b; -fx-background-radius: 10;">
+                        <HBox alignment="CENTER_LEFT" minHeight="170.0" prefHeight="190.0" style="-fx-background-color: #1b263b; -fx-background-radius: 10;">
                            <children>
-                              <AnchorPane prefHeight="220.0" prefWidth="350.0" style="-fx-background-color: #111827; -fx-background-radius: 10 0 0 10;">
+                              <AnchorPane prefHeight="190.0" prefWidth="330.0" style="-fx-background-color: #111827; -fx-background-radius: 10 0 0 10;">
                                  <children>
-                                    <ImageView fx:id="imgBannerProduct" fitHeight="220.0" fitWidth="350.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
+                                    <ImageView fx:id="imgBannerProduct" fitHeight="190.0" fitWidth="330.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
                                  </children>
                               </AnchorPane>
 
-                              <VBox prefHeight="220.0" spacing="15.0" HBox.hgrow="ALWAYS">
+                              <VBox prefHeight="190.0" spacing="12.0" HBox.hgrow="ALWAYS">
                                  <padding>
-                                    <Insets bottom="20.0" left="25.0" right="25.0" top="20.0" />
+                                    <Insets bottom="16.0" left="25.0" right="25.0" top="16.0" />
                                  </padding>
                                  <children>
                                     <HBox alignment="CENTER_LEFT" spacing="15.0">
@@ -127,7 +127,7 @@
                                        </font>
                                     </Label>
 
-                                    <Region prefHeight="10.0" VBox.vgrow="ALWAYS" />
+                                    <Region minHeight="0.0" prefHeight="5.0" VBox.vgrow="ALWAYS" />
 
                                     <HBox alignment="CENTER_LEFT" prefHeight="45.0">
                                        <children>
@@ -163,9 +163,9 @@
                            </children>
                         </HBox>
 
-                        <VBox spacing="15.0" style="-fx-background-color: white; -fx-background-radius: 10;" VBox.vgrow="ALWAYS">
+                        <VBox minHeight="0.0" spacing="12.0" style="-fx-background-color: white; -fx-background-radius: 10;" VBox.vgrow="ALWAYS">
                            <padding>
-                              <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                              <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
                            </padding>
                            <children>
                               <HBox alignment="CENTER_LEFT">
@@ -187,7 +187,7 @@
                                  </children>
                               </HBox>
 
-                              <TableView fx:id="tableLiveAuctions" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                              <TableView fx:id="tableLiveAuctions" minHeight="0.0" prefHeight="250.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS">
                                  <columns>
                                     <TableColumn fx:id="colProductName" prefWidth="180.0" text="Sản phẩm" />
                                     <TableColumn fx:id="colCurrentPrice" prefWidth="150.0" text="Giá hiện tại" />
@@ -208,7 +208,7 @@
                   <!-- ======================================================================= -->
                   <!-- KHUNG 2: LỊCH SỬ ĐẤU GIÁ                                                -->
                   <!-- ======================================================================= -->
-                  <VBox fx:id="paneLichSuDauGia" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
+                  <VBox fx:id="paneLichSuDauGia" minHeight="0.0" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
                      <padding>
                         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
                      </padding>
@@ -315,14 +315,14 @@
                            </children>
                         </HBox>
 
-                        <VBox spacing="10.0" VBox.vgrow="ALWAYS">
+                        <VBox minHeight="0.0" spacing="10.0" VBox.vgrow="ALWAYS">
                            <children>
                               <Label text="Chi tiết các phiên đã tham gia" textFill="#1e293b">
                                  <font>
                                     <Font name="System Bold" size="15.0" />
                                  </font>
                               </Label>
-                              <TableView fx:id="tableLichSu" style="-fx-background-radius: 8px;" VBox.vgrow="ALWAYS">
+                              <TableView fx:id="tableLichSu" minHeight="0.0" prefHeight="250.0" style="-fx-background-radius: 8px;" VBox.vgrow="ALWAYS">
                                  <columns>
                                     <TableColumn fx:id="colSanPham" prefWidth="200.0" text="Sản phẩm" />
                                     <TableColumn fx:id="colGiaBanDat" prefWidth="140.0" text="Giá bạn đặt" />
@@ -343,7 +343,7 @@
                   <!-- ======================================================================= -->
                   <!-- KHUNG 3: VÍ TIỀN CỦA TÔI                                                -->
                   <!-- ======================================================================= -->
-                  <VBox fx:id="paneSoDu" style="-fx-background-color: #f4f6f9;" visible="false">
+                  <VBox fx:id="paneSoDu" minHeight="0.0" style="-fx-background-color: #f4f6f9;" visible="false">
                      <children>
                         <Label text="Chào mừng quay trở lại!">
                            <font>
@@ -353,7 +353,7 @@
                               <Insets left="40.0" top="25.0" />
                            </VBox.margin>
                         </Label>
-                        <HBox style="-fx-background-color: #dce1f2; -fx-background-radius: 10px;" VBox.vgrow="ALWAYS">
+                        <HBox minHeight="0.0" style="-fx-background-color: #dce1f2; -fx-background-radius: 10px;" VBox.vgrow="ALWAYS">
                            <VBox.margin>
                               <Insets bottom="35.0" left="40.0" right="40.0" top="10.0" />
                            </VBox.margin>
@@ -510,7 +510,7 @@
                                  </children>
                               </VBox>
 
-                              <VBox style="-fx-background-color: #e6eaef;" HBox.hgrow="ALWAYS">
+                              <VBox minHeight="0.0" style="-fx-background-color: #e6eaef;" HBox.hgrow="ALWAYS">
                                  <children>
                                     <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="LỊCH SỬ GIAO DỊCH" textFill="#404753">
                                        <font>
@@ -520,7 +520,7 @@
                                           <Insets top="20.0" />
                                        </VBox.margin>
                                     </Label>
-                                    <ListView fx:id="listLichSu" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;" VBox.vgrow="ALWAYS">
+                                    <ListView fx:id="listLichSu" minHeight="0.0" prefHeight="250.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;" VBox.vgrow="ALWAYS">
                                        <VBox.margin>
                                           <Insets bottom="20.0" left="20.0" right="20.0" top="15.0" />
                                        </VBox.margin>
@@ -535,7 +535,7 @@
                   <!-- ======================================================================= -->
                   <!-- KHUNG 4: QUẢN LÝ NGƯỜI DÙNG (THÔNG TIN & HỎI THAY ĐỔI MẬT KHẨU)         -->
                   <!-- ======================================================================= -->
-                  <VBox fx:id="paneQuanLyNguoiDung" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
+                  <VBox fx:id="paneQuanLyNguoiDung" minHeight="0.0" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
                      <padding>
                         <Insets bottom="25.0" left="40.0" right="40.0" top="25.0" />
                      </padding>

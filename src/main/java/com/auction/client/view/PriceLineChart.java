@@ -14,10 +14,11 @@ public class PriceLineChart {
     private final LineChart<String, Number> lineChart;
     private final XYChart.Series<String, Number> priceSeries;
     private final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private int pointCounter = 0;
 
     public PriceLineChart() {
         CategoryAxis xAxis = new CategoryAxis();
-        xAxis.setLabel("Thời gian");
+        xAxis.setLabel("Lượt trả giá");
 
         NumberAxis yAxis = new NumberAxis();
         yAxis.setLabel("Giá đấu (VNĐ)");
@@ -38,10 +39,14 @@ public class PriceLineChart {
     }
 
     public void addPricePoint(double price) {
-        String timeLabel = LocalTime.now().format(timeFormatter);
+        addPricePoint(LocalTime.now().format(timeFormatter), price);
+    }
+
+    public void addPricePoint(String customTimeLabel, double price) {
+        pointCounter++;
+        String uniqueLabel = "#" + pointCounter + " (" + customTimeLabel + ")";
         Platform.runLater(() -> {
-            priceSeries.getData().add(new XYChart.Data<>(timeLabel, price));
-            // Giữ tối đa 20 mốc gần nhất để biểu đồ không bị dồn chữ
+            priceSeries.getData().add(new XYChart.Data<>(uniqueLabel, price));
             if (priceSeries.getData().size() > 20) {
                 priceSeries.getData().remove(0);
             }
@@ -49,6 +54,7 @@ public class PriceLineChart {
     }
 
     public void clearData() {
+        pointCounter = 0;
         Platform.runLater(() -> priceSeries.getData().clear());
     }
 }

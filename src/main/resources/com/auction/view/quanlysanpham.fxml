@@ -11,8 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-
-<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1">
+<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLySanPhamController">
    <children>
       <AnchorPane prefHeight="603.0" prefWidth="1127.0" style="-fx-background-color: #f4f6f9;">
          <children>
@@ -21,10 +20,10 @@
                   <Font name="System Bold" size="29.0" />
                </font>
             </Label>
-            <HBox layoutX="868.0" layoutY="29.0" prefHeight="36.0" prefWidth="305.0" spacing="15.0">
+            <HBox layoutX="800.0" layoutY="29.0" prefHeight="36.0" prefWidth="306.0" spacing="12.0">
                <children>
-                  <TextField prefHeight="36.0" prefWidth="192.0" promptText="🔎Tìm kiếm sản phẩm" style="-fx-background-color: #ffffff; -fx-background-radius: 6px; -fx-border-color: #e0e0e0; -fx-border-width: 1px; -fx-padding: 5px 10px 5px 10px; -fx-font-size: 13px; -fx-prompt-text-fill: #999999;" HBox.hgrow="ALWAYS" />
-                  <Button minWidth="100.0" mnemonicParsing="false" prefHeight="37.0" prefWidth="125.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="⟳ Refresh" HBox.hgrow="ALWAYS" />
+                  <TextField fx:id="txtSearch" onKeyReleased="#handleSearch" prefHeight="36.0" prefWidth="192.0" promptText="🔎Tìm kiếm sản phẩm" style="-fx-background-color: #ffffff; -fx-background-radius: 6px; -fx-border-color: #e0e0e0; -fx-border-width: 1px; -fx-padding: 5px 10px 5px 10px; -fx-font-size: 13px; -fx-prompt-text-fill: #999999;" HBox.hgrow="ALWAYS" />
+                  <Button minWidth="100.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="37.0" prefWidth="110.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="⟳ Refresh" />
                </children>
             </HBox>
             <HBox layoutX="34.0" layoutY="70.0" prefHeight="79.0" prefWidth="612.0" spacing="15.0">
@@ -36,7 +35,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#1fb3d4">
+                        <Label fx:id="lblTotalProducts" text="0" textFill="#1fb3d4">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -50,7 +49,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#1fb3d4">
+                        <Label fx:id="lblActiveProducts" text="0" textFill="#1fb3d4">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -64,7 +63,7 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <Label text="0" textFill="#1fb3d4">
+                        <Label fx:id="lblPendingProducts" text="0" textFill="#1fb3d4">
                            <font>
                               <Font name="System Bold" size="22.0" />
                            </font>
@@ -80,18 +79,20 @@
                         <Font name="System Bold" size="11.0" />
                      </font>
                   </Label>
-                  <TableView prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
-                    <columns>
-                      <TableColumn prefWidth="75.0" text="ID" />
-                      <TableColumn prefWidth="227.9999237060547" text="Tên sản phẩm" />
-                        <TableColumn prefWidth="139.20001220703125" text="Loại" />
-                        <TableColumn prefWidth="162.39996337890625" text="Giá hiện tại" />
-                        <TableColumn prefWidth="75.0" text="Người bán" />
-                        <TableColumn prefWidth="75.0" text="Trạng thái" />
-                        <TableColumn prefWidth="112.5333251953125" text="Kết thúc" />
-                        <TableColumn prefWidth="105.599853515625" text="Thao tác" />
-                        <TableColumn prefWidth="24.0001220703125" />
-                    </columns>
+                  <TableView fx:id="tableProducts" prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
+                     <columns>
+                        <TableColumn fx:id="colId" prefWidth="55.0" text="ID" />
+                        <TableColumn fx:id="colName" prefWidth="220.0" text="Tên sản phẩm" />
+                        <TableColumn fx:id="colCategory" prefWidth="110.0" text="Loại" />
+                        <TableColumn fx:id="colCurrentPrice" prefWidth="155.0" text="Giá hiện tại" />
+                        <TableColumn fx:id="colSeller" prefWidth="120.0" text="Người bán" />
+                        <TableColumn fx:id="colStatus" prefWidth="130.0" text="Trạng thái" />
+                        <TableColumn fx:id="colEndTime" prefWidth="145.0" text="Kết thúc" />
+                        <TableColumn fx:id="colAction" prefWidth="95.0" text="Thao tác" />
+                     </columns>
+                     <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                     </columnResizePolicy>
                   </TableView>
                </children>
             </VBox>

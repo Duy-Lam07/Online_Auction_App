@@ -24,9 +24,9 @@
             <Button fx:id="btnPhienDauGia" alignment="CENTER" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="⚒  Phiên đấu giá" />
             <Pane prefHeight="206.0" prefWidth="212.0" VBox.vgrow="ALWAYS" />
             <Separator opacity="0.41" prefWidth="200.0" />
-            <Label style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm :" />
-            <Label style="-fx-text-fill: #8c95a3;" text="👥 Người dùng :" />
-            <Label style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá :" />
+            <Label fx:id="lblTongSanPham" style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm : 0" />
+            <Label fx:id="lblTongNguoiDung" style="-fx-text-fill: #8c95a3;" text="👥 Người dùng : 0" />
+            <Label fx:id="lblTongPhienDauGia" style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá : 0" />
          </children>
          <padding>
             <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
@@ -58,7 +58,7 @@
                   <Font size="19.0" />
                </font>
             </Button>
-            <Button mnemonicParsing="false" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="⟳ Refresh" translateY="20.0">
+            <Button mnemonicParsing="false" onAction="#handleRefreshAll" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="⟳ Refresh" translateY="20.0">
                <font>
                   <Font size="19.0" />
                </font>
