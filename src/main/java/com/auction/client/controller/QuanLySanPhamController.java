@@ -1,7 +1,13 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.Product;
-import com.auction.client.controller.temp.ProductManager;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -12,8 +18,11 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 
+import java.lang.reflect.Type;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class QuanLySanPhamController {
@@ -23,19 +32,20 @@ public class QuanLySanPhamController {
     @FXML private Label lblActiveProducts;
     @FXML private Label lblPendingProducts;
 
-    @FXML private TableView<Product> tableProducts;
-    @FXML private TableColumn<Product, Number> colId;
-    @FXML private TableColumn<Product, String> colName;
-    @FXML private TableColumn<Product, String> colCategory;
-    @FXML private TableColumn<Product, String> colCurrentPrice;
-    @FXML private TableColumn<Product, String> colSeller;
-    @FXML private TableColumn<Product, String> colStatus;
-    @FXML private TableColumn<Product, String> colEndTime;
-    @FXML private TableColumn<Product, Void> colAction;
+    @FXML private TableView<AuctionSummary> tableProducts;
+    @FXML private TableColumn<AuctionSummary, Number> colId;
+    @FXML private TableColumn<AuctionSummary, String> colName;
+    @FXML private TableColumn<AuctionSummary, String> colCategory;
+    @FXML private TableColumn<AuctionSummary, String> colCurrentPrice;
+    @FXML private TableColumn<AuctionSummary, String> colSeller;
+    @FXML private TableColumn<AuctionSummary, String> colStatus;
+    @FXML private TableColumn<AuctionSummary, String> colEndTime;
+    @FXML private TableColumn<AuctionSummary, Void> colAction;
 
-    private final ObservableList<Product> productList = FXCollections.observableArrayList();
-    private FilteredList<Product> filteredData;
+    private final ObservableList<AuctionSummary> productList = FXCollections.observableArrayList();
+    private FilteredList<AuctionSummary> filteredData;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
+    private final Gson gson = new Gson();
 
     @FXML
     public void initialize() {
@@ -49,12 +59,16 @@ public class QuanLySanPhamController {
 
     private void setupColumns() {
         if (colId != null) {
-            colId.setCellValueFactory(cell ->
-                    new SimpleIntegerProperty(productList.indexOf(cell.getValue()) + 1));
+            colId.setCellValueFactory(cell -> {
+                try {
+                    return new SimpleIntegerProperty(Integer.parseInt(cell.getValue().getItemId()));
+                } catch (Exception e) {
+                    return new SimpleIntegerProperty(productList.indexOf(cell.getValue()) + 1);
+                }
+            });
         }
         if (colName != null) {
-            colName.setCellValueFactory(cell ->
-                    new SimpleStringProperty(cell.getValue().getName()));
+            colName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getItemName()));
         }
         if (colCategory != null) {
             colCategory.setCellValueFactory(cell -> {
@@ -64,24 +78,19 @@ public class QuanLySanPhamController {
         }
         if (colCurrentPrice != null) {
             colCurrentPrice.setCellValueFactory(cell ->
-                    new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNĐ"));
+                    new SimpleStringProperty(formatter.format(cell.getValue().getCurrentHighestBid()) + " VNĐ"));
         }
         if (colSeller != null) {
             colSeller.setCellValueFactory(cell -> {
-                String owner = cell.getValue().getOwnerUsername();
-                return new SimpleStringProperty(owner != null && !owner.isEmpty() ? owner : "SellerA");
+                String leader = cell.getValue().getLeadingBidderUsername();
+                return new SimpleStringProperty(leader != null && !leader.isEmpty() ? leader : "--");
             });
         }
         if (colStatus != null) {
-            colStatus.setCellValueFactory(cell -> {
-                Product p = cell.getValue();
-                boolean isEnded = p.getEndDateTime() != null && !p.getEndDateTime().isAfter(LocalDateTime.now());
-                return new SimpleStringProperty(isEnded ? "Đã kết thúc" : "Đang hoạt động");
-            });
+            colStatus.setCellValueFactory(cell -> new SimpleStringProperty(formatStatus(cell.getValue())));
         }
         if (colEndTime != null) {
-            colEndTime.setCellValueFactory(cell ->
-                    new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
+            colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEndTime()));
         }
         if (colAction != null) {
             colAction.setCellFactory(param -> new TableCell<>() {
@@ -90,7 +99,7 @@ public class QuanLySanPhamController {
                 {
                     btnDelete.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-cursor: hand; -fx-padding: 4 12;");
                     btnDelete.setOnAction(event -> {
-                        Product selected = getTableView().getItems().get(getIndex());
+                        AuctionSummary selected = getTableView().getItems().get(getIndex());
                         handleDeleteProduct(selected);
                     });
                 }
@@ -112,19 +121,40 @@ public class QuanLySanPhamController {
 
     @FXML
     public void loadData() {
-        ObservableList<Product> all = ProductManager.getInstance().getAllProducts();
-        productList.setAll(all);
+        new Thread(() -> {
+            List<AuctionSummary> fetched = new ArrayList<>();
+            try {
+                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("GET_ALL_AUCTIONS", "{}"));
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
+                    List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
+                    if (list != null) fetched.addAll(list);
+                }
+            } catch (Exception e) {
+                System.err.println("Không tải được danh sách sản phẩm Admin: " + e.getMessage());
+            }
 
-        LocalDateTime now = LocalDateTime.now();
-        long activeCount = all.stream()
-                .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
-                .count();
+            LocalDateTime now = LocalDateTime.now();
+            long activeCount = fetched.stream().filter(p -> {
+                String st = p.getStatus() != null ? p.getStatus() : "";
+                boolean isOpen = "OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st);
+                LocalDateTime end = parseDateTime(p.getEndTime());
+                return isOpen && (end == null || end.isAfter(now));
+            }).count();
 
-        if (lblTotalProducts != null) lblTotalProducts.setText(String.valueOf(all.size()));
-        if (lblActiveProducts != null) lblActiveProducts.setText(String.valueOf(activeCount));
-        if (lblPendingProducts != null) lblPendingProducts.setText("0");
+            long pendingCount = fetched.stream().filter(p -> {
+                LocalDateTime start = parseDateTime(p.getStartTime());
+                return start != null && start.isAfter(now);
+            }).count();
 
-        handleSearch();
+            Platform.runLater(() -> {
+                productList.setAll(fetched);
+                if (lblTotalProducts != null) lblTotalProducts.setText(String.valueOf(fetched.size()));
+                if (lblActiveProducts != null) lblActiveProducts.setText(String.valueOf(activeCount));
+                if (lblPendingProducts != null) lblPendingProducts.setText(String.valueOf(pendingCount));
+                handleSearch();
+            });
+        }).start();
     }
 
     @FXML
@@ -135,10 +165,10 @@ public class QuanLySanPhamController {
 
         filteredData.setPredicate(p -> {
             if (keyword.isEmpty()) return true;
-            String name = p.getName() != null ? p.getName().toLowerCase() : "";
+            String name = p.getItemName() != null ? p.getItemName().toLowerCase() : "";
             String cat = p.getCategory() != null ? p.getCategory().toLowerCase() : "";
-            String seller = p.getOwnerUsername() != null ? p.getOwnerUsername().toLowerCase() : "";
-            return name.contains(keyword) || cat.contains(keyword) || seller.contains(keyword);
+            String status = formatStatus(p).toLowerCase();
+            return name.contains(keyword) || cat.contains(keyword) || status.contains(keyword);
         });
     }
 
@@ -148,17 +178,56 @@ public class QuanLySanPhamController {
         loadData();
     }
 
-    private void handleDeleteProduct(Product product) {
+    private void handleDeleteProduct(AuctionSummary product) {
         if (product == null) return;
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xác nhận xóa sản phẩm");
         confirm.setHeaderText(null);
-        confirm.setContentText("Bạn có chắc chắn muốn xóa sản phẩm \"" + product.getName() + "\" không?");
+        confirm.setContentText("Bạn có chắc chắn muốn xóa sản phẩm \"" + product.getItemName() + "\" không?");
 
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            ProductManager.getInstance().removeProduct(product);
-            loadData();
+            new Thread(() -> {
+                try {
+                    JsonObject payload = new JsonObject();
+                    payload.addProperty("auctionId", product.getAuctionId());
+                    payload.addProperty("itemId", product.getItemId());
+                    payload.addProperty("adminAction", true);
+
+                    ApiResponse res = ApiClient.getInstance().request(new ApiRequest("DELETE_AUCTION", gson.toJson(payload)));
+                    Platform.runLater(() -> {
+                        if (res != null && res.isSuccess()) {
+                            loadData();
+                        } else {
+                            Alert err = new Alert(Alert.AlertType.ERROR);
+                            err.setHeaderText(null);
+                            err.setContentText(res != null && res.getMessage() != null ? res.getMessage() : "Không thể xóa sản phẩm!");
+                            err.showAndWait();
+                        }
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }).start();
+        }
+    }
+
+    private String formatStatus(AuctionSummary a) {
+        String st = a.getStatus() != null ? a.getStatus() : "";
+        LocalDateTime end = parseDateTime(a.getEndTime());
+        if ("CANCELED".equalsIgnoreCase(st)) return "Đã hủy";
+        if ("FINISHED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st) || (end != null && !end.isAfter(LocalDateTime.now()))) {
+            return "Đã kết thúc";
+        }
+        return "Đang hoạt động";
+    }
+
+    private LocalDateTime parseDateTime(String text) {
+        if (text == null || text.isBlank()) return null;
+        try {
+            return LocalDateTime.parse(text.trim().replace(" ", "T"));
+        } catch (Exception e) {
+            return null;
         }
     }
 }
