@@ -22,6 +22,7 @@
             <Button fx:id="btnSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#showSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📦 Sản phẩm" />
             <Button fx:id="btnNguoiDung" alignment="CENTER" mnemonicParsing="false" onAction="#showNguoiDung" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👥 Người dùng" />
             <Button fx:id="btnPhienDauGia" alignment="CENTER" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="⚒  Phiên đấu giá" />
+            <Button fx:id="btnPheDuyetSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#showPheDuyetSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="✔ Phê duyệt sản phẩm" />
             <Pane prefHeight="206.0" prefWidth="212.0" VBox.vgrow="ALWAYS" />
             <Separator opacity="0.41" prefWidth="200.0" />
             <Label fx:id="lblTongSanPham" style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm : 0" />
