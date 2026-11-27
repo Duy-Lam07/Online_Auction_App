@@ -649,11 +649,17 @@ public class WalletManager implements Serializable {
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\client\controller\AdminController.java ===
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.Product;
-import com.auction.client.controller.temp.ProductManager;
-import com.auction.client.controller.temp.UserManager;
 import com.auction.client.controller.temp.UserSession;
-import javafx.collections.ObservableList;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -668,8 +674,10 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URL;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class AdminController {
 
@@ -677,15 +685,14 @@ public class AdminController {
     @FXML private Button btnSanPham;
     @FXML private Button btnNguoiDung;
     @FXML private Button btnPhienDauGia;
-    @FXML private Button btnNapTien;
 
-    // 3 Label thá»‘ng kÃª á»Ÿ gÃ³c dÆ°á»›i bÃªn trÃ¡i sidebar
     @FXML private Label lblTongSanPham;
     @FXML private Label lblTongNguoiDung;
     @FXML private Label lblTongPhienDauGia;
 
     private String currentViewPath = "/com/auction/view/quanlynguoidung.fxml";
     private Button currentSelectedButton;
+    private final Gson gson = new Gson();
 
     private static final String STYLE_NORMAL =
             "-fx-background-color: #172033;" +
@@ -705,40 +712,60 @@ public class AdminController {
         showNguoiDung();
     }
 
-    /**
-     * Cáº­p nháº­t 3 chá»‰ sá»‘ tá»•ng há»£p á»Ÿ gÃ³c dÆ°á»›i bÃªn trÃ¡i:
-     * 1. Sáº£n pháº©m: Tá»•ng sá»‘ sáº£n pháº©m Ä‘Ã£ táº¡o
-     * 2. NgÆ°á»i dÃ¹ng: Sá»‘ tÃ i khoáº£n Ä‘Ã£ táº¡o ngoÃ i admin
-     * 3. PhiÃªn Ä‘áº¥u giÃ¡: Sá»‘ sáº£n pháº©m váº«n cÃ²n háº¡n
-     */
     public void updateSidebarStats() {
-        ObservableList<Product> allProducts = ProductManager.getInstance().getAllProducts();
-        int totalProducts = (allProducts != null) ? allProducts.size() : 0;
+        new Thread(() -> {
+            int totalProducts = 0;
+            long activeAuctions = 0;
+            long totalUsers = 0;
 
-        LocalDateTime now = LocalDateTime.now();
-        long activeAuctions = 0;
-        if (allProducts != null) {
-            activeAuctions = allProducts.stream()
-                    .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
-                    .count();
-        }
+            try {
+                ApiResponse auctionRes = ApiClient.getInstance().request(new ApiRequest("GET_ALL_AUCTIONS", "{}"));
+                if (auctionRes != null && auctionRes.isSuccess() && auctionRes.getData() != null) {
+                    Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
+                    List<AuctionSummary> list = gson.fromJson(auctionRes.getData(), listType);
+                    if (list != null) {
+                        totalProducts = list.size();
+                        LocalDateTime now = LocalDateTime.now();
+                        activeAuctions = list.stream().filter(a -> {
+                            String st = a.getStatus() != null ? a.getStatus() : "";
+                            boolean isOpenStatus = "OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st);
+                            LocalDateTime end = parseDateTime(a.getEndTime());
+                            return isOpenStatus && (end == null || end.isAfter(now));
+                        }).count();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
 
-        long totalUsers = 0;
-        if (UserManager.getAllUsers() != null) {
-            totalUsers = UserManager.getAllUsers().keySet().stream()
-                    .filter(u -> u != null && !"admin".equalsIgnoreCase(String.valueOf(u).trim()))
-                    .count();
-        }
+            try {
+                ApiResponse userRes = ApiClient.getInstance().request(new ApiRequest("GET_ALL_USERS", "{}"));
+                if (userRes != null && userRes.isSuccess() && userRes.getData() != null) {
+                    JsonArray arr = gson.fromJson(userRes.getData(), JsonArray.class);
+                    if (arr != null) {
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject obj = el.getAsJsonObject();
+                            String role = obj.has("role") && !obj.get("role").isJsonNull()
+                                    ? obj.get("role").getAsString() : "";
+                            if (!"ADMIN".equalsIgnoreCase(role)) {
+                                totalUsers++;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
 
-        if (lblTongSanPham != null) {
-            lblTongSanPham.setText("ðŸ“¦ Sáº£n pháº©m : " + totalProducts);
-        }
-        if (lblTongNguoiDung != null) {
-            lblTongNguoiDung.setText("ðŸ‘¥ NgÆ°á»i dÃ¹ng : " + totalUsers);
-        }
-        if (lblTongPhienDauGia != null) {
-            lblTongPhienDauGia.setText("âš’  PhiÃªn Ä‘áº¥u giÃ¡ : " + activeAuctions);
-        }
+            final int finalProducts = totalProducts;
+            final long finalUsers = totalUsers;
+            final long finalActive = activeAuctions;
+
+            Platform.runLater(() -> {
+                if (lblTongSanPham != null) lblTongSanPham.setText("ðŸ“¦ Sáº£n pháº©m : " + finalProducts);
+                if (lblTongNguoiDung != null) lblTongNguoiDung.setText("ðŸ‘¥ NgÆ°á»i dÃ¹ng : " + finalUsers);
+                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("ðŸ”¨ PhiÃªn Ä‘áº¥u giÃ¡ : " + finalActive);
+            });
+        }).start();
     }
 
     @FXML
@@ -768,21 +795,11 @@ public class AdminController {
     }
 
     @FXML
-    public void showNapTien() {
-        updateSidebarStats();
-        hienThiGiaoDien("/com/auction/view/naptien.fxml", btnNapTien);
-    }
-
-    @FXML
     public void handleLogOut(ActionEvent event) {
         UserSession.clearSession();
-        UserManager.setCurrentUser(null);
 
         try {
             URL url = getClass().getResource("/com/auction/view/login.fxml");
-            if (url == null) {
-                url = getClass().getResource("/ControllerLogin/Login.fxml");
-            }
             if (url == null) return;
 
             Parent root = FXMLLoader.load(url);
@@ -799,7 +816,6 @@ public class AdminController {
             stage.centerOnScreen();
             stage.setResizable(false);
             stage.show();
-
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -827,15 +843,22 @@ public class AdminController {
             if (btnSanPham != null) btnSanPham.setStyle(STYLE_NORMAL);
             if (btnNguoiDung != null) btnNguoiDung.setStyle(STYLE_NORMAL);
             if (btnPhienDauGia != null) btnPhienDauGia.setStyle(STYLE_NORMAL);
-            if (btnNapTien != null) btnNapTien.setStyle(STYLE_NORMAL);
 
             if (nutDuocChon != null) {
                 nutDuocChon.setStyle(STYLE_SELECTED);
             }
-
         } catch (IOException | RuntimeException e) {
             System.err.println("Lá»—i khi táº£i giao diá»‡n: " + duongDan);
             e.printStackTrace();
+        }
+    }
+
+    private LocalDateTime parseDateTime(String text) {
+        if (text == null || text.isBlank()) return null;
+        try {
+            return LocalDateTime.parse(text.trim().replace(" ", "T"));
+        } catch (Exception e) {
+            return null;
         }
     }
 }
@@ -1007,6 +1030,11 @@ public class AuctionDetailController {
     public void setAuction(AuctionSummary auction) {
         cleanupSocketAndTimer();
 
+        this.autoBidEnabled = false;
+        this.autoMaxPrice = 0;
+        this.autoStepPrice = 0;
+        updateAutoBidStatusUI(false);
+
         this.currentAuction = auction;
         if (auction == null) return;
 
@@ -1108,8 +1136,23 @@ public class AuctionDetailController {
                     appendLog(leaderUsername + " Ä‘Ã£ Ä‘áº·t giÃ¡ má»›i: " + formatter.format(newPrice) + " VNÄ");
                 }
 
+                String currentUser = getLoggedInUsername();
+                if (autoBidEnabled && !currentUser.equalsIgnoreCase(leaderUsername) && newPrice >= autoMaxPrice) {
+                    autoBidEnabled = false;
+                    updateAutoBidStatusUI(false);
+                    appendLog("Auto-Bid Ä‘Ã£ tá»± Ä‘á»™ng táº¯t vÃ¬ giÃ¡ hiá»‡n táº¡i Ä‘Ã£ cháº¡m/vÆ°á»£t má»©c tráº§n (" + formatter.format(autoMaxPrice) + " VNÄ).");
+                }
+
                 refreshUserBalanceAsync();
             } catch (NumberFormatException ignored) {
+            }
+        } else if (message.startsWith("AUTOBID_STOPPED:") || message.startsWith("AUTOBID_CANCELLED:")) {
+            String[] p = message.split(":", 3);
+            if (p.length >= 2 && currentItemId.equals(p[1])) {
+                autoBidEnabled = false;
+                updateAutoBidStatusUI(false);
+                String reason = p.length == 3 ? p[2] : "Há»‡ thá»‘ng Ä‘Ã£ dá»«ng cháº¿ Ä‘á»™ tá»± Ä‘á»™ng Ä‘áº¥u giÃ¡.";
+                appendLog("Auto-Bid: " + reason);
             }
         } else if (parts.length >= 3 && "TIME_EXTENDED".equals(parts[0])) {
             String msgItemId = parts[1];
@@ -1131,6 +1174,8 @@ public class AuctionDetailController {
                 String winner = parts[3];
 
                 this.auctionEnded = true;
+                this.autoBidEnabled = false;
+                updateAutoBidStatusUI(false);
                 currentAuction.setCurrentHighestBid(finalPrice);
                 currentAuction.setLeadingBidderUsername(winner);
 
@@ -1522,9 +1567,15 @@ public class AuctionDetailController {
     }
 
     private double parseAmount(String text) {
-        if (text == null || text.isEmpty()) return 0;
+        if (text == null || text.isBlank()) return 0;
+        String cleaned = text.trim().replaceAll("(?i)vnÄ‘|vnd|\\s+", "");
+        if (cleaned.isEmpty() || cleaned.startsWith("-")) return 0;
         try {
-            return Double.parseDouble(text.replaceAll(",", "").replaceAll("\\.", "").trim());
+            if (cleaned.matches("^\\d+\\.\\d{1,2}$")) {
+                return Double.parseDouble(cleaned);
+            }
+            String digitsOnly = cleaned.replace(",", "").replace(".", "");
+            return Double.parseDouble(digitsOnly);
         } catch (NumberFormatException e) {
             return 0;
         }
@@ -2156,10 +2207,12 @@ public class MainController implements Initializable {
                     if (obj != null) {
                         if (obj.has("totalProducts")) totalProducts = obj.get("totalProducts").getAsInt();
                         else if (obj.has("totalItems")) totalProducts = obj.get("totalItems").getAsInt();
+                        else if (obj.has("totalAuctions")) totalProducts = obj.get("totalAuctions").getAsInt();
 
                         if (obj.has("totalUsers")) totalUsers = obj.get("totalUsers").getAsLong();
 
                         if (obj.has("activeAuctions")) activeAuctions = obj.get("activeAuctions").getAsLong();
+                        else if (obj.has("activeAuction")) activeAuctions = obj.get("activeAuction").getAsLong();
                     }
                 }
             } catch (Exception ignored) {
@@ -2929,9 +2982,15 @@ public class MainController implements Initializable {
     }
 
     private double parseAmount(String text) {
-        if (text == null || text.isEmpty()) return 0;
+        if (text == null || text.isBlank()) return 0;
+        String cleaned = text.trim().replaceAll("(?i)vnÄ‘|vnd|\\s+", "");
+        if (cleaned.isEmpty() || cleaned.startsWith("-")) return 0;
         try {
-            return Double.parseDouble(text.replaceAll(",", "").replaceAll("\\.", "").trim());
+            if (cleaned.matches("^\\d+\\.\\d{1,2}$")) {
+                return Double.parseDouble(cleaned);
+            }
+            String digitsOnly = cleaned.replace(",", "").replace(".", "");
+            return Double.parseDouble(digitsOnly);
         } catch (NumberFormatException e) {
             return 0;
         }
@@ -2964,11 +3023,400 @@ public class MainController implements Initializable {
         }
     }
 }
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\client\controller\PheDuyetSanPhamController.java ===
+package com.auction.client.controller;
+
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
+import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.shape.Circle;
+import javafx.util.Duration;
+
+import java.lang.reflect.Type;
+import java.text.DecimalFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class PheDuyetSanPhamController {
+
+    @FXML private StackPane switchTrack;
+    @FXML private Circle switchThumb;
+    @FXML private Label lblProductCount;
+    @FXML private FlowPane cardsContainer;
+
+    private boolean approvalEnabled = true;
+    private final DecimalFormat formatter = new DecimalFormat("#,###");
+    private final DateTimeFormatter inputFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final DateTimeFormatter displayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private final Gson gson = new Gson();
+
+    public static class ApprovalProductItem {
+        private String auctionId;
+        private String itemId;
+        private String itemName;
+        private String description;
+        private String category;
+        private String imageUrl;
+        private double startingPrice;
+        private double currentHighestBid;
+        private double stepPrice;
+        private String startTime;
+        private String endTime;
+        private String createdAt;
+        private String status;
+        private String sellerUsername;
+
+        public String getAuctionId() { return auctionId; }
+        public String getItemId() { return itemId; }
+        public String getItemName() { return itemName != null ? itemName : "Sáº£n pháº©m"; }
+        public String getDescription() { return description; }
+        public String getCategory() { return category != null ? category.toUpperCase() : "OTHER"; }
+        public String getImageUrl() { return imageUrl; }
+        public double getStartingPrice() { return startingPrice; }
+        public double getCurrentHighestBid() { return currentHighestBid; }
+        public double getStepPrice() { return stepPrice; }
+        public String getStartTime() { return startTime; }
+        public String getEndTime() { return endTime; }
+        public String getCreatedAt() { return createdAt; }
+        public String getStatus() { return status; }
+        public String getSellerUsername() {
+            return (sellerUsername != null && !sellerUsername.isBlank()) ? sellerUsername : "Seller";
+        }
+    }
+
+    @FXML
+    public void initialize() {
+        updateSwitchUI(approvalEnabled, false);
+        loadApprovalModeFromServer();
+        loadProductsFromServer();
+    }
+
+    @FXML
+    private void handleToggleApprovalMode() {
+        boolean nextState = !approvalEnabled;
+        updateSwitchUI(nextState, true);
+
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("enabled", nextState);
+
+                ApiRequest req = new ApiRequest("SET_APPROVAL_MODE", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                if (res != null && res.isSuccess()) {
+                    approvalEnabled = nextState;
+                } else {
+                    Platform.runLater(() -> {
+                        updateSwitchUI(approvalEnabled, true);
+                        showAlert(Alert.AlertType.ERROR, "Lá»—i",
+                                res != null ? res.getMessage() : "Server chÆ°a há»— trá»£ API SET_APPROVAL_MODE!");
+                    });
+                }
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    updateSwitchUI(approvalEnabled, true);
+                    showAlert(Alert.AlertType.ERROR, "Lá»—i káº¿t ná»‘i", e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private void loadApprovalModeFromServer() {
+        new Thread(() -> {
+            try {
+                ApiRequest req = new ApiRequest("GET_APPROVAL_MODE", "{}");
+                ApiResponse res = ApiClient.getInstance().request(req);
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+                    if (obj != null && obj.has("enabled")) {
+                        approvalEnabled = obj.get("enabled").getAsBoolean();
+                        Platform.runLater(() -> updateSwitchUI(approvalEnabled, false));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    private void updateSwitchUI(boolean enabled, boolean animate) {
+        if (switchTrack == null || switchThumb == null) return;
+
+        switchTrack.setStyle(enabled
+                ? "-fx-background-color: #22c55e; -fx-background-radius: 12; -fx-cursor: hand;"
+                : "-fx-background-color: #cbd5e1; -fx-background-radius: 12; -fx-cursor: hand;");
+
+        double targetX = enabled ? 10.0 : -10.0;
+        if (animate) {
+            TranslateTransition tt = new TranslateTransition(Duration.millis(150), switchThumb);
+            tt.setToX(targetX);
+            tt.play();
+        } else {
+            switchThumb.setTranslateX(targetX);
+        }
+    }
+
+    @FXML
+    private void handleRefresh() {
+        loadApprovalModeFromServer();
+        loadProductsFromServer();
+    }
+
+    private void loadProductsFromServer() {
+        new Thread(() -> {
+            try {
+                ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    Type listType = new TypeToken<List<ApprovalProductItem>>() {}.getType();
+                    List<ApprovalProductItem> list = gson.fromJson(res.getData(), listType);
+                    if (list == null) list = new ArrayList<>();
+
+                    final List<ApprovalProductItem> finalList = list;
+                    Platform.runLater(() -> renderCards(finalList));
+                }
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lá»—i táº£i dá»¯ liá»‡u", e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void renderCards(List<ApprovalProductItem> items) {
+        if (lblProductCount != null) {
+            lblProductCount.setText("CÃ³ " + items.size() + " sáº£n pháº©m.");
+        }
+        if (cardsContainer == null) return;
+
+        cardsContainer.getChildren().clear();
+        for (ApprovalProductItem item : items) {
+            cardsContainer.getChildren().add(buildProductCard(item));
+        }
+    }
+
+    private VBox buildProductCard(ApprovalProductItem item) {
+        VBox card = new VBox(8);
+        card.setPrefWidth(262);
+        card.setMinWidth(262);
+        card.setMaxWidth(262);
+        card.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-border-color: #e2e8f0;" +
+                        "-fx-border-radius: 12;" +
+                        "-fx-padding: 16 18 16 18;" +
+                        "-fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.06), 10, 0, 0, 3);"
+        );
+
+        Label lblName = new Label(item.getItemName());
+        lblName.setWrapText(true);
+        lblName.setStyle("-fx-text-fill: #1e293b; -fx-font-size: 16px; -fx-font-weight: bold;");
+
+        Label lblPrice = new Label(formatter.format(item.getStartingPrice()) + " VND");
+        lblPrice.setStyle("-fx-text-fill: #0284c7; -fx-font-size: 14px; -fx-font-weight: bold;");
+
+        boolean isPending = isPendingStatus(item.getStatus());
+        boolean isRejected = isRejectedStatus(item.getStatus());
+
+        Label lblBadge = new Label(isPending ? "Chá» duyá»‡t" : (isRejected ? "Tá»« chá»‘i" : "ÄÃ£ duyá»‡t"));
+        String badgeBg = isPending ? "#f59e0b" : (isRejected ? "#ef4444" : "#22c55e");
+        lblBadge.setStyle(
+                "-fx-background-color: " + badgeBg + ";" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-size: 11px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-padding: 3 10 3 10;"
+        );
+
+        VBox metaBox = new VBox(3);
+        metaBox.setPadding(new Insets(2, 0, 4, 0));
+
+        Label lblSeller = new Label("Seller: " + item.getSellerUsername());
+        lblSeller.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11.5px;");
+
+        Label lblCategory = new Label("Loáº¡i: " + item.getCategory());
+        lblCategory.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11.5px;");
+
+        String rawTime = (item.getCreatedAt() != null && !item.getCreatedAt().isBlank())
+                ? item.getCreatedAt() : item.getStartTime();
+        Label lblTime = new Label("Táº¡o lÃºc: " + formatDisplayTime(rawTime));
+        lblTime.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11.5px;");
+
+        metaBox.getChildren().addAll(lblSeller, lblCategory, lblTime);
+
+        HBox actionBox = new HBox(8);
+        actionBox.setAlignment(Pos.CENTER_LEFT);
+        actionBox.setPadding(new Insets(4, 0, 0, 0));
+
+        Button btnDetail = createActionButton("Chi tiáº¿t", "#0284c7");
+        btnDetail.setOnAction(e -> showDetailDialog(item));
+        actionBox.getChildren().add(btnDetail);
+
+        if (isPending) {
+            Button btnApprove = createActionButton("Duyá»‡t", "#0284c7");
+            btnApprove.setOnAction(e -> handleApprove(item));
+
+            Button btnReject = createActionButton("Tá»« chá»‘i", "#ef4444");
+            btnReject.setOnAction(e -> handleReject(item));
+
+            actionBox.getChildren().addAll(btnApprove, btnReject);
+        }
+
+        card.getChildren().addAll(lblName, lblPrice, lblBadge, metaBox, actionBox);
+        return card;
+    }
+
+    private Button createActionButton(String text, String bgColor) {
+        Button btn = new Button(text);
+        btn.setStyle(
+                "-fx-background-color: " + bgColor + ";" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 6;" +
+                        "-fx-padding: 6 12 6 12;" +
+                        "-fx-cursor: hand;"
+        );
+        return btn;
+    }
+
+    private void handleApprove(ApprovalProductItem item) {
+        sendApprovalDecision("APPROVE_AUCTION", item, "ÄÃ£ duyá»‡t sáº£n pháº©m \"" + item.getItemName() + "\"!");
+    }
+
+    private void handleReject(ApprovalProductItem item) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("XÃ¡c nháº­n tá»« chá»‘i");
+        confirm.setHeaderText(null);
+        confirm.setContentText("Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n tá»« chá»‘i sáº£n pháº©m \"" + item.getItemName() + "\" khÃ´ng?");
+
+        Optional<ButtonType> result = confirm.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            sendApprovalDecision("REJECT_AUCTION", item, "ÄÃ£ tá»« chá»‘i sáº£n pháº©m \"" + item.getItemName() + "\"!");
+        }
+    }
+
+    private void sendApprovalDecision(String action, ApprovalProductItem item, String successMsg) {
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("auctionId", item.getAuctionId());
+                payload.addProperty("itemId", item.getItemId());
+
+                ApiRequest req = new ApiRequest(action, gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        showAlert(Alert.AlertType.INFORMATION, "ThÃ nh cÃ´ng", successMsg);
+                        loadProductsFromServer();
+                    } else {
+                        showAlert(Alert.AlertType.ERROR, "Tháº¥t báº¡i",
+                                res != null ? res.getMessage() : "Server chÆ°a há»— trá»£ lá»‡nh " + action);
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lá»—i káº¿t ná»‘i", e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void showDetailDialog(ApprovalProductItem item) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Chi tiáº¿t sáº£n pháº©m");
+        dialog.setHeaderText(item.getItemName());
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        VBox content = new VBox(12);
+        content.setPadding(new Insets(12));
+        content.setPrefWidth(450);
+
+        if (item.getImageUrl() != null && !item.getImageUrl().isBlank()) {
+            try {
+                ImageView imageView = new ImageView(new Image(item.getImageUrl(), 420, 200, true, true));
+                content.getChildren().add(imageView);
+            } catch (Exception ignored) {
+            }
+        }
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(8);
+        grid.addRow(0, new Label("NgÆ°á»i bÃ¡n:"), new Label(item.getSellerUsername()));
+        grid.addRow(1, new Label("Danh má»¥c:"), new Label(item.getCategory()));
+        grid.addRow(2, new Label("GiÃ¡ khá»Ÿi Ä‘iá»ƒm:"), new Label(formatter.format(item.getStartingPrice()) + " VND"));
+        grid.addRow(3, new Label("BÆ°á»›c giÃ¡:"), new Label(formatter.format(item.getStepPrice()) + " VND"));
+        grid.addRow(4, new Label("Báº¯t Ä‘áº§u:"), new Label(formatDisplayTime(item.getStartTime())));
+        grid.addRow(5, new Label("Káº¿t thÃºc:"), new Label(formatDisplayTime(item.getEndTime())));
+
+        TextArea txtDesc = new TextArea(
+                item.getDescription() != null && !item.getDescription().isBlank()
+                        ? item.getDescription() : "KhÃ´ng cÃ³ mÃ´ táº£."
+        );
+        txtDesc.setEditable(false);
+        txtDesc.setWrapText(true);
+        txtDesc.setPrefHeight(90);
+
+        content.getChildren().addAll(grid, new Label("MÃ´ táº£ sáº£n pháº©m:"), txtDesc);
+        dialog.getDialogPane().setContent(content);
+        dialog.showAndWait();
+    }
+
+    private boolean isPendingStatus(String status) {
+        return status != null && ("PENDING".equalsIgnoreCase(status) || "Chá» duyá»‡t".equalsIgnoreCase(status));
+    }
+
+    private boolean isRejectedStatus(String status) {
+        return status != null && ("REJECTED".equalsIgnoreCase(status) || "CANCELED".equalsIgnoreCase(status) || "Tá»« chá»‘i".equalsIgnoreCase(status));
+    }
+
+    private String formatDisplayTime(String raw) {
+        if (raw == null || raw.isBlank() || "null".equalsIgnoreCase(raw)) return "--";
+        try {
+            String normalized = raw.trim().replace("T", " ");
+            if (normalized.length() > 19) normalized = normalized.substring(0, 19);
+            LocalDateTime dt = LocalDateTime.parse(normalized, inputFmt);
+            return dt.format(displayFmt);
+        } catch (Exception e) {
+            return raw;
+        }
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String msg) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(msg);
+        alert.showAndWait();
+    }
+}
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\client\controller\QuanLyNguoiDungController.java ===
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.UserManager;
-import com.auction.client.controller.temp.WalletManager;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -2978,7 +3426,8 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 import java.text.DecimalFormat;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class QuanLyNguoiDungController {
@@ -3022,6 +3471,7 @@ public class QuanLyNguoiDungController {
     private final ObservableList<UserItem> userList = FXCollections.observableArrayList();
     private FilteredList<UserItem> filteredData;
     private final DecimalFormat currencyFormatter = new DecimalFormat("#,###");
+    private final Gson gson = new Gson();
 
     @FXML
     public void initialize() {
@@ -3047,36 +3497,53 @@ public class QuanLyNguoiDungController {
 
     @FXML
     public void loadUserData() {
-        userList.clear();
-        int total = 0, bidders = 0, sellers = 0;
+        new Thread(() -> {
+            List<UserItem> fetched = new ArrayList<>();
+            int total = 0, bidders = 0, sellers = 0;
 
-        Map<String, String> allUsers = UserManager.getAllUsers();
-        int idCounter = 1;
+            try {
+                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("GET_ALL_USERS", "{}"));
+                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {
+                    JsonArray arr = gson.fromJson(res.getData(), JsonArray.class);
+                    if (arr != null) {
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject obj = el.getAsJsonObject();
+                            int id = obj.has("userId") && !obj.get("userId").isJsonNull()
+                                    ? obj.get("userId").getAsInt()
+                                    : (obj.has("id") ? obj.get("id").getAsInt() : 0);
+                            String username = obj.has("username") && !obj.get("username").isJsonNull()
+                                    ? obj.get("username").getAsString() : "";
+                            String email = obj.has("email") && !obj.get("email").isJsonNull()
+                                    ? obj.get("email").getAsString() : username.toLowerCase() + "@uet.vnu.edu.vn";
+                            String role = obj.has("role") && !obj.get("role").isJsonNull()
+                                    ? obj.get("role").getAsString() : "BIDDER";
+                            double balance = obj.has("balance") && !obj.get("balance").isJsonNull()
+                                    ? obj.get("balance").getAsDouble() : 0.0;
 
-        for (String username : allUsers.keySet()) {
-            String role = "admin".equalsIgnoreCase(username) ? "Admin" : UserManager.getRole(username);
-            if (role == null || role.trim().isEmpty()) {
-                role = "Bidder";
+                            fetched.add(new UserItem(id, username, email, role, balance));
+                            total++;
+                            if ("BIDDER".equalsIgnoreCase(role)) bidders++;
+                            else if ("SELLER".equalsIgnoreCase(role)) sellers++;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("KhÃ´ng táº£i Ä‘Æ°á»£c danh sÃ¡ch ngÆ°á»i dÃ¹ng: " + e.getMessage());
             }
 
-            String email = UserManager.getEmail(username);
-            double balance = WalletManager.getInstance().getBalance(username);
+            final int fTotal = total;
+            final int fBidders = bidders;
+            final int fSellers = sellers;
 
-            userList.add(new UserItem(idCounter++, username, email, role, balance));
-
-            total++;
-            if ("Bidder".equalsIgnoreCase(role)) {
-                bidders++;
-            } else if ("Seller".equalsIgnoreCase(role)) {
-                sellers++;
-            }
-        }
-
-        if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(total));
-        if (lblBidderCount != null) lblBidderCount.setText(String.valueOf(bidders));
-        if (lblSellerCount != null) lblSellerCount.setText(String.valueOf(sellers));
-
-        handleSearch();
+            Platform.runLater(() -> {
+                userList.setAll(fetched);
+                if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(fTotal));
+                if (lblBidderCount != null) lblBidderCount.setText(String.valueOf(fBidders));
+                if (lblSellerCount != null) lblSellerCount.setText(String.valueOf(fSellers));
+                handleSearch();
+            });
+        }).start();
     }
 
     private void setupSearchFeature() {
@@ -3097,7 +3564,7 @@ public class QuanLyNguoiDungController {
             if (selectedUser == null) return;
 
             String username = selectedUser.getUsername();
-            if ("admin".equalsIgnoreCase(username)) {
+            if ("admin".equalsIgnoreCase(username) || "ADMIN".equalsIgnoreCase(selectedUser.getRole())) {
                 showAlert(Alert.AlertType.WARNING, "Cáº£nh bÃ¡o", "KhÃ´ng thá»ƒ xÃ³a tÃ i khoáº£n Quáº£n trá»‹ viÃªn (Admin)!");
                 return;
             }
@@ -3109,12 +3576,7 @@ public class QuanLyNguoiDungController {
 
             Optional<ButtonType> result = confirm.showAndWait();
             if (result.isPresent() && result.get() == ButtonType.OK) {
-                if (UserManager.deleteUser(username)) {
-                    loadUserData();
-                    showAlert(Alert.AlertType.INFORMATION, "ThÃ nh cÃ´ng", "ÄÃ£ xÃ³a tÃ i khoáº£n " + username + "!");
-                } else {
-                    showAlert(Alert.AlertType.ERROR, "Lá»—i", "XÃ³a tÃ i khoáº£n tháº¥t báº¡i!");
-                }
+                deleteUserOnServer(selectedUser);
             }
         });
 
@@ -3129,6 +3591,29 @@ public class QuanLyNguoiDungController {
             );
             return row;
         });
+    }
+
+    private void deleteUserOnServer(UserItem user) {
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", user.getId());
+                payload.addProperty("username", user.getUsername());
+
+                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("DELETE_USER", gson.toJson(payload)));
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        loadUserData();
+                        showAlert(Alert.AlertType.INFORMATION, "ThÃ nh cÃ´ng", "ÄÃ£ xÃ³a tÃ i khoáº£n " + user.getUsername() + "!");
+                    } else {
+                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "XÃ³a tÃ i khoáº£n tháº¥t báº¡i!";
+                        showAlert(Alert.AlertType.ERROR, "Lá»—i", msg);
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lá»—i káº¿t ná»‘i", e.getMessage()));
+            }
+        }).start();
     }
 
     @FXML
@@ -3166,8 +3651,14 @@ public class QuanLyNguoiDungController {
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\client\controller\QuanLyPhienDauGiaController.java ===
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.Product;
-import com.auction.client.controller.temp.ProductManager;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -3177,8 +3668,11 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 
+import java.lang.reflect.Type;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class QuanLyPhienDauGiaController {
@@ -3188,17 +3682,18 @@ public class QuanLyPhienDauGiaController {
     @FXML private Label lblEnded;
     @FXML private Label lblCancelled;
 
-    @FXML private TableView<Product> tableAuctions;
-    @FXML private TableColumn<Product, Number> colId;
-    @FXML private TableColumn<Product, String> colProduct;
-    @FXML private TableColumn<Product, String> colSeller;
-    @FXML private TableColumn<Product, String> colCurrentPrice;
-    @FXML private TableColumn<Product, String> colStatus;
-    @FXML private TableColumn<Product, String> colEndTime;
-    @FXML private TableColumn<Product, Void> colAction;
+    @FXML private TableView<AuctionSummary> tableAuctions;
+    @FXML private TableColumn<AuctionSummary, Number> colId;
+    @FXML private TableColumn<AuctionSummary, String> colProduct;
+    @FXML private TableColumn<AuctionSummary, String> colSeller;
+    @FXML private TableColumn<AuctionSummary, String> colCurrentPrice;
+    @FXML private TableColumn<AuctionSummary, String> colStatus;
+    @FXML private TableColumn<AuctionSummary, String> colEndTime;
+    @FXML private TableColumn<AuctionSummary, Void> colAction;
 
-    private final ObservableList<Product> auctionList = FXCollections.observableArrayList();
+    private final ObservableList<AuctionSummary> auctionList = FXCollections.observableArrayList();
     private final DecimalFormat formatter = new DecimalFormat("#,###");
+    private final Gson gson = new Gson();
 
     @FXML
     public void initialize() {
@@ -3211,33 +3706,32 @@ public class QuanLyPhienDauGiaController {
 
     private void setupColumns() {
         if (colId != null) {
-            colId.setCellValueFactory(cell ->
-                    new SimpleIntegerProperty(auctionList.indexOf(cell.getValue()) + 1));
+            colId.setCellValueFactory(cell -> {
+                try {
+                    return new SimpleIntegerProperty(Integer.parseInt(cell.getValue().getAuctionId()));
+                } catch (Exception e) {
+                    return new SimpleIntegerProperty(auctionList.indexOf(cell.getValue()) + 1);
+                }
+            });
         }
         if (colProduct != null) {
-            colProduct.setCellValueFactory(cell ->
-                    new SimpleStringProperty(cell.getValue().getName()));
+            colProduct.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getItemName()));
         }
         if (colSeller != null) {
             colSeller.setCellValueFactory(cell -> {
-                String owner = cell.getValue().getOwnerUsername();
-                return new SimpleStringProperty(owner != null && !owner.isEmpty() ? owner : "SellerA");
+                String leader = cell.getValue().getLeadingBidderUsername();
+                return new SimpleStringProperty(leader != null && !leader.isEmpty() ? leader : "ChÆ°a cÃ³ bid");
             });
         }
         if (colCurrentPrice != null) {
             colCurrentPrice.setCellValueFactory(cell ->
-                    new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNÄ"));
+                    new SimpleStringProperty(formatter.format(cell.getValue().getCurrentHighestBid()) + " VNÄ"));
         }
         if (colStatus != null) {
-            colStatus.setCellValueFactory(cell -> {
-                Product p = cell.getValue();
-                boolean isEnded = p.getEndDateTime() != null && !p.getEndDateTime().isAfter(LocalDateTime.now());
-                return new SimpleStringProperty(isEnded ? "ÄÃ£ káº¿t thÃºc" : "Äang diá»…n ra");
-            });
+            colStatus.setCellValueFactory(cell -> new SimpleStringProperty(formatStatus(cell.getValue())));
         }
         if (colEndTime != null) {
-            colEndTime.setCellValueFactory(cell ->
-                    new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
+            colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEndTime()));
         }
         if (colAction != null) {
             colAction.setCellFactory(param -> new TableCell<>() {
@@ -3246,7 +3740,7 @@ public class QuanLyPhienDauGiaController {
                 {
                     btnCancel.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-cursor: hand; -fx-padding: 4 10;");
                     btnCancel.setOnAction(event -> {
-                        Product selected = getTableView().getItems().get(getIndex());
+                        AuctionSummary selected = getTableView().getItems().get(getIndex());
                         handleCancelAuction(selected);
                     });
                 }
@@ -3254,9 +3748,13 @@ public class QuanLyPhienDauGiaController {
                 @Override
                 protected void updateItem(Void item, boolean empty) {
                     super.updateItem(item, empty);
-                    if (empty) {
+                    if (empty || getIndex() >= getTableView().getItems().size()) {
                         setGraphic(null);
                     } else {
+                        AuctionSummary current = getTableView().getItems().get(getIndex());
+                        String st = current.getStatus() != null ? current.getStatus() : "";
+                        boolean canCancel = "OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st);
+                        btnCancel.setDisable(!canCancel);
                         HBox box = new HBox(btnCancel);
                         box.setAlignment(Pos.CENTER);
                         setGraphic(box);
@@ -3268,25 +3766,51 @@ public class QuanLyPhienDauGiaController {
 
     @FXML
     public void loadData() {
-        ObservableList<Product> all = ProductManager.getInstance().getAllProducts();
-        auctionList.setAll(all);
-
-        LocalDateTime now = LocalDateTime.now();
-        long ongoing = 0;
-        long ended = 0;
-
-        for (Product p : all) {
-            if (p.getEndDateTime() != null && !p.getEndDateTime().isAfter(now)) {
-                ended++;
-            } else {
-                ongoing++;
+        new Thread(() -> {
+            List<AuctionSummary> fetched = new ArrayList<>();
+            try {
+                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("GET_ALL_AUCTIONS", "{}"));
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
+                    List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
+                    if (list != null) fetched.addAll(list);
+                }
+            } catch (Exception e) {
+                System.err.println("KhÃ´ng táº£i Ä‘Æ°á»£c danh sÃ¡ch phiÃªn Ä‘áº¥u giÃ¡: " + e.getMessage());
             }
-        }
 
-        if (lblOngoing != null) lblOngoing.setText(String.valueOf(ongoing));
-        if (lblUpcoming != null) lblUpcoming.setText("0");
-        if (lblEnded != null) lblEnded.setText(String.valueOf(ended));
-        if (lblCancelled != null) lblCancelled.setText("0");
+            LocalDateTime now = LocalDateTime.now();
+            long ongoing = 0, upcoming = 0, ended = 0, cancelled = 0;
+
+            for (AuctionSummary a : fetched) {
+                String st = a.getStatus() != null ? a.getStatus() : "";
+                LocalDateTime start = parseDateTime(a.getStartTime());
+                LocalDateTime end = parseDateTime(a.getEndTime());
+
+                if ("CANCELED".equalsIgnoreCase(st)) {
+                    cancelled++;
+                } else if ("FINISHED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st) || (end != null && !end.isAfter(now))) {
+                    ended++;
+                } else if (start != null && start.isAfter(now)) {
+                    upcoming++;
+                } else {
+                    ongoing++;
+                }
+            }
+
+            final long fOngoing = ongoing;
+            final long fUpcoming = upcoming;
+            final long fEnded = ended;
+            final long fCancelled = cancelled;
+
+            Platform.runLater(() -> {
+                auctionList.setAll(fetched);
+                if (lblOngoing != null) lblOngoing.setText(String.valueOf(fOngoing));
+                if (lblUpcoming != null) lblUpcoming.setText(String.valueOf(fUpcoming));
+                if (lblEnded != null) lblEnded.setText(String.valueOf(fEnded));
+                if (lblCancelled != null) lblCancelled.setText(String.valueOf(fCancelled));
+            });
+        }).start();
     }
 
     @FXML
@@ -3294,37 +3818,91 @@ public class QuanLyPhienDauGiaController {
         loadData();
     }
 
-    private void handleCancelAuction(Product product) {
-        if (product == null) return;
+    private void handleCancelAuction(AuctionSummary auction) {
+        if (auction == null) return;
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("XÃ¡c nháº­n há»§y phiÃªn Ä‘áº¥u giÃ¡");
         confirm.setHeaderText(null);
-        confirm.setContentText("Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n há»§y vÃ  xÃ³a phiÃªn Ä‘áº¥u giÃ¡ \"" + product.getName() + "\" khÃ´ng?");
+        confirm.setContentText("Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n há»§y phiÃªn Ä‘áº¥u giÃ¡ \"" + auction.getItemName() + "\" khÃ´ng?");
 
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            ProductManager.getInstance().removeProduct(product);
-            loadData();
+            new Thread(() -> {
+                try {
+                    JsonObject payload = new JsonObject();
+                    payload.addProperty("auctionId", auction.getAuctionId());
+                    payload.addProperty("itemId", auction.getItemId());
+
+                    ApiResponse res = ApiClient.getInstance().request(new ApiRequest("CANCEL_AUCTION", gson.toJson(payload)));
+                    Platform.runLater(() -> {
+                        if (res != null && res.isSuccess()) {
+                            loadData();
+                        } else {
+                            Alert err = new Alert(Alert.AlertType.ERROR);
+                            err.setHeaderText(null);
+                            err.setContentText(res != null && res.getMessage() != null ? res.getMessage() : "Há»§y phiÃªn tháº¥t báº¡i!");
+                            err.showAndWait();
+                        }
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }).start();
+        }
+    }
+
+    private String formatStatus(AuctionSummary a) {
+        String st = a.getStatus() != null ? a.getStatus() : "";
+        LocalDateTime start = parseDateTime(a.getStartTime());
+        LocalDateTime end = parseDateTime(a.getEndTime());
+
+        if ("CANCELED".equalsIgnoreCase(st)) return "ÄÃ£ há»§y";
+        if ("FINISHED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st) || (end != null && !end.isAfter(LocalDateTime.now()))) {
+            return "ÄÃ£ káº¿t thÃºc";
+        }
+        if (start != null && start.isAfter(LocalDateTime.now())) return "Sáº¯p diá»…n ra";
+        return "Äang diá»…n ra";
+    }
+
+    private LocalDateTime parseDateTime(String text) {
+        if (text == null || text.isBlank()) return null;
+        try {
+            return LocalDateTime.parse(text.trim().replace(" ", "T"));
+        } catch (Exception e) {
+            return null;
         }
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\client\controller\QuanLySanPhamController.java ===
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.Product;
-import com.auction.client.controller.temp.ProductManager;
-import javafx.beans.property.SimpleIntegerProperty;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 
+import java.lang.reflect.Type;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class QuanLySanPhamController {
@@ -3334,143 +3912,314 @@ public class QuanLySanPhamController {
     @FXML private Label lblActiveProducts;
     @FXML private Label lblPendingProducts;
 
-    @FXML private TableView<Product> tableProducts;
-    @FXML private TableColumn<Product, Number> colId;
-    @FXML private TableColumn<Product, String> colName;
-    @FXML private TableColumn<Product, String> colCategory;
-    @FXML private TableColumn<Product, String> colCurrentPrice;
-    @FXML private TableColumn<Product, String> colSeller;
-    @FXML private TableColumn<Product, String> colStatus;
-    @FXML private TableColumn<Product, String> colEndTime;
-    @FXML private TableColumn<Product, Void> colAction;
+    @FXML private TableView<ProductRow> tableProducts;
+    @FXML private TableColumn<ProductRow, String> colId;
+    @FXML private TableColumn<ProductRow, String> colName;
+    @FXML private TableColumn<ProductRow, String> colCategory;
+    @FXML private TableColumn<ProductRow, String> colCurrentPrice;
+    @FXML private TableColumn<ProductRow, String> colSeller;
+    @FXML private TableColumn<ProductRow, String> colStatus;
+    @FXML private TableColumn<ProductRow, String> colEndTime;
+    @FXML private TableColumn<ProductRow, Void> colAction;
 
-    private final ObservableList<Product> productList = FXCollections.observableArrayList();
-    private FilteredList<Product> filteredData;
+    private final ObservableList<ProductRow> productList = FXCollections.observableArrayList();
+    private FilteredList<ProductRow> filteredList;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
+    private final DateTimeFormatter inputFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final DateTimeFormatter displayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private final Gson gson = new Gson();
+
+    public static class ProductRow {
+        private String auctionId;
+        private String itemId;
+        private String itemName;
+        private String description;
+        private String category;
+        private String imageUrl;
+        private double startingPrice;
+        private double currentHighestBid;
+        private double stepPrice;
+        private String startTime;
+        private String endTime;
+        private String status;
+        private String sellerUsername;
+        private String sellerId;
+
+        public String getDisplayId() {
+            if (itemId != null && !itemId.isBlank()) return itemId;
+            return auctionId != null ? auctionId : "--";
+        }
+
+        public String getAuctionId() { return auctionId; }
+        public String getItemId() { return itemId; }
+        public String getItemName() { return itemName != null ? itemName : "KhÃ´ng tÃªn"; }
+        public String getDescription() { return description; }
+        public String getCategory() { return category != null ? category.toUpperCase() : "OTHER"; }
+        public String getImageUrl() { return imageUrl; }
+        public double getStartingPrice() { return startingPrice; }
+        public double getCurrentHighestBid() { return currentHighestBid; }
+        public double getStepPrice() { return stepPrice; }
+        public String getStartTime() { return startTime; }
+        public String getEndTime() { return endTime; }
+        public String getStatus() { return status; }
+
+        public String getSellerDisplay() {
+            if (sellerUsername != null && !sellerUsername.isBlank()) return sellerUsername;
+            if (sellerId != null && !sellerId.isBlank()) return sellerId;
+            return "Seller";
+        }
+    }
 
     @FXML
     public void initialize() {
-        setupColumns();
-        filteredData = new FilteredList<>(productList, p -> true);
-        if (tableProducts != null) {
-            tableProducts.setItems(filteredData);
-        }
-        loadData();
+        setupTableColumns();
+        filteredList = new FilteredList<>(productList, p -> true);
+        tableProducts.setItems(filteredList);
+
+        loadProductsFromServer();
     }
 
-    private void setupColumns() {
-        if (colId != null) {
-            colId.setCellValueFactory(cell ->
-                    new SimpleIntegerProperty(productList.indexOf(cell.getValue()) + 1));
-        }
-        if (colName != null) {
-            colName.setCellValueFactory(cell ->
-                    new SimpleStringProperty(cell.getValue().getName()));
-        }
-        if (colCategory != null) {
-            colCategory.setCellValueFactory(cell -> {
-                String cat = cell.getValue().getCategory();
-                return new SimpleStringProperty(cat != null && !cat.isEmpty() ? cat : "KhÃ¡c");
-            });
-        }
-        if (colCurrentPrice != null) {
-            colCurrentPrice.setCellValueFactory(cell ->
-                    new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNÄ"));
-        }
-        if (colSeller != null) {
-            colSeller.setCellValueFactory(cell -> {
-                String owner = cell.getValue().getOwnerUsername();
-                return new SimpleStringProperty(owner != null && !owner.isEmpty() ? owner : "SellerA");
-            });
-        }
-        if (colStatus != null) {
-            colStatus.setCellValueFactory(cell -> {
-                Product p = cell.getValue();
-                boolean isEnded = p.getEndDateTime() != null && !p.getEndDateTime().isAfter(LocalDateTime.now());
-                return new SimpleStringProperty(isEnded ? "ÄÃ£ káº¿t thÃºc" : "Äang hoáº¡t Ä‘á»™ng");
-            });
-        }
-        if (colEndTime != null) {
-            colEndTime.setCellValueFactory(cell ->
-                    new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
-        }
-        if (colAction != null) {
-            colAction.setCellFactory(param -> new TableCell<>() {
-                private final Button btnDelete = new Button("XÃ³a");
+    private void setupTableColumns() {
+        colId.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDisplayId()));
+        colName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getItemName()));
+        colCategory.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCategory()));
 
-                {
-                    btnDelete.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-cursor: hand; -fx-padding: 4 12;");
-                    btnDelete.setOnAction(event -> {
-                        Product selected = getTableView().getItems().get(getIndex());
-                        handleDeleteProduct(selected);
-                    });
+        colCurrentPrice.setCellValueFactory(c -> {
+            double price = Math.max(c.getValue().getStartingPrice(), c.getValue().getCurrentHighestBid());
+            return new SimpleStringProperty(formatter.format(price) + " VND");
+        });
+
+        colSeller.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSellerDisplay()));
+        colEndTime.setCellValueFactory(c -> new SimpleStringProperty(formatDisplayTime(c.getValue().getEndTime())));
+
+        colStatus.setCellValueFactory(c -> new SimpleStringProperty(formatStatusLabel(c.getValue().getStatus())));
+        colStatus.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
                 }
+                Label badge = new Label(item);
+                badge.setPadding(new Insets(3, 8, 3, 8));
+                badge.setStyle(switch (item) {
+                    case "Chá» duyá»‡t" -> "-fx-background-color: #fef3c7; -fx-text-fill: #d97706; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                    case "Äang Ä‘áº¥u giÃ¡" -> "-fx-background-color: #dcfce7; -fx-text-fill: #15803d; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                    case "ÄÃ£ tá»« chá»‘i" -> "-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                    default -> "-fx-background-color: #e2e8f0; -fx-text-fill: #475569; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                });
+                setGraphic(badge);
+                setText(null);
+            }
+        });
 
-                @Override
-                protected void updateItem(Void item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty) {
-                        setGraphic(null);
-                    } else {
-                        HBox box = new HBox(btnDelete);
-                        box.setAlignment(Pos.CENTER);
-                        setGraphic(box);
+        colAction.setCellFactory(param -> new TableCell<>() {
+            private final Button btnDetail = new Button("Xem");
+            private final Button btnDelete = new Button("XÃ³a");
+            private final HBox actionBox = new HBox(5, btnDetail, btnDelete);
+
+            {
+                btnDetail.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 7;");
+                btnDelete.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 7;");
+                actionBox.setAlignment(Pos.CENTER);
+
+                btnDetail.setOnAction(e -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size()) {
+                        showProductDetail(getTableView().getItems().get(idx));
                     }
+                });
+
+                btnDelete.setOnAction(e -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size()) {
+                        handleDeleteProduct(getTableView().getItems().get(idx));
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getIndex() < 0 || getIndex() >= getTableView().getItems().size()) {
+                    setGraphic(null);
+                } else {
+                    setGraphic(actionBox);
                 }
-            });
-        }
-    }
-
-    @FXML
-    public void loadData() {
-        ObservableList<Product> all = ProductManager.getInstance().getAllProducts();
-        productList.setAll(all);
-
-        LocalDateTime now = LocalDateTime.now();
-        long activeCount = all.stream()
-                .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
-                .count();
-
-        if (lblTotalProducts != null) lblTotalProducts.setText(String.valueOf(all.size()));
-        if (lblActiveProducts != null) lblActiveProducts.setText(String.valueOf(activeCount));
-        if (lblPendingProducts != null) lblPendingProducts.setText("0");
-
-        handleSearch();
-    }
-
-    @FXML
-    private void handleSearch() {
-        if (filteredData == null) return;
-        String keyword = (txtSearch != null && txtSearch.getText() != null)
-                ? txtSearch.getText().trim().toLowerCase() : "";
-
-        filteredData.setPredicate(p -> {
-            if (keyword.isEmpty()) return true;
-            String name = p.getName() != null ? p.getName().toLowerCase() : "";
-            String cat = p.getCategory() != null ? p.getCategory().toLowerCase() : "";
-            String seller = p.getOwnerUsername() != null ? p.getOwnerUsername().toLowerCase() : "";
-            return name.contains(keyword) || cat.contains(keyword) || seller.contains(keyword);
+            }
         });
     }
 
     @FXML
-    private void handleRefresh() {
-        if (txtSearch != null) txtSearch.clear();
-        loadData();
+    public void handleSearch() {
+        if (filteredList == null) return;
+        String keyword = (txtSearch != null && txtSearch.getText() != null)
+                ? txtSearch.getText().trim().toLowerCase() : "";
+
+        filteredList.setPredicate(item -> {
+            if (keyword.isEmpty()) return true;
+            return item.getDisplayId().toLowerCase().contains(keyword)
+                    || item.getItemName().toLowerCase().contains(keyword)
+                    || item.getCategory().toLowerCase().contains(keyword)
+                    || item.getSellerDisplay().toLowerCase().contains(keyword)
+                    || formatStatusLabel(item.getStatus()).toLowerCase().contains(keyword);
+        });
     }
 
-    private void handleDeleteProduct(Product product) {
-        if (product == null) return;
+    @FXML
+    public void handleRefresh() {
+        loadProductsFromServer();
+    }
+
+    private void loadProductsFromServer() {
+        new Thread(() -> {
+            try {
+                ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    Type listType = new TypeToken<List<ProductRow>>() {}.getType();
+                    List<ProductRow> list = gson.fromJson(res.getData(), listType);
+                    if (list == null) list = new ArrayList<>();
+
+                    final List<ProductRow> finalList = list;
+                    Platform.runLater(() -> {
+                        productList.setAll(finalList);
+                        updateSummaryCards();
+                        handleSearch();
+                    });
+                }
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lá»—i táº£i dá»¯ liá»‡u", e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void updateSummaryCards() {
+        int total = productList.size();
+        long active = productList.stream().filter(p -> isActive(p.getStatus())).count();
+        long pending = productList.stream().filter(p -> isPending(p.getStatus())).count();
+
+        if (lblTotalProducts != null) lblTotalProducts.setText(String.valueOf(total));
+        if (lblActiveProducts != null) lblActiveProducts.setText(String.valueOf(active));
+        if (lblPendingProducts != null) lblPendingProducts.setText(String.valueOf(pending));
+    }
+
+    private void handleDeleteProduct(ProductRow item) {
+        if (item == null) return;
+
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("XÃ¡c nháº­n xÃ³a sáº£n pháº©m");
+        confirm.setTitle("XÃ¡c nháº­n xÃ³a");
         confirm.setHeaderText(null);
-        confirm.setContentText("Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n xÃ³a sáº£n pháº©m \"" + product.getName() + "\" khÃ´ng?");
+        confirm.setContentText("Báº¡n cÃ³ cháº¯c cháº¯n muá»‘n xÃ³a sáº£n pháº©m \"" + item.getItemName() + "\" khÃ´ng?");
 
         Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
-            ProductManager.getInstance().removeProduct(product);
-            loadData();
+        if (result.isEmpty() || result.get() != ButtonType.OK) return;
+
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("auctionId", item.getAuctionId());
+                payload.addProperty("itemId", item.getItemId());
+
+                ApiRequest req = new ApiRequest("DELETE_AUCTION", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        showAlert(Alert.AlertType.INFORMATION, "ThÃ nh cÃ´ng", "ÄÃ£ xÃ³a sáº£n pháº©m \"" + item.getItemName() + "\"!");
+                        loadProductsFromServer();
+                    } else {
+                        showAlert(Alert.AlertType.ERROR, "Tháº¥t báº¡i",
+                                res != null ? res.getMessage() : "KhÃ´ng thá»ƒ xÃ³a sáº£n pháº©m trÃªn Server!");
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lá»—i káº¿t ná»‘i", e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void showProductDetail(ProductRow item) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Chi tiáº¿t sáº£n pháº©m");
+        dialog.setHeaderText(item.getItemName());
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        VBox content = new VBox(12);
+        content.setPadding(new Insets(12));
+        content.setPrefWidth(440);
+
+        if (item.getImageUrl() != null && !item.getImageUrl().isBlank()) {
+            try {
+                ImageView img = new ImageView(new Image(item.getImageUrl(), 400, 190, true, true));
+                content.getChildren().add(img);
+            } catch (Exception ignored) {
+            }
         }
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(8);
+        grid.addRow(0, new Label("ID:"), new Label(item.getDisplayId()));
+        grid.addRow(1, new Label("NgÆ°á»i bÃ¡n:"), new Label(item.getSellerDisplay()));
+        grid.addRow(2, new Label("Loáº¡i:"), new Label(item.getCategory()));
+        grid.addRow(3, new Label("GiÃ¡ khá»Ÿi Ä‘iá»ƒm:"), new Label(formatter.format(item.getStartingPrice()) + " VND"));
+        grid.addRow(4, new Label("GiÃ¡ hiá»‡n táº¡i:"), new Label(formatter.format(Math.max(item.getStartingPrice(), item.getCurrentHighestBid())) + " VND"));
+        grid.addRow(5, new Label("BÆ°á»›c giÃ¡:"), new Label(formatter.format(item.getStepPrice()) + " VND"));
+        grid.addRow(6, new Label("Káº¿t thÃºc:"), new Label(formatDisplayTime(item.getEndTime())));
+        grid.addRow(7, new Label("Tráº¡ng thÃ¡i:"), new Label(formatStatusLabel(item.getStatus())));
+
+        TextArea txtDesc = new TextArea(
+                item.getDescription() != null && !item.getDescription().isBlank()
+                        ? item.getDescription() : "KhÃ´ng cÃ³ mÃ´ táº£."
+        );
+        txtDesc.setEditable(false);
+        txtDesc.setWrapText(true);
+        txtDesc.setPrefHeight(85);
+
+        content.getChildren().addAll(grid, new Label("MÃ´ táº£ sáº£n pháº©m:"), txtDesc);
+        dialog.getDialogPane().setContent(content);
+        dialog.showAndWait();
+    }
+
+    private boolean isPending(String status) {
+        return status != null && ("PENDING".equalsIgnoreCase(status) || "Chá» duyá»‡t".equalsIgnoreCase(status));
+    }
+
+    private boolean isActive(String status) {
+        return status != null && ("OPEN".equalsIgnoreCase(status) || "RUNNING".equalsIgnoreCase(status) || "ACTIVE".equalsIgnoreCase(status));
+    }
+
+    private String formatStatusLabel(String status) {
+        if (isPending(status)) return "Chá» duyá»‡t";
+        if (isActive(status)) return "Äang Ä‘áº¥u giÃ¡";
+        if (status != null && ("CANCELED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status))) {
+            return "ÄÃ£ tá»« chá»‘i";
+        }
+        return "ÄÃ£ káº¿t thÃºc";
+    }
+
+    private String formatDisplayTime(String raw) {
+        if (raw == null || raw.isBlank() || "null".equalsIgnoreCase(raw)) return "--";
+        try {
+            String normalized = raw.trim().replace("T", " ");
+            if (normalized.length() > 19) normalized = normalized.substring(0, 19);
+            LocalDateTime dt = LocalDateTime.parse(normalized, inputFmt);
+            return dt.format(displayFmt);
+        } catch (Exception e) {
+            return raw;
+        }
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String msg) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(msg);
+        alert.showAndWait();
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\client\controller\SceneNavigator.java ===
@@ -3829,17 +4578,11 @@ public class SellerProductController {
             return null;
         }
 
-        double startPrice, stepPrice;
-        try {
-            startPrice = Double.parseDouble(startPriceStr.replaceAll(",", "").replaceAll("\\.", ""));
-            stepPrice = Double.parseDouble(stepPriceStr.replaceAll(",", "").replaceAll("\\.", ""));
-        } catch (NumberFormatException e) {
-            showAlert(Alert.AlertType.WARNING, "Cáº£nh bÃ¡o", "GiÃ¡ khá»Ÿi Ä‘iá»ƒm vÃ  bÆ°á»›c giÃ¡ pháº£i lÃ  con sá»‘ há»£p lá»‡!");
-            return null;
-        }
+        double startPrice = parseAmount(startPriceStr);
+        double stepPrice = parseAmount(stepPriceStr);
 
         if (startPrice <= 0 || stepPrice <= 0) {
-            showAlert(Alert.AlertType.WARNING, "GiÃ¡ trá»‹ khÃ´ng há»£p lá»‡", "GiÃ¡ khá»Ÿi Ä‘iá»ƒm vÃ  bÆ°á»›c giÃ¡ pháº£i lá»›n hÆ¡n 0!");
+            showAlert(Alert.AlertType.WARNING, "GiÃ¡ trá»‹ khÃ´ng há»£p lá»‡", "GiÃ¡ khá»Ÿi Ä‘iá»ƒm vÃ  bÆ°á»›c giÃ¡ pháº£i lÃ  con sá»‘ há»£p lá»‡ vÃ  lá»›n hÆ¡n 0!");
             return null;
         }
 
@@ -3862,6 +4605,11 @@ public class SellerProductController {
             endDateTime = endDate.atTime(eHour, eMin, eSec);
         } catch (DateTimeException e) {
             showAlert(Alert.AlertType.WARNING, "Sai Ä‘á»‹nh dáº¡ng giá»", "Giá» pháº£i tá»« 00â€“23, phÃºt vÃ  giÃ¢y tá»« 00â€“59!");
+            return null;
+        }
+
+        if (!endDateTime.isAfter(startDateTime)) {
+            showAlert(Alert.AlertType.WARNING, "Thá»i gian khÃ´ng há»£p lá»‡", "Thá»i gian káº¿t thÃºc pháº£i sau thá»i gian báº¯t Ä‘áº§u Ä‘áº¥u giÃ¡!");
             return null;
         }
 
@@ -3939,6 +4687,21 @@ public class SellerProductController {
             return UserSession.getUsername();
         }
         return "Guest";
+    }
+
+    private double parseAmount(String text) {
+        if (text == null || text.isBlank()) return 0;
+        String cleaned = text.trim().replaceAll("(?i)vnÄ‘|vnd|\\s+", "");
+        if (cleaned.isEmpty() || cleaned.startsWith("-")) return 0;
+        try {
+            if (cleaned.matches("^\\d+\\.\\d{1,2}$")) {
+                return Double.parseDouble(cleaned);
+            }
+            String digitsOnly = cleaned.replace(",", "").replace(".", "");
+            return Double.parseDouble(digitsOnly);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private int parseTime(String text, int defaultVal) {
@@ -9052,6 +9815,7 @@ module com.example.demo2 {
             <Button fx:id="btnSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#showSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="ðŸ“¦ Sáº£n pháº©m" />
             <Button fx:id="btnNguoiDung" alignment="CENTER" mnemonicParsing="false" onAction="#showNguoiDung" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="ðŸ‘¥ NgÆ°á»i dÃ¹ng" />
             <Button fx:id="btnPhienDauGia" alignment="CENTER" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="âš’  PhiÃªn Ä‘áº¥u giÃ¡" />
+            <Button fx:id="btnPheDuyetSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#showPheDuyetSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="âœ” PhÃª duyá»‡t sáº£n pháº©m" />
             <Pane prefHeight="206.0" prefWidth="212.0" VBox.vgrow="ALWAYS" />
             <Separator opacity="0.41" prefWidth="200.0" />
             <Label fx:id="lblTongSanPham" style="-fx-text-fill: #8c95a3;" text="ðŸ“¦ Sáº£n pháº©m : 0" />
@@ -10345,6 +11109,103 @@ module com.example.demo2 {
       </VBox>
    </center>
 </BorderPane>
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\resources\com\auction\view\pheduyetsanpham.fxml ===
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="581.0" prefWidth="917.0" spacing="14.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.PheDuyetSanPhamController">
+    <padding>
+        <Insets bottom="20.0" left="28.0" right="28.0" top="20.0" />
+    </padding>
+    <children>
+        <!-- TiÃªu Ä‘á» trang -->
+        <Label text="Duyá»‡t sáº£n pháº©m" textFill="#0284c7">
+            <font>
+                <Font name="System Bold" size="22.0" />
+            </font>
+        </Label>
+
+        <!-- Thanh cÃ´ng táº¯c Báº­t/Táº¯t phÃª duyá»‡t & nÃºt LÃ m má»›i -->
+        <HBox alignment="CENTER_LEFT" spacing="14.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
+            <padding>
+                <Insets bottom="12.0" left="18.0" right="18.0" top="12.0" />
+            </padding>
+            <children>
+                <Label text="Báº­t phÃª duyá»‡t sáº£n pháº©m" textFill="#64748b">
+                    <font>
+                        <Font size="13.0" />
+                    </font>
+                </Label>
+
+                <StackPane fx:id="switchTrack" maxHeight="24.0" maxWidth="46.0" minHeight="24.0" minWidth="46.0" onMouseClicked="#handleToggleApprovalMode" prefHeight="24.0" prefWidth="46.0" style="-fx-background-color: #22c55e; -fx-background-radius: 12; -fx-cursor: hand;">
+                    <children>
+                        <Circle fx:id="switchThumb" fill="WHITE" radius="9.0" translateX="10.0" />
+                    </children>
+                </StackPane>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <Button mnemonicParsing="false" onAction="#handleRefresh" style="-fx-background-color: #0284c7; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold; -fx-cursor: hand;" text="LÃ m má»›i">
+                    <padding>
+                        <Insets bottom="7.0" left="16.0" right="16.0" top="7.0" />
+                    </padding>
+                    <font>
+                        <Font name="System Bold" size="12.0" />
+                    </font>
+                </Button>
+            </children>
+        </HBox>
+
+        <!-- DÃ²ng hiá»ƒn thá»‹ tá»•ng sá»‘ sáº£n pháº©m -->
+        <Label fx:id="lblProductCount" text="CÃ³ 0 sáº£n pháº©m." textFill="#64748b">
+            <font>
+                <Font size="12.0" />
+            </font>
+        </Label>
+
+        <!-- LÆ°á»›i tháº» sáº£n pháº©m cuá»™n dá»c -->
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background-color: transparent; -fx-background: #f4f6f9; -fx-border-color: transparent;" VBox.vgrow="ALWAYS">
+            <content>
+                <FlowPane fx:id="cardsContainer" hgap="18.0" vgap="18.0" style="-fx-background-color: #f4f6f9;">
+                    <padding>
+                        <Insets bottom="16.0" left="2.0" right="2.0" top="4.0" />
+                    </padding>
+                    <children>
+                        <!-- Tháº» máº«u Ä‘á»ƒ xem trÆ°á»›c trÃªn Scene Builder (sáº½ tá»± xÃ³a khi load dá»¯ liá»‡u tháº­t) -->
+                        <VBox prefWidth="262.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 16 18 16 18; -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.06), 10, 0, 0, 3);">
+                            <children>
+                                <Label style="-fx-text-fill: #1e293b; -fx-font-size: 16px; -fx-font-weight: bold;" text="Sáº£n pháº©m máº«u" />
+                                <Label style="-fx-text-fill: #0284c7; -fx-font-size: 14px; -fx-font-weight: bold;" text="10,000,000 VND" />
+                                <Label style="-fx-background-color: #f59e0b; -fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; -fx-background-radius: 12; -fx-padding: 3 10 3 10;" text="Chá» duyá»‡t" />
+                                <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px;" text="Seller: sample_seller" />
+                                <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px;" text="Loáº¡i: ELECTRONICS" />
+                                <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px;" text="Táº¡o lÃºc: 26/11/2026 22:30" />
+                                <HBox spacing="8.0">
+                                    <children>
+                                        <Button style="-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12;" text="Chi tiáº¿t" />
+                                        <Button style="-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12;" text="Duyá»‡t" />
+                                        <Button style="-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12;" text="Tá»« chá»‘i" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </children>
+                </FlowPane>
+            </content>
+        </ScrollPane>
+    </children>
+</VBox>
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\resources\com\auction\view\quanlynguoidung.fxml ===
 <?xml version="1.0" encoding="UTF-8"?>
 
@@ -10573,7 +11434,6 @@ module com.example.demo2 {
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\resources\com\auction\view\quanlysanpham.fxml ===
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
@@ -10584,26 +11444,28 @@ module com.example.demo2 {
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLySanPhamController">
+<VBox prefHeight="581.0" prefWidth="917.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLySanPhamController">
    <children>
-      <AnchorPane prefHeight="603.0" prefWidth="1127.0" style="-fx-background-color: #f4f6f9;">
+      <AnchorPane prefHeight="581.0" prefWidth="917.0" style="-fx-background-color: #f4f6f9;" VBox.vgrow="ALWAYS">
          <children>
-            <Label layoutX="34.0" layoutY="24.0" prefHeight="45.0" prefWidth="280.0" text="ðŸ“¦Quáº£n lÃ­ sáº£n pháº©m">
+            <Label layoutX="28.0" layoutY="18.0" prefHeight="40.0" prefWidth="290.0" text="ðŸ“¦Quáº£n lÃ­ sáº£n pháº©m">
                <font>
-                  <Font name="System Bold" size="29.0" />
+                  <Font name="System Bold" size="27.0" />
                </font>
             </Label>
-            <HBox layoutX="800.0" layoutY="29.0" prefHeight="36.0" prefWidth="306.0" spacing="12.0">
+
+            <HBox layoutX="583.0" layoutY="20.0" prefHeight="36.0" prefWidth="306.0" spacing="12.0" AnchorPane.rightAnchor="28.0" AnchorPane.topAnchor="20.0">
                <children>
                   <TextField fx:id="txtSearch" onKeyReleased="#handleSearch" prefHeight="36.0" prefWidth="192.0" promptText="ðŸ”ŽTÃ¬m kiáº¿m sáº£n pháº©m" style="-fx-background-color: #ffffff; -fx-background-radius: 6px; -fx-border-color: #e0e0e0; -fx-border-width: 1px; -fx-padding: 5px 10px 5px 10px; -fx-font-size: 13px; -fx-prompt-text-fill: #999999;" HBox.hgrow="ALWAYS" />
-                  <Button minWidth="100.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="37.0" prefWidth="110.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="âŸ³ Refresh" />
+                  <Button minWidth="100.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="36.0" prefWidth="102.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="âŸ³ Refresh" />
                </children>
             </HBox>
-            <HBox layoutX="34.0" layoutY="70.0" prefHeight="79.0" prefWidth="612.0" spacing="15.0">
+
+            <HBox layoutX="28.0" layoutY="68.0" prefHeight="76.0" prefWidth="603.0" spacing="15.0" AnchorPane.leftAnchor="28.0" AnchorPane.topAnchor="68.0">
                <children>
-                  <VBox prefHeight="112.0" prefWidth="191.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
+                  <VBox prefHeight="76.0" prefWidth="191.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
                      <children>
-                        <Label prefHeight="17.0" prefWidth="124.0" text="Tá»”NG Sáº¢N PHáº¨M" textFill="#757575">
+                        <Label prefHeight="17.0" prefWidth="130.0" text="Tá»”NG Sáº¢N PHáº¨M" textFill="#757575">
                            <font>
                               <Font name="System Bold" size="12.0" />
                            </font>
@@ -10615,9 +11477,10 @@ module com.example.demo2 {
                         </Label>
                      </children>
                   </VBox>
-                  <VBox prefHeight="112.0" prefWidth="191.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
+
+                  <VBox prefHeight="76.0" prefWidth="191.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
                      <children>
-                        <Label prefHeight="19.0" prefWidth="121.0" text="ÄANG HOáº T Äá»˜NG" textFill="#757575">
+                        <Label prefHeight="17.0" prefWidth="130.0" text="ÄANG HOáº T Äá»˜NG" textFill="#757575">
                            <font>
                               <Font name="System Bold" size="12.0" />
                            </font>
@@ -10629,7 +11492,8 @@ module com.example.demo2 {
                         </Label>
                      </children>
                   </VBox>
-                  <VBox prefHeight="112.0" prefWidth="191.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
+
+                  <VBox prefHeight="76.0" prefWidth="191.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
                      <children>
                         <Label text="CHá»œ DUYá»†T" textFill="#757575">
                            <font>
@@ -10645,22 +11509,23 @@ module com.example.demo2 {
                   </VBox>
                </children>
             </HBox>
-            <VBox layoutX="34.0" layoutY="179.0" prefHeight="427.0" prefWidth="1072.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
+
+            <VBox layoutX="28.0" layoutY="160.0" prefHeight="401.0" prefWidth="861.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;" AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="28.0" AnchorPane.rightAnchor="28.0" AnchorPane.topAnchor="160.0">
                <children>
                   <Label text="DANH SÃCH Sáº¢N PHáº¨M">
                      <font>
                         <Font name="System Bold" size="11.0" />
                      </font>
                   </Label>
-                  <TableView fx:id="tableProducts" prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
+                  <TableView fx:id="tableProducts" prefHeight="340.0" prefWidth="831.0" VBox.vgrow="ALWAYS">
                      <columns>
-                        <TableColumn fx:id="colId" prefWidth="55.0" text="ID" />
-                        <TableColumn fx:id="colName" prefWidth="220.0" text="TÃªn sáº£n pháº©m" />
-                        <TableColumn fx:id="colCategory" prefWidth="110.0" text="Loáº¡i" />
-                        <TableColumn fx:id="colCurrentPrice" prefWidth="155.0" text="GiÃ¡ hiá»‡n táº¡i" />
-                        <TableColumn fx:id="colSeller" prefWidth="120.0" text="NgÆ°á»i bÃ¡n" />
-                        <TableColumn fx:id="colStatus" prefWidth="130.0" text="Tráº¡ng thÃ¡i" />
-                        <TableColumn fx:id="colEndTime" prefWidth="145.0" text="Káº¿t thÃºc" />
+                        <TableColumn fx:id="colId" prefWidth="50.0" text="ID" />
+                        <TableColumn fx:id="colName" prefWidth="175.0" text="TÃªn sáº£n pháº©m" />
+                        <TableColumn fx:id="colCategory" prefWidth="95.0" text="Loáº¡i" />
+                        <TableColumn fx:id="colCurrentPrice" prefWidth="130.0" text="GiÃ¡ hiá»‡n táº¡i" />
+                        <TableColumn fx:id="colSeller" prefWidth="95.0" text="NgÆ°á»i bÃ¡n" />
+                        <TableColumn fx:id="colStatus" prefWidth="105.0" text="Tráº¡ng thÃ¡i" />
+                        <TableColumn fx:id="colEndTime" prefWidth="115.0" text="Káº¿t thÃºc" />
                         <TableColumn fx:id="colAction" prefWidth="95.0" text="Thao tÃ¡c" />
                      </columns>
                      <columnResizePolicy>
@@ -10672,9 +11537,6 @@ module com.example.demo2 {
          </children>
       </AnchorPane>
    </children>
-   <padding>
-      <Insets bottom="25.0" left="30.0" right="30.0" top="25.0" />
-   </padding>
 </VBox>
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\resources\com\auction\view\seller_product.fxml ===
 <?xml version="1.0" encoding="UTF-8"?>
@@ -10871,3 +11733,1404 @@ module com.example.demo2 {
       </HBox>
    </center>
 </BorderPane>
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\database\DatabaseConnectionTest.java ===
+package com.auction.server.database;
+
+import com.zaxxer.hikari.HikariDataSource;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.sql.SQLException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("DatabaseConnection â€“ Configuration & Lifecycle Tests")
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class DatabaseConnectionTest {
+
+    private static boolean hasRequiredEnvVars() {
+        return System.getenv("DB_URL") != null
+                && System.getenv("DB_USER") != null
+                && System.getenv("DB_PASSWORD") != null;
+    }
+
+    @Test
+    @Order(1)
+    @DisplayName("Cáº¥u trÃºc lá»›p tiá»‡n Ã­ch: constructor private, pool static final, Ä‘á»§ hÃ m getConnection & shutdown")
+    void classStructure_followsUtilitySingletonPattern() throws Exception {
+        Constructor<DatabaseConnection> constructor = DatabaseConnection.class.getDeclaredConstructor();
+        assertTrue(Modifier.isPrivate(constructor.getModifiers()), "Constructor pháº£i lÃ  private");
+        assertEquals(0, DatabaseConnection.class.getConstructors().length, "KhÃ´ng Ä‘Æ°á»£c cÃ³ constructor public");
+
+        Field poolField = DatabaseConnection.class.getDeclaredField("pool");
+        int poolModifiers = poolField.getModifiers();
+        assertTrue(Modifier.isPrivate(poolModifiers));
+        assertTrue(Modifier.isStatic(poolModifiers));
+        assertTrue(Modifier.isFinal(poolModifiers));
+        assertEquals(HikariDataSource.class, poolField.getType());
+
+        Method getConnectionMethod = DatabaseConnection.class.getDeclaredMethod("getConnection");
+        assertTrue(Modifier.isPublic(getConnectionMethod.getModifiers()));
+        assertTrue(Modifier.isStatic(getConnectionMethod.getModifiers()));
+
+        Method shutdownMethod = DatabaseConnection.class.getDeclaredMethod("shutdown");
+        assertTrue(Modifier.isPublic(shutdownMethod.getModifiers()));
+        assertTrue(Modifier.isStatic(shutdownMethod.getModifiers()));
+    }
+
+    @Test
+    @Order(2)
+    @DisplayName("MySQL JDBC Driver (com.mysql.cj.jdbc.Driver) sáºµn sÃ ng trong classpath")
+    void mysqlDriver_isPresentInClasspath() {
+        assertDoesNotThrow(() -> Class.forName("com.mysql.cj.jdbc.Driver"),
+                "Thiáº¿u dependency mysql-connector-j trong pom.xml");
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("Khá»Ÿi táº¡o static pool theo biáº¿n mÃ´i trÆ°á»ng DB_URL, DB_USER, DB_PASSWORD")
+    void staticInitialization_handlesEnvironmentVariablesCorrectly() throws Exception {
+        if (!hasRequiredEnvVars()) {
+            ExceptionInInitializerError initError = assertThrows(
+                    ExceptionInInitializerError.class,
+                    DatabaseConnection::getConnection
+            );
+
+            Throwable cause = initError.getCause();
+            assertNotNull(cause);
+            assertInstanceOf(RuntimeException.class, cause);
+            assertEquals(
+                    "Missing required database environment variables: DB_URL, DB_USER, or DB_PASSWORD",
+                    cause.getMessage()
+            );
+        } else {
+            Field poolField = DatabaseConnection.class.getDeclaredField("pool");
+            poolField.setAccessible(true);
+            HikariDataSource pool = (HikariDataSource) poolField.get(null);
+
+            assertNotNull(pool);
+            assertFalse(pool.isClosed());
+            assertEquals(2, pool.getMaximumPoolSize());
+            assertEquals(1, pool.getMinimumIdle());
+            assertEquals(30000L, pool.getConnectionTimeout());
+            assertEquals(5000L, pool.getValidationTimeout());
+            assertEquals(540000L, pool.getMaxLifetime());
+            assertEquals(60000L, pool.getKeepaliveTime());
+            assertEquals(300000L, pool.getIdleTimeout());
+        }
+    }
+
+    @Test
+    @Order(4)
+    @DisplayName("VÃ²ng Ä‘á»i sau khá»Ÿi táº¡o: cháº·n dÃ¹ng láº¡i khi lá»—i env hoáº·c Ä‘Ã³ng pool an toÃ n vá»›i shutdown()")
+    void postInitialization_lifecycleBehavesCleanly() throws Exception {
+        if (!hasRequiredEnvVars()) {
+            assertThrows(NoClassDefFoundError.class, DatabaseConnection::shutdown,
+                    "JVM pháº£i tá»« chá»‘i truy cáº­p class sau khi khá»‘i static khá»Ÿi táº¡o tháº¥t báº¡i");
+        } else {
+            Field poolField = DatabaseConnection.class.getDeclaredField("pool");
+            poolField.setAccessible(true);
+            HikariDataSource pool = (HikariDataSource) poolField.get(null);
+
+            DatabaseConnection.shutdown();
+            assertTrue(pool.isClosed(), "Pool pháº£i chuyá»ƒn sang tráº¡ng thÃ¡i Ä‘Ã£ Ä‘Ã³ng sau shutdown()");
+
+            assertDoesNotThrow(DatabaseConnection::shutdown,
+                    "Gá»i shutdown() láº§n thá»© 2 khi pool Ä‘Ã£ Ä‘Ã³ng khÃ´ng Ä‘Æ°á»£c nÃ©m ngoáº¡i lá»‡");
+
+            assertThrows(SQLException.class, DatabaseConnection::getConnection,
+                    "Gá»i getConnection() sau khi shutdown() pháº£i nÃ©m SQLException");
+        }
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\engine\AuctionSessionTest.java ===
+package com.auction.server.engine;
+
+import org.junit.jupiter.api.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("AuctionSession â€“ Test suite")
+class AuctionSessionTest {
+
+    // â”€â”€ Helper: Mock Observer bÃ¡m sÃ¡t interface AuctionObserver thá»±c táº¿ â”€â”€
+    static class MockObserver implements AuctionObserver {
+        final List<Double> receivedPrices    = new ArrayList<>();
+        final List<String> receivedUsernames = new ArrayList<>();
+        final List<String> receivedIds       = new ArrayList<>();
+        final List<String> endedWinners      = new ArrayList<>();
+        final List<String> endedWinnerIds    = new ArrayList<>();
+        final List<Double> endedPrices       = new ArrayList<>();
+        final List<Long>   extendedEndTimes  = new ArrayList<>();
+        final List<String> receivedMessages  = new ArrayList<>();
+
+        @Override
+        public void onPriceUpdate(double newPrice, String leadingBidderUsername, String leadingBidderId) {
+            receivedPrices.add(newPrice);
+            receivedUsernames.add(leadingBidderUsername);
+            receivedIds.add(leadingBidderId);
+        }
+
+        @Override
+        public void onAuctionEnd(double finalPrice, String winnerUsername, String winnerId) {
+            endedPrices.add(finalPrice);
+            endedWinners.add(winnerUsername);
+            endedWinnerIds.add(winnerId);
+        }
+
+        @Override
+        public void onTimeExtended(long newEndTimeMillis) {
+            extendedEndTimes.add(newEndTimeMillis);
+        }
+
+        @Override
+        public void sendMessage(String message) {
+            receivedMessages.add(message);
+        }
+
+        int updateCount() { return receivedPrices.size(); }
+        double lastPrice() { return receivedPrices.get(receivedPrices.size() - 1); }
+        String lastUsername() { return receivedUsernames.get(receivedUsernames.size() - 1); }
+        boolean wasEnded() { return !endedWinners.isEmpty(); }
+    }
+
+    private AuctionSession session;
+    private static final String SESSION_ID   = "session-001";
+    private static final int    ITEM_ID      = 42;
+    private static final double STARTING_BID = 100.0;
+    private long defaultEndTimeMillis;
+
+    @BeforeEach
+    void setUp() {
+        // Máº·c Ä‘á»‹nh phiÃªn cÃ²n 1 tiáº¿ng (khÃ´ng kÃ­ch hoáº¡t anti-sniping)
+        defaultEndTimeMillis = System.currentTimeMillis() + (60 * 60 * 1000L);
+        session = new AuctionSession(SESSION_ID, ITEM_ID, STARTING_BID, defaultEndTimeMillis);
+    }
+
+    // ===========================================
+    // 1. CONSTRUCTOR & TRáº NG THÃI BAN Äáº¦U
+    // ===========================================
+    @Nested
+    @DisplayName("1. Constructor")
+    class ConstructorTests {
+
+        @Test
+        @DisplayName("Khá»Ÿi táº¡o Ä‘Ãºng â€“ sessionId, itemId, startingBid, endTimeMillis")
+        void initialState() {
+            assertEquals(SESSION_ID,           session.getSessionId());
+            assertEquals(ITEM_ID,              session.getItemId());
+            assertEquals(STARTING_BID,         session.getCurrentHighestBid(), 0.001);
+            assertEquals(defaultEndTimeMillis, session.getEndTimeMillis());
+            assertTrue(session.isRunning());
+            assertFalse(session.isDirty());
+        }
+
+        @Test
+        @DisplayName("leadingBidderId ban Ä‘áº§u lÃ  null")
+        void initialLeadingBidderIdIsNull() {
+            assertNull(session.getLeadingBidderId());
+        }
+
+        @Test
+        @DisplayName("leadingBidderUsername ban Ä‘áº§u lÃ  'NONE'")
+        void initialLeadingBidderUsernameIsNone() {
+            assertEquals("NONE", session.getLeadingBidderUsername());
+        }
+    }
+
+    // ===========================================
+    // 2. OBSERVER (REGISTER & UNREGISTER)
+    // ===========================================
+    @Nested
+    @DisplayName("2. Observer Management")
+    class ObserverTests {
+
+        @Test
+        @DisplayName("ÄÄƒng kÃ½ observer â†’ nháº­n ngay snapshot giÃ¡ khá»Ÿi Ä‘iá»ƒm vÃ  'NONE'")
+        void registerObserver_receivesImmediateSnapshot() {
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+
+            assertEquals(1, obs.updateCount());
+            assertEquals(STARTING_BID, obs.lastPrice(), 0.001);
+            assertEquals("NONE", obs.lastUsername());
+            assertNull(obs.receivedIds.get(0));
+        }
+
+        @Test
+        @DisplayName("ÄÄƒng kÃ½ sau khi cÃ³ bid â†’ nháº­n ngay snapshot giÃ¡ vÃ  ngÆ°á»i dáº«n Ä‘áº§u má»›i nháº¥t")
+        void registerAfterBid_receivesCurrentSnapshot() throws Exception {
+            session.placeBid(200.0, "alice", "uid-1");
+
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+
+            assertEquals(200.0, obs.lastPrice(), 0.001);
+            assertEquals("alice", obs.lastUsername());
+            assertEquals("uid-1", obs.receivedIds.get(0));
+        }
+
+        @Test
+        @DisplayName("Sau unregisterObserver â†’ khÃ´ng nháº­n báº¥t ká»³ thÃ´ng bÃ¡o nÃ o ná»¯a")
+        void unregister_stopsAllNotifications() throws Exception {
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+            session.unregisterObserver(obs);
+
+            int countBefore = obs.updateCount();
+            session.placeBid(200.0, "alice", "uid-1");
+            session.broadcastMessage("Hello");
+            session.closeAuction();
+
+            assertEquals(countBefore, obs.updateCount());
+            assertTrue(obs.receivedMessages.isEmpty());
+            assertFalse(obs.wasEnded());
+        }
+    }
+
+    // ===========================================
+    // 3. PLACE BID (CÆ  Báº¢N & VALIDATION)
+    // ===========================================
+    @Nested
+    @DisplayName("3. placeBid â€“ Nghiá»‡p vá»¥ cÆ¡ báº£n")
+    class PlaceBidTests {
+
+        @Test
+        @DisplayName("Bid há»£p lá»‡ â†’ cáº­p nháº­t giÃ¡, username, id, dirty=true vÃ  tráº£ vá» false (khÃ´ng gia háº¡n)")
+        void validBid_updatesState() throws Exception {
+            boolean extended = session.placeBid(150.0, "alice", "uid-1");
+
+            assertFalse(extended);
+            assertEquals(150.0, session.getCurrentHighestBid(), 0.001);
+            assertEquals("alice", session.getLeadingBidderUsername());
+            assertEquals("uid-1", session.getLeadingBidderId());
+            assertTrue(session.isDirty());
+        }
+
+        @Test
+        @DisplayName("Bid tháº¥p hÆ¡n giÃ¡ hiá»‡n táº¡i â†’ nÃ©m Exception")
+        void bidTooLow_throwsException() {
+            assertThrows(Exception.class,
+                    () -> session.placeBid(50.0, "alice", "uid-1"));
+        }
+
+        @Test
+        @DisplayName("Bid báº±ng giÃ¡ hiá»‡n táº¡i â†’ nÃ©m Exception")
+        void bidEqual_throwsException() {
+            assertThrows(Exception.class,
+                    () -> session.placeBid(STARTING_BID, "alice", "uid-1"));
+        }
+
+        @Test
+        @DisplayName("Bid khi phiÃªn Ä‘Ã£ Ä‘Ã³ng â†’ nÃ©m Exception")
+        void bidOnClosedSession_throwsException() {
+            session.closeAuction();
+            assertThrows(Exception.class,
+                    () -> session.placeBid(200.0, "alice", "uid-1"));
+        }
+
+        @Test
+        @DisplayName("username null hoáº·c blank â†’ tá»± Ä‘á»™ng gÃ¡n thÃ nh 'ANON'")
+        void nullOrBlankUsername_setsAnon() throws Exception {
+            session.placeBid(200.0, null, "uid-1");
+            assertEquals("ANON", session.getLeadingBidderUsername());
+
+            session.placeBid(250.0, "   ", "uid-2");
+            assertEquals("ANON", session.getLeadingBidderUsername());
+        }
+
+        @Test
+        @DisplayName("bidderId null hoáº·c blank â†’ lÆ°u thÃ nh null")
+        void nullOrBlankBidderId_storesNull() throws Exception {
+            session.placeBid(200.0, "alice", null);
+            assertNull(session.getLeadingBidderId());
+
+            session.placeBid(250.0, "bob", "   ");
+            assertNull(session.getLeadingBidderId());
+        }
+
+        @Test
+        @DisplayName("Bid thÃ nh cÃ´ng â†’ notify táº¥t cáº£ observer Ä‘ang theo dÃµi")
+        void bid_notifiesAllObservers() throws Exception {
+            MockObserver obs1 = new MockObserver();
+            MockObserver obs2 = new MockObserver();
+            session.registerObserver(obs1);
+            session.registerObserver(obs2);
+
+            session.placeBid(200.0, "alice", "uid-1");
+
+            assertEquals(2, obs1.updateCount());
+            assertEquals(2, obs2.updateCount());
+            assertEquals(200.0, obs1.lastPrice(), 0.001);
+            assertEquals("alice", obs2.lastUsername());
+        }
+
+        @Test
+        @DisplayName("Bid tháº¥t báº¡i â†’ khÃ´ng notify observer vÃ  khÃ´ng báº­t dirty")
+        void failedBid_doesNotNotifyOrDirty() {
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+            int countBefore = obs.updateCount();
+
+            assertThrows(Exception.class, () -> session.placeBid(50.0, "alice", "uid-1"));
+
+            assertEquals(countBefore, obs.updateCount());
+            assertFalse(session.isDirty());
+        }
+    }
+
+    // ===========================================
+    // 4. ANTI-SNIPING (Tá»° Äá»˜NG GIA Háº N THá»œI GIAN)
+    // ===========================================
+    @Nested
+    @DisplayName("4. Anti-sniping â€“ Gia háº¡n khi bid phÃºt chÃ³t")
+    class AntiSnipingTests {
+
+        @Test
+        @DisplayName("Bid khi cÃ²n dÆ°á»›i 60 giÃ¢y â†’ gia háº¡n thÃªm 3 phÃºt, tráº£ vá» true vÃ  gá»i onTimeExtended")
+        void bidUnderThreshold_extendsEndTimeAndNotifies() throws Exception {
+            long soonEndTime = System.currentTimeMillis() + 30_000L; // CÃ²n 30 giÃ¢y (< 60s)
+            AuctionSession urgentSession = new AuctionSession("s-urgent", 99, 100.0, soonEndTime);
+
+            MockObserver obs = new MockObserver();
+            urgentSession.registerObserver(obs);
+
+            long beforeBid = System.currentTimeMillis();
+            boolean extended = urgentSession.placeBid(150.0, "sniper", "uid-99");
+
+            assertTrue(extended, "Pháº£i tráº£ vá» true khi kÃ­ch hoáº¡t gia háº¡n");
+            assertTrue(urgentSession.getEndTimeMillis() >= beforeBid + (3 * 60 * 1000L) - 100,
+                    "endTimeMillis pháº£i Ä‘Æ°á»£c cá»™ng thÃªm 3 phÃºt");
+            assertEquals(1, obs.extendedEndTimes.size(), "Pháº£i thÃ´ng bÃ¡o onTimeExtended cho observer");
+            assertEquals(urgentSession.getEndTimeMillis(), obs.extendedEndTimes.get(0));
+        }
+
+        @Test
+        @DisplayName("Bid khi cÃ²n trÃªn 60 giÃ¢y â†’ khÃ´ng gia háº¡n, tráº£ vá» false, khÃ´ng gá»i onTimeExtended")
+        void bidAboveThreshold_doesNotExtend() throws Exception {
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+
+            boolean extended = session.placeBid(150.0, "alice", "uid-1");
+
+            assertFalse(extended);
+            assertEquals(defaultEndTimeMillis, session.getEndTimeMillis());
+            assertTrue(obs.extendedEndTimes.isEmpty());
+        }
+
+        @Test
+        @DisplayName("Bid khi phiÃªn Ä‘Ã£ quÃ¡ giá» (timeRemaining <= 0) â†’ khÃ´ng gia háº¡n thÃªm")
+        void bidAfterEndTimePassed_doesNotExtend() throws Exception {
+            long pastEndTime = System.currentTimeMillis() - 5_000L;
+            AuctionSession expiredSession = new AuctionSession("s-exp", 88, 100.0, pastEndTime);
+
+            boolean extended = expiredSession.placeBid(150.0, "late_user", "uid-88");
+
+            assertFalse(extended);
+            assertEquals(pastEndTime, expiredSession.getEndTimeMillis());
+        }
+    }
+
+    // ===========================================
+    // 5. DIRTY FLAG (Äá»’NG Bá»˜ DB)
+    // ===========================================
+    @Nested
+    @DisplayName("5. Dirty Flag")
+    class DirtyFlagTests {
+
+        @Test
+        @DisplayName("Chu trÃ¬nh clean â†’ dirty sau bid â†’ markClean() â†’ dirty láº¡i khi cÃ³ bid má»›i")
+        void dirtyLifecycle() throws Exception {
+            assertFalse(session.isDirty());
+
+            session.placeBid(200.0, "alice", "uid-1");
+            assertTrue(session.isDirty());
+
+            session.markClean();
+            assertFalse(session.isDirty());
+
+            session.placeBid(300.0, "bob", "uid-2");
+            assertTrue(session.isDirty());
+        }
+    }
+
+    // ===========================================
+    // 6. CLOSE AUCTION
+    // ===========================================
+    @Nested
+    @DisplayName("6. closeAuction")
+    class CloseAuctionTests {
+
+        @Test
+        @DisplayName("ÄÃ³ng phiÃªn cÃ³ ngÆ°á»i tháº¯ng â†’ running=false vÃ  gá»­i Ä‘Ãºng winner cho observer")
+        void closeWithWinner_notifiesWinner() throws Exception {
+            session.placeBid(250.0, "alice", "uid-1");
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+
+            session.closeAuction();
+
+            assertFalse(session.isRunning());
+            assertTrue(obs.wasEnded());
+            assertEquals(250.0, obs.endedPrices.get(0), 0.001);
+            assertEquals("alice", obs.endedWinners.get(0));
+            assertEquals("uid-1", obs.endedWinnerIds.get(0));
+        }
+
+        @Test
+        @DisplayName("ÄÃ³ng phiÃªn khÃ´ng cÃ³ ai Ä‘áº·t giÃ¡ â†’ observer nháº­n winner='NONE', winnerId=null")
+        void closeWithoutWinner_notifiesNone() {
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+
+            session.closeAuction();
+
+            assertEquals("NONE", obs.endedWinners.get(0));
+            assertNull(obs.endedWinnerIds.get(0));
+            assertEquals(STARTING_BID, obs.endedPrices.get(0), 0.001);
+        }
+
+        @Test
+        @DisplayName("Gá»i closeAuction() nhiá»u láº§n â†’ chá»‰ notify onAuctionEnd Ä‘Ãºng 1 láº§n")
+        void closeTwice_idempotent() {
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs);
+
+            session.closeAuction();
+            session.closeAuction();
+
+            assertEquals(1, obs.endedWinners.size());
+        }
+    }
+
+    // ===========================================
+    // 7. BROADCAST & NOTIFY THá»¦ CÃ”NG
+    // ===========================================
+    @Nested
+    @DisplayName("7. broadcastMessage & notifyPriceUpdated")
+    class BroadcastTests {
+
+        @Test
+        @DisplayName("broadcastMessage() â†’ gá»­i tin nháº¯n tá»›i táº¥t cáº£ observer")
+        void broadcastMessage_sendsToAllObservers() {
+            MockObserver obs1 = new MockObserver();
+            MockObserver obs2 = new MockObserver();
+            session.registerObserver(obs1);
+            session.registerObserver(obs2);
+
+            session.broadcastMessage("PhiÃªn Ä‘áº¥u giÃ¡ sáº¯p káº¿t thÃºc!");
+
+            assertEquals(1, obs1.receivedMessages.size());
+            assertEquals("PhiÃªn Ä‘áº¥u giÃ¡ sáº¯p káº¿t thÃºc!", obs1.receivedMessages.get(0));
+            assertEquals("PhiÃªn Ä‘áº¥u giÃ¡ sáº¯p káº¿t thÃºc!", obs2.receivedMessages.get(0));
+        }
+
+        @Test
+        @DisplayName("notifyPriceUpdated() â†’ phÃ¡t láº¡i giÃ¡ hiá»‡n táº¡i cho táº¥t cáº£ observer")
+        void notifyPriceUpdated_reBroadcastsCurrentPrice() throws Exception {
+            session.placeBid(300.0, "alice", "uid-1");
+            MockObserver obs = new MockObserver();
+            session.registerObserver(obs); // nháº­n snapshot láº§n 1
+
+            session.notifyPriceUpdated(); // phÃ¡t láº¡i láº§n 2
+
+            assertEquals(2, obs.updateCount());
+            assertEquals(300.0, obs.lastPrice(), 0.001);
+        }
+    }
+
+    // ===========================================
+    // 8. CONCURRENCY (ÄA LUá»’NG)
+    // ===========================================
+    @Nested
+    @DisplayName("8. Concurrency â€“ Thread safety")
+    class ConcurrencyTests {
+
+        @Test
+        @DisplayName("10 thread bid tÄƒng dáº§n cÃ¹ng lÃºc â†’ khÃ´ng lost update, chá»‘t Ä‘Ãºng giÃ¡ cao nháº¥t")
+        void concurrentBids_noLostUpdate() throws InterruptedException {
+            int threadCount = 10;
+            ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+            CountDownLatch ready = new CountDownLatch(threadCount);
+            CountDownLatch go    = new CountDownLatch(1);
+            AtomicInteger successCount = new AtomicInteger(0);
+
+            for (int i = 0; i < threadCount; i++) {
+                final double amount = 200.0 + i * 10;
+                final String user   = "user_" + i;
+                pool.submit(() -> {
+                    ready.countDown();
+                    try {
+                        go.await();
+                        session.placeBid(amount, user, "id_" + user);
+                        successCount.incrementAndGet();
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+
+            ready.await();
+            go.countDown();
+            pool.shutdown();
+            assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS));
+
+            assertTrue(successCount.get() >= 1);
+            assertEquals(290.0, session.getCurrentHighestBid(), 0.001);
+        }
+
+        @Test
+        @DisplayName("2 thread bid trÃ¹ng má»©c giÃ¡ â†’ chá»‰ Ä‘Ãºng 1 thread thÃ nh cÃ´ng")
+        void twoThreadsSameAmount_onlyOneWins() throws InterruptedException {
+            CountDownLatch ready = new CountDownLatch(2);
+            CountDownLatch go    = new CountDownLatch(1);
+            AtomicInteger success = new AtomicInteger(0);
+
+            Runnable task = () -> {
+                ready.countDown();
+                try {
+                    go.await();
+                    session.placeBid(500.0, "racer", "id-racer");
+                    success.incrementAndGet();
+                } catch (Exception ignored) {
+                }
+            };
+
+            Thread t1 = new Thread(task);
+            Thread t2 = new Thread(task);
+            t1.start();
+            t2.start();
+            ready.await();
+            go.countDown();
+            t1.join(3000);
+            t2.join(3000);
+
+            assertEquals(1, success.get());
+            assertEquals(500.0, session.getCurrentHighestBid(), 0.001);
+        }
+
+        @Test
+        @DisplayName("ÄÄƒng kÃ½/há»§y observer song song vá»›i Ä‘áº·t giÃ¡ â†’ khÃ´ng deadlock hay ConcurrentModificationException")
+        void registerWhileBidding_noDeadlock() throws InterruptedException {
+            CountDownLatch done = new CountDownLatch(2);
+
+            Thread bidder = new Thread(() -> {
+                for (int i = 0; i < 30; i++) {
+                    try {
+                        session.placeBid(200.0 + i, "user", "id");
+                    } catch (Exception ignored) {}
+                }
+                done.countDown();
+            });
+
+            Thread registrar = new Thread(() -> {
+                for (int i = 0; i < 20; i++) {
+                    MockObserver obs = new MockObserver();
+                    session.registerObserver(obs);
+                    session.unregisterObserver(obs);
+                }
+                done.countDown();
+            });
+
+            bidder.start();
+            registrar.start();
+
+            assertTrue(done.await(5, TimeUnit.SECONDS), "PhÃ¡t hiá»‡n deadlock hoáº·c timeout");
+        }
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\engine\ClientHandlerTest.java ===
+package com.auction.server.engine;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ClientHandlerTest {
+
+    static class FakeSocket extends Socket {
+        private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        private final AtomicBoolean streamClosed = new AtomicBoolean(false);
+        private final boolean failOnGetStream;
+
+        FakeSocket() {
+            this(false);
+        }
+
+        FakeSocket(boolean failOnGetStream) {
+            this.failOnGetStream = failOnGetStream;
+        }
+
+        @Override
+        public OutputStream getOutputStream() throws IOException {
+            if (failOnGetStream) {
+                throw new IOException("Simulated broken socket stream");
+            }
+            return new OutputStream() {
+                @Override
+                public void write(int b) {
+                    buffer.write(b);
+                }
+
+                @Override
+                public void write(byte[] b, int off, int len) {
+                    buffer.write(b, off, len);
+                }
+
+                @Override
+                public void flush() throws IOException {
+                    buffer.flush();
+                }
+
+                @Override
+                public void close() throws IOException {
+                    streamClosed.set(true);
+                    buffer.close();
+                }
+            };
+        }
+
+        List<String> getSentLines() {
+            String raw = buffer.toString(StandardCharsets.UTF_8);
+            if (raw.isEmpty()) {
+                return List.of();
+            }
+            return Arrays.asList(raw.split("\\R"));
+        }
+
+        boolean isStreamClosed() {
+            return streamClosed.get();
+        }
+    }
+
+    private FakeSocket fakeSocket;
+    private ClientHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        fakeSocket = new FakeSocket();
+        handler = new ClientHandler(fakeSocket, 42);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (handler != null) {
+            handler.close();
+        }
+    }
+
+    private List<String> awaitLines(int expectedCount) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 1_000L;
+        while (System.currentTimeMillis() < deadline) {
+            List<String> lines = fakeSocket.getSentLines();
+            if (lines.size() >= expectedCount) {
+                return lines;
+            }
+            Thread.sleep(10);
+        }
+        return fakeSocket.getSentLines();
+    }
+
+    @Nested
+    class InitializationTests {
+
+        @Test
+        @DisplayName("Constructor nÃ©m RuntimeException khi Socket lá»—i hoáº·c null")
+        void constructor_throwsRuntimeExceptionWhenStreamFails() {
+            FakeSocket brokenSocket = new FakeSocket(true);
+
+            RuntimeException ex1 = assertThrows(RuntimeException.class,
+                    () -> new ClientHandler(brokenSocket, 10));
+            assertEquals("KhÃ´ng thá»ƒ táº¡o output stream cho client.", ex1.getMessage());
+            assertInstanceOf(IOException.class, ex1.getCause());
+
+            RuntimeException ex2 = assertThrows(RuntimeException.class,
+                    () -> new ClientHandler(null, 10));
+            assertEquals("KhÃ´ng thá»ƒ táº¡o output stream cho client.", ex2.getMessage());
+        }
+
+        @Test
+        @DisplayName("setUserId vÃ  getUserId lÆ°u Ä‘Ãºng ID ngÆ°á»i dÃ¹ng")
+        void userId_getterAndSetterWorkCorrectly() {
+            assertNull(handler.getUserId());
+
+            handler.setUserId("user-25020530");
+            assertEquals("user-25020530", handler.getUserId());
+        }
+
+        @Test
+        @DisplayName("setItemId cáº­p nháº­t itemId cho cÃ¡c thÃ´ng bÃ¡o tiáº¿p theo")
+        void setItemId_updatesTargetItemInOutgoingMessages() throws InterruptedException {
+            handler.setItemId(99);
+            handler.onPriceUpdate(750_000.0, "alice", "u-1");
+
+            List<String> lines = awaitLines(1);
+            assertEquals(1, lines.size());
+            assertEquals("UPDATE_PRICE:99:750000.0:alice:u-1", lines.get(0));
+        }
+    }
+
+    @Nested
+    class ProtocolFormattingTests {
+
+        @Test
+        @DisplayName("onPriceUpdate gá»­i Ä‘Ãºng Ä‘á»‹nh dáº¡ng UPDATE_PRICE")
+        void onPriceUpdate_formatsProtocolMessageCorrectly() throws InterruptedException {
+            handler.onPriceUpdate(1_500_000.0, "hoangvudat", "bidder-7");
+
+            List<String> lines = awaitLines(1);
+            assertEquals(1, lines.size());
+            assertEquals("UPDATE_PRICE:42:1500000.0:hoangvudat:bidder-7", lines.get(0));
+        }
+
+        @Test
+        @DisplayName("onAuctionEnd gá»­i Ä‘Ãºng Ä‘á»‹nh dáº¡ng AUCTION_ENDED")
+        void onAuctionEnd_formatsProtocolMessageCorrectly() throws InterruptedException {
+            handler.onAuctionEnd(3_250_000.0, "minhanh", "bidder-12");
+
+            List<String> lines = awaitLines(1);
+            assertEquals(1, lines.size());
+            assertEquals("AUCTION_ENDED:42:3250000.0:minhanh:bidder-12", lines.get(0));
+        }
+
+        @Test
+        @DisplayName("onTimeExtended tÃ­nh Ä‘Ãºng sá»‘ giÃ¢y cÃ²n láº¡i vÃ  cháº·n á»Ÿ 0 khi quÃ¡ háº¡n")
+        void onTimeExtended_calculatesRemainingSecondsAndClampsAtZero() throws InterruptedException {
+            long futureEndMillis = System.currentTimeMillis() + 30_500L;
+            long pastEndMillis = System.currentTimeMillis() - 10_000L;
+
+            handler.onTimeExtended(futureEndMillis);
+            handler.onTimeExtended(pastEndMillis);
+
+            List<String> lines = awaitLines(2);
+            assertEquals(2, lines.size());
+
+            String[] futureParts = lines.get(0).split(":");
+            assertEquals("TIME_EXTENDED", futureParts[0]);
+            assertEquals("42", futureParts[1]);
+            long remainingSeconds = Long.parseLong(futureParts[2]);
+            assertTrue(remainingSeconds >= 29 && remainingSeconds <= 30);
+
+            assertEquals("TIME_EXTENDED:42:0", lines.get(1));
+        }
+    }
+
+    @Nested
+    class AsyncAndLifecycleTests {
+
+        @Test
+        @DisplayName("sendMessage giá»¯ Ä‘Ãºng thá»© tá»± FIFO khi gá»­i nhiá»u tin liÃªn tiáº¿p")
+        void sendMessage_preservesFifoOrderAcrossMultipleMessages() {
+            int totalMessages = 20;
+            for (int i = 0; i < totalMessages; i++) {
+                handler.sendMessage("PING_" + i);
+            }
+
+            handler.close();
+
+            List<String> lines = fakeSocket.getSentLines();
+            assertEquals(totalMessages, lines.size());
+            for (int i = 0; i < totalMessages; i++) {
+                assertEquals("PING_" + i, lines.get(i));
+            }
+        }
+
+        @Test
+        @DisplayName("close Ä‘Ã³ng stream an toÃ n vÃ  tá»« chá»‘i gá»­i thÃªm tin má»›i")
+        void close_closesStreamIdempotentlyAndStopsExecutor() {
+            handler.sendMessage("FINAL_NOTICE");
+            handler.close();
+
+            assertTrue(fakeSocket.isStreamClosed());
+            assertEquals(List.of("FINAL_NOTICE"), fakeSocket.getSentLines());
+
+            assertDoesNotThrow(() -> handler.close());
+            assertThrows(RejectedExecutionException.class, () -> handler.sendMessage("AFTER_CLOSE"));
+        }
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\network\ApiClientTest.java ===
+package com.auction.server.network;
+
+import com.auction.client.microservice.ServiceOperationException;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ApiClientTest {
+
+    private ApiClient apiClient;
+    private Gson gson;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        apiClient = ApiClient.getInstance();
+        gson = new Gson();
+        getPendingResponsesMap().clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    private ConcurrentHashMap<String, Object> getPendingResponsesMap() throws Exception {
+        Field field = ApiClient.class.getDeclaredField("pendingResponses");
+        field.setAccessible(true);
+        return (ConcurrentHashMap<String, Object>) field.get(apiClient);
+    }
+
+    private Object createPendingEntry(String requestId) throws Exception {
+        Class<?> pendingClass = Class.forName("com.auction.server.network.ApiClient$PendingResponse");
+        Constructor<?> ctor = pendingClass.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        Object pending = ctor.newInstance();
+        getPendingResponsesMap().put(requestId, pending);
+        return pending;
+    }
+
+    private CountDownLatch extractLatch(Object pending) throws Exception {
+        Field latchField = pending.getClass().getDeclaredField("latch");
+        latchField.setAccessible(true);
+        return (CountDownLatch) latchField.get(pending);
+    }
+
+    private ApiResponse extractResponse(Object pending) throws Exception {
+        Field responseField = pending.getClass().getDeclaredField("response");
+        responseField.setAccessible(true);
+        return (ApiResponse) responseField.get(pending);
+    }
+
+    @Nested
+    class SingletonTests {
+
+        @Test
+        @DisplayName("Constructor pháº£i lÃ  private Ä‘á»ƒ Ä‘áº£m báº£o máº«u Singleton")
+        void constructor_isPrivate() throws Exception {
+            Constructor<ApiClient> constructor = ApiClient.class.getDeclaredConstructor();
+            assertTrue(Modifier.isPrivate(constructor.getModifiers()));
+            assertEquals(0, ApiClient.class.getConstructors().length);
+        }
+
+        @Test
+        @DisplayName("getInstance luÃ´n tráº£ vá» cÃ¹ng má»™t thá»ƒ hiá»‡n duy nháº¥t trÃªn nhiá»u luá»“ng")
+        void getInstance_returnsSameInstanceAcrossThreads() throws Exception {
+            int threadCount = 10;
+            ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+            List<Callable<ApiClient>> tasks = new ArrayList<>();
+            for (int i = 0; i < threadCount; i++) {
+                tasks.add(ApiClient::getInstance);
+            }
+
+            List<Future<ApiClient>> futures = executor.invokeAll(tasks);
+            executor.shutdown();
+
+            ApiClient first = ApiClient.getInstance();
+            assertNotNull(first);
+            for (Future<ApiClient> future : futures) {
+                assertSame(first, future.get(2, TimeUnit.SECONDS));
+            }
+        }
+    }
+
+    @Nested
+    class RequestHandlingTests {
+
+        @Test
+        @DisplayName("request gÃ¡n UUID cho requestId, bÃ¡o lá»—i khi chÆ°a káº¿t ná»‘i vÃ  dá»n dáº¹p pendingResponses")
+        void request_assignsRequestIdAndCleansUpWhenDisconnected() throws Exception {
+            ApiRequest req = gson.fromJson("{}", ApiRequest.class);
+
+            try {
+                apiClient.request(req);
+            } catch (ServiceOperationException ex) {
+                assertEquals("ChÆ°a káº¿t ná»‘i tá»›i server.", ex.getMessage());
+            }
+
+            JsonObject json = gson.toJsonTree(req).getAsJsonObject();
+            assertTrue(json.has("requestId"));
+            String assignedId = json.get("requestId").getAsString();
+            assertNotNull(assignedId);
+            assertFalse(assignedId.isBlank());
+            assertTrue(getPendingResponsesMap().isEmpty());
+        }
+
+        @Test
+        @DisplayName("request khi bá»‹ ngáº¯t luá»“ng sáº½ giá»¯ cá» interrupt vÃ  nÃ©m ServiceOperationException")
+        void request_whenInterrupted_restoresInterruptFlagAndThrows() throws Exception {
+            ApiRequest req = gson.fromJson("{}", ApiRequest.class);
+            Thread.currentThread().interrupt();
+
+            try {
+                assertThrows(ServiceOperationException.class, () -> apiClient.request(req));
+            } finally {
+                Thread.interrupted();
+            }
+
+            assertTrue(getPendingResponsesMap().isEmpty());
+        }
+    }
+
+    @Nested
+    class CompleteResponseTests {
+
+        @Test
+        @DisplayName("complete giáº£i phÃ³ng CountDownLatch vÃ  gáº¯n Ä‘Ãºng ApiResponse tÆ°Æ¡ng á»©ng requestId")
+        void complete_setsResponseAndCountsDownLatch() throws Exception {
+            String reqId = "req-test-25020530";
+            Object pending = createPendingEntry(reqId);
+            CountDownLatch latch = extractLatch(pending);
+            assertEquals(1L, latch.getCount());
+
+            ApiResponse expectedResponse = gson.fromJson("{\"requestId\":\"" + reqId + "\"}", ApiResponse.class);
+            apiClient.complete(expectedResponse);
+
+            assertTrue(latch.await(1, TimeUnit.SECONDS));
+            assertEquals(0L, latch.getCount());
+            assertSame(expectedResponse, extractResponse(pending));
+        }
+
+        @Test
+        @DisplayName("complete bá» qua an toÃ n khi nháº­n response cÃ³ requestId khÃ´ng tá»“n táº¡i")
+        void complete_ignoresUnknownRequestId() {
+            ApiResponse unknownResponse = gson.fromJson("{\"requestId\":\"unknown-id\"}", ApiResponse.class);
+            assertDoesNotThrow(() -> apiClient.complete(unknownResponse));
+        }
+
+        @Test
+        @DisplayName("complete nÃ©m NullPointerException khi truyá»n vÃ o response null")
+        void complete_throwsWhenResponseIsNull() {
+            assertThrows(NullPointerException.class, () -> apiClient.complete(null));
+        }
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\network\ApiRequestTest.java ===
+package com.auction.server.network;
+
+import com.google.gson.Gson;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ApiRequestTest {
+
+    @Test
+    @DisplayName("Constructor máº·c Ä‘á»‹nh khá»Ÿi táº¡o cÃ¡c trÆ°á»ng á»Ÿ tráº¡ng thÃ¡i null")
+    void defaultConstructor_initializesFieldsAsNull() {
+        ApiRequest request = new ApiRequest();
+
+        assertNull(request.getRequestId());
+        assertNull(request.getAction());
+        assertNull(request.getData());
+    }
+
+    @Test
+    @DisplayName("Constructor cÃ³ tham sá»‘ gÃ¡n Ä‘Ãºng action vÃ  data, giá»¯ requestId lÃ  null")
+    void parameterizedConstructor_setsActionAndData() {
+        String action = "PLACE_BID";
+        String data = "{\"itemId\":42,\"amount\":1500000}";
+
+        ApiRequest request = new ApiRequest(action, data);
+
+        assertEquals(action, request.getAction());
+        assertEquals(data, request.getData());
+        assertNull(request.getRequestId());
+    }
+
+    @Test
+    @DisplayName("setRequestId cáº­p nháº­t vÃ  ghi Ä‘Ã¨ Ä‘Ãºng giÃ¡ trá»‹ requestId")
+    void setRequestId_updatesAndOverwritesValue() {
+        ApiRequest request = new ApiRequest("GET_AUCTION", "{\"id\":10}");
+
+        request.setRequestId("req-001");
+        assertEquals("req-001", request.getRequestId());
+
+        request.setRequestId("req-002");
+        assertEquals("req-002", request.getRequestId());
+
+        request.setRequestId(null);
+        assertNull(request.getRequestId());
+    }
+
+    @Test
+    @DisplayName("Cháº¥p nháº­n dá»¯ liá»‡u rá»—ng hoáº·c null mÃ  khÃ´ng nÃ©m ngoáº¡i lá»‡")
+    void constructorAndSetter_handleNullAndEmptyValues() {
+        ApiRequest emptyRequest = new ApiRequest("", null);
+        emptyRequest.setRequestId("");
+
+        assertEquals("", emptyRequest.getRequestId());
+        assertEquals("", emptyRequest.getAction());
+        assertNull(emptyRequest.getData());
+    }
+
+    @Test
+    @DisplayName("TÆ°Æ¡ng thÃ­ch chuyá»ƒn Ä‘á»•i JSON hai chiá»u qua Gson")
+    void gsonSerializationAndDeserialization_preservesAllFields() {
+        Gson gson = new Gson();
+        ApiRequest original = new ApiRequest("LOGIN", "{\"username\":\"dat\"}");
+        original.setRequestId("uuid-999");
+
+        String json = gson.toJson(original);
+        ApiRequest restored = gson.fromJson(json, ApiRequest.class);
+
+        assertNotNull(restored);
+        assertEquals("uuid-999", restored.getRequestId());
+        assertEquals("LOGIN", restored.getAction());
+        assertEquals("{\"username\":\"dat\"}", restored.getData());
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\network\ApiResponseTest.java ===
+package com.auction.server.network;
+
+import com.google.gson.Gson;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ApiResponseTest {
+
+    @Test
+    @DisplayName("Constructor máº·c Ä‘á»‹nh khá»Ÿi táº¡o cÃ¡c trÆ°á»ng vá» null vÃ  success lÃ  false")
+    void defaultConstructor_initializesDefaultValues() {
+        ApiResponse response = new ApiResponse();
+
+        assertNull(response.getRequestId());
+        assertFalse(response.isSuccess());
+        assertNull(response.getMessage());
+        assertNull(response.getData());
+    }
+
+    @Test
+    @DisplayName("Constructor Ä‘áº§y Ä‘á»§ tham sá»‘ lÆ°u Ä‘Ãºng pháº£n há»“i thÃ nh cÃ´ng")
+    void parameterizedConstructor_storesSuccessResponseCorrectly() {
+        String requestId = "req-200";
+        String message = "Äáº·t giÃ¡ thÃ nh cÃ´ng";
+        String data = "{\"currentBid\":1500000}";
+
+        ApiResponse response = new ApiResponse(requestId, true, message, data);
+
+        assertEquals(requestId, response.getRequestId());
+        assertTrue(response.isSuccess());
+        assertEquals(message, response.getMessage());
+        assertEquals(data, response.getData());
+    }
+
+    @Test
+    @DisplayName("Constructor Ä‘áº§y Ä‘á»§ tham sá»‘ lÆ°u Ä‘Ãºng pháº£n há»“i tháº¥t báº¡i vÃ  dá»¯ liá»‡u null")
+    void parameterizedConstructor_storesFailureResponseCorrectly() {
+        String requestId = "req-400";
+        String message = "Sá»‘ dÆ° tÃ i khoáº£n khÃ´ng Ä‘á»§";
+
+        ApiResponse response = new ApiResponse(requestId, false, message, null);
+
+        assertEquals(requestId, response.getRequestId());
+        assertFalse(response.isSuccess());
+        assertEquals(message, response.getMessage());
+        assertNull(response.getData());
+    }
+
+    @Test
+    @DisplayName("Chuyá»ƒn Ä‘á»•i JSON hai chiá»u qua Gson giá»¯ nguyÃªn toÃ n bá»™ tráº¡ng thÃ¡i vÃ  dá»¯ liá»‡u")
+    void gsonSerializationAndDeserialization_preservesAllFields() {
+        Gson gson = new Gson();
+        ApiResponse original = new ApiResponse("req-555", true, "OK", "{\"auctionId\":42}");
+
+        String json = gson.toJson(original);
+        ApiResponse restored = gson.fromJson(json, ApiResponse.class);
+
+        assertNotNull(restored);
+        assertEquals("req-555", restored.getRequestId());
+        assertTrue(restored.isSuccess());
+        assertEquals("OK", restored.getMessage());
+        assertEquals("{\"auctionId\":42}", restored.getData());
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\network\ClientSocketTest.java ===
+package com.auction.server.network;
+
+import com.google.gson.Gson;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ClientSocketTest {
+
+    private Gson gson;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        ClientSocket.resetInstance();
+        gson = new Gson();
+        getPendingResponsesMap().clear();
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        ClientSocket.resetInstance();
+        getPendingResponsesMap().clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    private ConcurrentHashMap<String, Object> getPendingResponsesMap() throws Exception {
+        Field field = ApiClient.class.getDeclaredField("pendingResponses");
+        field.setAccessible(true);
+        return (ConcurrentHashMap<String, Object>) field.get(ApiClient.getInstance());
+    }
+
+    private Object createPendingEntry(String requestId) throws Exception {
+        Class<?> pendingClass = Class.forName("com.auction.server.network.ApiClient$PendingResponse");
+        Constructor<?> ctor = pendingClass.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        Object pending = ctor.newInstance();
+        getPendingResponsesMap().put(requestId, pending);
+        return pending;
+    }
+
+    private CountDownLatch extractLatch(Object pending) throws Exception {
+        Field latchField = pending.getClass().getDeclaredField("latch");
+        latchField.setAccessible(true);
+        return (CountDownLatch) latchField.get(pending);
+    }
+
+    private ApiResponse extractResponse(Object pending) throws Exception {
+        Field responseField = pending.getClass().getDeclaredField("response");
+        responseField.setAccessible(true);
+        return (ApiResponse) responseField.get(pending);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Consumer<String>> getListenersList(ClientSocket clientSocket) throws Exception {
+        Field field = ClientSocket.class.getDeclaredField("listeners");
+        field.setAccessible(true);
+        return (List<Consumer<String>>) field.get(clientSocket);
+    }
+
+    @Nested
+    class SingletonAndLifecycleTests {
+
+        @Test
+        @DisplayName("Constructor pháº£i lÃ  private Ä‘á»ƒ Ä‘áº£m báº£o máº«u Singleton")
+        void constructor_isPrivate() throws Exception {
+            Constructor<ClientSocket> constructor = ClientSocket.class.getDeclaredConstructor();
+            assertTrue(Modifier.isPrivate(constructor.getModifiers()));
+            assertEquals(0, ClientSocket.class.getConstructors().length);
+        }
+
+        @Test
+        @DisplayName("getInstance tráº£ vá» cÃ¹ng má»™t thá»ƒ hiá»‡n vÃ  resetInstance táº¡o láº¡i thá»ƒ hiá»‡n má»›i")
+        void getInstance_andResetInstance_manageSingletonLifecycle() {
+            ClientSocket first = ClientSocket.getInstance();
+            ClientSocket second = ClientSocket.getInstance();
+            assertSame(first, second);
+
+            ClientSocket.resetInstance();
+            assertFalse(first.isConnected());
+
+            ClientSocket third = ClientSocket.getInstance();
+            assertNotNull(third);
+            assertNotSame(first, third);
+        }
+
+        @Test
+        @DisplayName("sendMessage tráº£ vá» false khi chÆ°a gá»i connect Ä‘á»ƒ khá»Ÿi táº¡o socket")
+        void sendMessage_returnsFalseWhenSocketNotInitialized() {
+            ClientSocket clientSocket = ClientSocket.getInstance();
+            assertFalse(clientSocket.sendMessage("TEST_MESSAGE"));
+        }
+    }
+
+    @Nested
+    class ListenerManagementTests {
+
+        @Test
+        @DisplayName("addMessageListener vÃ  removeMessageListener thÃªm vÃ  xÃ³a Ä‘Ãºng listener")
+        void addAndRemoveMessageListener_updatesInternalList() throws Exception {
+            ClientSocket clientSocket = ClientSocket.getInstance();
+            Consumer<String> listener1 = msg -> {};
+            Consumer<String> listener2 = msg -> {};
+
+            clientSocket.addMessageListener(listener1);
+            clientSocket.addMessageListener(listener2);
+            assertEquals(2, getListenersList(clientSocket).size());
+
+            clientSocket.removeMessageListener(listener1);
+            assertEquals(1, getListenersList(clientSocket).size());
+            assertSame(listener2, getListenersList(clientSocket).get(0));
+
+            assertDoesNotThrow(() -> clientSocket.removeMessageListener(listener1));
+        }
+    }
+
+    @Nested
+    class SocketCommunicationTests {
+
+        @Test
+        @DisplayName("connect Ä‘áº·t isConnected thÃ nh false khi khÃ´ng káº¿t ná»‘i Ä‘Æ°á»£c tá»›i cá»•ng server")
+        void connect_setsConnectedFalseWhenServerUnreachable() throws Exception {
+            int unusedPort;
+            try (ServerSocket tempSocket = new ServerSocket(0)) {
+                unusedPort = tempSocket.getLocalPort();
+            }
+
+            ClientSocket clientSocket = ClientSocket.getInstance();
+            clientSocket.connect("127.0.0.1", unusedPort);
+
+            assertFalse(clientSocket.isConnected());
+            assertFalse(clientSocket.sendMessage("PING"));
+        }
+
+        @Test
+        @DisplayName("connect, sendMessage, nháº­n API_RESPONSE vÃ  close hoáº¡t Ä‘á»™ng Ä‘Ãºng qua Socket cá»¥c bá»™")
+        void fullSocketRoundTrip_sendsMessageReceivesApiResponseAndCloses() throws Exception {
+            ExecutorService serverExecutor = Executors.newSingleThreadExecutor();
+            try (ServerSocket serverSocket = new ServerSocket(0)) {
+                int port = serverSocket.getLocalPort();
+                String reqId = "req-socket-101";
+                Object pending = createPendingEntry(reqId);
+                CountDownLatch responseLatch = extractLatch(pending);
+
+                Future<String> serverReceivedFuture = serverExecutor.submit(() -> {
+                    try (Socket accepted = serverSocket.accept();
+                         BufferedReader serverIn = new BufferedReader(new InputStreamReader(accepted.getInputStream()));
+                         PrintWriter serverOut = new PrintWriter(accepted.getOutputStream(), true)) {
+                        String incoming = serverIn.readLine();
+                        ApiResponse apiResp = new ApiResponse(reqId, true, "OK", "{\"bid\":500000}");
+                        serverOut.println("API_RESPONSE:" + gson.toJson(apiResp));
+                        return incoming;
+                    }
+                });
+
+                ClientSocket clientSocket = ClientSocket.getInstance();
+                clientSocket.connect("127.0.0.1", port);
+
+                assertTrue(clientSocket.isConnected());
+                assertTrue(clientSocket.sendMessage("HELLO_SERVER"));
+
+                String receivedByServer = serverReceivedFuture.get(2, TimeUnit.SECONDS);
+                assertEquals("HELLO_SERVER", receivedByServer);
+
+                assertTrue(responseLatch.await(2, TimeUnit.SECONDS));
+                ApiResponse completed = extractResponse(pending);
+                assertNotNull(completed);
+                assertEquals(reqId, completed.getRequestId());
+                assertTrue(completed.isSuccess());
+                assertEquals("{\"bid\":500000}", completed.getData());
+
+                clientSocket.close();
+                assertFalse(clientSocket.isConnected());
+                assertFalse(clientSocket.sendMessage("AFTER_CLOSE"));
+            } finally {
+                serverExecutor.shutdownNow();
+            }
+        }
+    }
+}
+=== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\test\java\com\auction\server\AuctionItemTest.java ===
+package com.auction.server;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class AuctionItemTest {
+
+    @Test
+    @DisplayName("Constructor khá»Ÿi táº¡o Ä‘áº§y Ä‘á»§ ID, tÃªn váº­t pháº©m vÃ  giÃ¡ hiá»‡n táº¡i")
+    void constructor_initializesAllFieldsCorrectly() {
+        AuctionItem item = new AuctionItem(101, "Laptop Gaming", 15_500_000.0);
+
+        assertEquals(101, item.getID());
+        assertEquals("Laptop Gaming", item.getName());
+        assertEquals(15_500_000.0, item.getCurBid(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Xá»­ lÃ½ Ä‘Ãºng cÃ¡c giÃ¡ trá»‹ biÃªn nhÆ° giÃ¡ báº±ng 0, tÃªn rá»—ng hoáº·c null")
+    void constructor_handlesBoundaryAndNullValues() {
+        AuctionItem zeroBidItem = new AuctionItem(0, "", 0.0);
+        assertEquals(0, zeroBidItem.getID());
+        assertEquals("", zeroBidItem.getName());
+        assertEquals(0.0, zeroBidItem.getCurBid(), 0.001);
+
+        AuctionItem nullNameItem = new AuctionItem(-1, null, 250_000.5);
+        assertEquals(-1, nullNameItem.getID());
+        assertNull(nullNameItem.getName());
+        assertEquals(250_000.5, nullNameItem.getCurBid(), 0.001);
+    }
+
+    @Test
+    @DisplayName("CÃ¡c Ä‘á»‘i tÆ°á»£ng AuctionItem Ä‘á»™c láº­p tráº¡ng thÃ¡i vá»›i nhau")
+    void multipleInstances_maintainIndependentState() {
+        AuctionItem item1 = new AuctionItem(1, "Äá»“ng há»“ cÆ¡", 5_000_000.0);
+        AuctionItem item2 = new AuctionItem(2, "MÃ¡y áº£nh", 8_200_000.0);
+
+        assertNotEquals(item1.getID(), item2.getID());
+        assertEquals("Äá»“ng há»“ cÆ¡", item1.getName());
+        assertEquals("MÃ¡y áº£nh", item2.getName());
+        assertEquals(5_000_000.0, item1.getCurBid(), 0.001);
+        assertEquals(8_200_000.0, item2.getCurBid(), 0.001);
+    }
+}

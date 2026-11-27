@@ -1,6 +1,6 @@
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
-import com.auction.common.moder.Entity;
+import com.auction.common.model.Entity;
 
 public abstract class User extends Entity {
     private String username;

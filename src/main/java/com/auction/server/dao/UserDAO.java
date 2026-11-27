@@ -3,10 +3,10 @@ package com.auction.server.dao;
 
 
 import com.auction.common.dto.UserProfileDTO;
-import com.auction.common.moder.users.Admin;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.users.Seller;
-import com.auction.common.moder.users.User;
+import com.auction.common.model.users.Admin;
+import com.auction.common.model.users.Bidder;
+import com.auction.common.model.users.Seller;
+import com.auction.common.model.users.User;
 import com.auction.server.database.DatabaseConnection;
 
 

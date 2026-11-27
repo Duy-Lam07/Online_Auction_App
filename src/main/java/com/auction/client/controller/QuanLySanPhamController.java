@@ -1,6 +1,5 @@
 package com.auction.client.controller;
 
-import com.auction.common.dto.AuctionSummary;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -8,19 +7,24 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import javafx.application.Platform;
-import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 
 import java.lang.reflect.Type;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,202 +36,313 @@ public class QuanLySanPhamController {
     @FXML private Label lblActiveProducts;
     @FXML private Label lblPendingProducts;
 
-    @FXML private TableView<AuctionSummary> tableProducts;
-    @FXML private TableColumn<AuctionSummary, Number> colId;
-    @FXML private TableColumn<AuctionSummary, String> colName;
-    @FXML private TableColumn<AuctionSummary, String> colCategory;
-    @FXML private TableColumn<AuctionSummary, String> colCurrentPrice;
-    @FXML private TableColumn<AuctionSummary, String> colSeller;
-    @FXML private TableColumn<AuctionSummary, String> colStatus;
-    @FXML private TableColumn<AuctionSummary, String> colEndTime;
-    @FXML private TableColumn<AuctionSummary, Void> colAction;
+    @FXML private TableView<ProductRow> tableProducts;
+    @FXML private TableColumn<ProductRow, String> colId;
+    @FXML private TableColumn<ProductRow, String> colName;
+    @FXML private TableColumn<ProductRow, String> colCategory;
+    @FXML private TableColumn<ProductRow, String> colCurrentPrice;
+    @FXML private TableColumn<ProductRow, String> colSeller;
+    @FXML private TableColumn<ProductRow, String> colStatus;
+    @FXML private TableColumn<ProductRow, String> colEndTime;
+    @FXML private TableColumn<ProductRow, Void> colAction;
 
-    private final ObservableList<AuctionSummary> productList = FXCollections.observableArrayList();
-    private FilteredList<AuctionSummary> filteredData;
+    private final ObservableList<ProductRow> productList = FXCollections.observableArrayList();
+    private FilteredList<ProductRow> filteredList;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
+    private final DateTimeFormatter inputFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final DateTimeFormatter displayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private final Gson gson = new Gson();
+
+    public static class ProductRow {
+        private String auctionId;
+        private String itemId;
+        private String itemName;
+        private String description;
+        private String category;
+        private String imageUrl;
+        private double startingPrice;
+        private double currentHighestBid;
+        private double stepPrice;
+        private String startTime;
+        private String endTime;
+        private String status;
+        private String sellerUsername;
+        private String sellerId;
+
+        public String getDisplayId() {
+            if (itemId != null && !itemId.isBlank()) return itemId;
+            return auctionId != null ? auctionId : "--";
+        }
+
+        public String getAuctionId() { return auctionId; }
+        public String getItemId() { return itemId; }
+        public String getItemName() { return itemName != null ? itemName : "Không tên"; }
+        public String getDescription() { return description; }
+        public String getCategory() { return category != null ? category.toUpperCase() : "OTHER"; }
+        public String getImageUrl() { return imageUrl; }
+        public double getStartingPrice() { return startingPrice; }
+        public double getCurrentHighestBid() { return currentHighestBid; }
+        public double getStepPrice() { return stepPrice; }
+        public String getStartTime() { return startTime; }
+        public String getEndTime() { return endTime; }
+        public String getStatus() { return status; }
+
+        public String getSellerDisplay() {
+            if (sellerUsername != null && !sellerUsername.isBlank()) return sellerUsername;
+            if (sellerId != null && !sellerId.isBlank()) return sellerId;
+            return "Seller";
+        }
+    }
 
     @FXML
     public void initialize() {
-        setupColumns();
-        filteredData = new FilteredList<>(productList, p -> true);
-        if (tableProducts != null) {
-            tableProducts.setItems(filteredData);
-        }
-        loadData();
+        setupTableColumns();
+        filteredList = new FilteredList<>(productList, p -> true);
+        tableProducts.setItems(filteredList);
+
+        loadProductsFromServer();
     }
 
-    private void setupColumns() {
-        if (colId != null) {
-            colId.setCellValueFactory(cell -> {
-                try {
-                    return new SimpleIntegerProperty(Integer.parseInt(cell.getValue().getItemId()));
-                } catch (Exception e) {
-                    return new SimpleIntegerProperty(productList.indexOf(cell.getValue()) + 1);
-                }
-            });
-        }
-        if (colName != null) {
-            colName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getItemName()));
-        }
-        if (colCategory != null) {
-            colCategory.setCellValueFactory(cell -> {
-                String cat = cell.getValue().getCategory();
-                return new SimpleStringProperty(cat != null && !cat.isEmpty() ? cat : "Khác");
-            });
-        }
-        if (colCurrentPrice != null) {
-            colCurrentPrice.setCellValueFactory(cell ->
-                    new SimpleStringProperty(formatter.format(cell.getValue().getCurrentHighestBid()) + " VNĐ"));
-        }
-        if (colSeller != null) {
-            colSeller.setCellValueFactory(cell -> {
-                String leader = cell.getValue().getLeadingBidderUsername();
-                return new SimpleStringProperty(leader != null && !leader.isEmpty() ? leader : "--");
-            });
-        }
-        if (colStatus != null) {
-            colStatus.setCellValueFactory(cell -> new SimpleStringProperty(formatStatus(cell.getValue())));
-        }
-        if (colEndTime != null) {
-            colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEndTime()));
-        }
-        if (colAction != null) {
-            colAction.setCellFactory(param -> new TableCell<>() {
-                private final Button btnDelete = new Button("Xóa");
+    private void setupTableColumns() {
+        colId.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDisplayId()));
+        colName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getItemName()));
+        colCategory.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCategory()));
 
-                {
-                    btnDelete.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5; -fx-cursor: hand; -fx-padding: 4 12;");
-                    btnDelete.setOnAction(event -> {
-                        AuctionSummary selected = getTableView().getItems().get(getIndex());
-                        handleDeleteProduct(selected);
-                    });
-                }
+        colCurrentPrice.setCellValueFactory(c -> {
+            double price = Math.max(c.getValue().getStartingPrice(), c.getValue().getCurrentHighestBid());
+            return new SimpleStringProperty(formatter.format(price) + " VND");
+        });
 
-                @Override
-                protected void updateItem(Void item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty) {
-                        setGraphic(null);
-                    } else {
-                        HBox box = new HBox(btnDelete);
-                        box.setAlignment(Pos.CENTER);
-                        setGraphic(box);
+        colSeller.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getSellerDisplay()));
+        colEndTime.setCellValueFactory(c -> new SimpleStringProperty(formatDisplayTime(c.getValue().getEndTime())));
+
+        colStatus.setCellValueFactory(c -> new SimpleStringProperty(formatStatusLabel(c.getValue().getStatus())));
+        colStatus.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                Label badge = new Label(item);
+                badge.setPadding(new Insets(3, 8, 3, 8));
+                badge.setStyle(switch (item) {
+                    case "Chờ duyệt" -> "-fx-background-color: #fef3c7; -fx-text-fill: #d97706; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                    case "Đang đấu giá" -> "-fx-background-color: #dcfce7; -fx-text-fill: #15803d; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                    case "Đã từ chối" -> "-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                    default -> "-fx-background-color: #e2e8f0; -fx-text-fill: #475569; -fx-background-radius: 10; -fx-font-size: 11px; -fx-font-weight: bold;";
+                });
+                setGraphic(badge);
+                setText(null);
+            }
+        });
+
+        colAction.setCellFactory(param -> new TableCell<>() {
+            private final Button btnDetail = new Button("Xem");
+            private final Button btnDelete = new Button("Xóa");
+            private final HBox actionBox = new HBox(5, btnDetail, btnDelete);
+
+            {
+                btnDetail.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 7;");
+                btnDelete.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 7;");
+                actionBox.setAlignment(Pos.CENTER);
+
+                btnDetail.setOnAction(e -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size()) {
+                        showProductDetail(getTableView().getItems().get(idx));
                     }
-                }
-            });
-        }
-    }
+                });
 
-    @FXML
-    public void loadData() {
-        new Thread(() -> {
-            List<AuctionSummary> fetched = new ArrayList<>();
-            try {
-                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("GET_ALL_AUCTIONS", "{}"));
-                if (res != null && res.isSuccess() && res.getData() != null) {
-                    Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
-                    List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
-                    if (list != null) fetched.addAll(list);
-                }
-            } catch (Exception e) {
-                System.err.println("Không tải được danh sách sản phẩm Admin: " + e.getMessage());
+                btnDelete.setOnAction(e -> {
+                    int idx = getIndex();
+                    if (idx >= 0 && idx < getTableView().getItems().size()) {
+                        handleDeleteProduct(getTableView().getItems().get(idx));
+                    }
+                });
             }
 
-            LocalDateTime now = LocalDateTime.now();
-            long activeCount = fetched.stream().filter(p -> {
-                String st = p.getStatus() != null ? p.getStatus() : "";
-                boolean isOpen = "OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st);
-                LocalDateTime end = parseDateTime(p.getEndTime());
-                return isOpen && (end == null || end.isAfter(now));
-            }).count();
-
-            long pendingCount = fetched.stream().filter(p -> {
-                LocalDateTime start = parseDateTime(p.getStartTime());
-                return start != null && start.isAfter(now);
-            }).count();
-
-            Platform.runLater(() -> {
-                productList.setAll(fetched);
-                if (lblTotalProducts != null) lblTotalProducts.setText(String.valueOf(fetched.size()));
-                if (lblActiveProducts != null) lblActiveProducts.setText(String.valueOf(activeCount));
-                if (lblPendingProducts != null) lblPendingProducts.setText(String.valueOf(pendingCount));
-                handleSearch();
-            });
-        }).start();
-    }
-
-    @FXML
-    private void handleSearch() {
-        if (filteredData == null) return;
-        String keyword = (txtSearch != null && txtSearch.getText() != null)
-                ? txtSearch.getText().trim().toLowerCase() : "";
-
-        filteredData.setPredicate(p -> {
-            if (keyword.isEmpty()) return true;
-            String name = p.getItemName() != null ? p.getItemName().toLowerCase() : "";
-            String cat = p.getCategory() != null ? p.getCategory().toLowerCase() : "";
-            String status = formatStatus(p).toLowerCase();
-            return name.contains(keyword) || cat.contains(keyword) || status.contains(keyword);
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getIndex() < 0 || getIndex() >= getTableView().getItems().size()) {
+                    setGraphic(null);
+                } else {
+                    setGraphic(actionBox);
+                }
+            }
         });
     }
 
     @FXML
-    private void handleRefresh() {
-        if (txtSearch != null) txtSearch.clear();
-        loadData();
+    public void handleSearch() {
+        if (filteredList == null) return;
+        String keyword = (txtSearch != null && txtSearch.getText() != null)
+                ? txtSearch.getText().trim().toLowerCase() : "";
+
+        filteredList.setPredicate(item -> {
+            if (keyword.isEmpty()) return true;
+            return item.getDisplayId().toLowerCase().contains(keyword)
+                    || item.getItemName().toLowerCase().contains(keyword)
+                    || item.getCategory().toLowerCase().contains(keyword)
+                    || item.getSellerDisplay().toLowerCase().contains(keyword)
+                    || formatStatusLabel(item.getStatus()).toLowerCase().contains(keyword);
+        });
     }
 
-    private void handleDeleteProduct(AuctionSummary product) {
-        if (product == null) return;
+    @FXML
+    public void handleRefresh() {
+        loadProductsFromServer();
+    }
+
+    private void loadProductsFromServer() {
+        new Thread(() -> {
+            try {
+                ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    Type listType = new TypeToken<List<ProductRow>>() {}.getType();
+                    List<ProductRow> list = gson.fromJson(res.getData(), listType);
+                    if (list == null) list = new ArrayList<>();
+
+                    final List<ProductRow> finalList = list;
+                    Platform.runLater(() -> {
+                        productList.setAll(finalList);
+                        updateSummaryCards();
+                        handleSearch();
+                    });
+                }
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi tải dữ liệu", e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void updateSummaryCards() {
+        int total = productList.size();
+        long active = productList.stream().filter(p -> isActive(p.getStatus())).count();
+        long pending = productList.stream().filter(p -> isPending(p.getStatus())).count();
+
+        if (lblTotalProducts != null) lblTotalProducts.setText(String.valueOf(total));
+        if (lblActiveProducts != null) lblActiveProducts.setText(String.valueOf(active));
+        if (lblPendingProducts != null) lblPendingProducts.setText(String.valueOf(pending));
+    }
+
+    private void handleDeleteProduct(ProductRow item) {
+        if (item == null) return;
+
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Xác nhận xóa sản phẩm");
+        confirm.setTitle("Xác nhận xóa");
         confirm.setHeaderText(null);
-        confirm.setContentText("Bạn có chắc chắn muốn xóa sản phẩm \"" + product.getItemName() + "\" không?");
+        confirm.setContentText("Bạn có chắc chắn muốn xóa sản phẩm \"" + item.getItemName() + "\" không?");
 
         Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
-            new Thread(() -> {
-                try {
-                    JsonObject payload = new JsonObject();
-                    payload.addProperty("auctionId", product.getAuctionId());
-                    payload.addProperty("itemId", product.getItemId());
-                    payload.addProperty("adminAction", true);
+        if (result.isEmpty() || result.get() != ButtonType.OK) return;
 
-                    ApiResponse res = ApiClient.getInstance().request(new ApiRequest("DELETE_AUCTION", gson.toJson(payload)));
-                    Platform.runLater(() -> {
-                        if (res != null && res.isSuccess()) {
-                            loadData();
-                        } else {
-                            Alert err = new Alert(Alert.AlertType.ERROR);
-                            err.setHeaderText(null);
-                            err.setContentText(res != null && res.getMessage() != null ? res.getMessage() : "Không thể xóa sản phẩm!");
-                            err.showAndWait();
-                        }
-                    });
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }).start();
-        }
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("auctionId", item.getAuctionId());
+                payload.addProperty("itemId", item.getItemId());
+
+                ApiRequest req = new ApiRequest("DELETE_AUCTION", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm \"" + item.getItemName() + "\"!");
+                        loadProductsFromServer();
+                    } else {
+                        showAlert(Alert.AlertType.ERROR, "Thất bại",
+                                res != null ? res.getMessage() : "Không thể xóa sản phẩm trên Server!");
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+            }
+        }).start();
     }
 
-    private String formatStatus(AuctionSummary a) {
-        String st = a.getStatus() != null ? a.getStatus() : "";
-        LocalDateTime end = parseDateTime(a.getEndTime());
-        if ("CANCELED".equalsIgnoreCase(st)) return "Đã hủy";
-        if ("FINISHED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st) || (end != null && !end.isAfter(LocalDateTime.now()))) {
-            return "Đã kết thúc";
+    private void showProductDetail(ProductRow item) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Chi tiết sản phẩm");
+        dialog.setHeaderText(item.getItemName());
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        VBox content = new VBox(12);
+        content.setPadding(new Insets(12));
+        content.setPrefWidth(440);
+
+        if (item.getImageUrl() != null && !item.getImageUrl().isBlank()) {
+            try {
+                ImageView img = new ImageView(new Image(item.getImageUrl(), 400, 190, true, true));
+                content.getChildren().add(img);
+            } catch (Exception ignored) {
+            }
         }
-        return "Đang hoạt động";
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(8);
+        grid.addRow(0, new Label("ID:"), new Label(item.getDisplayId()));
+        grid.addRow(1, new Label("Người bán:"), new Label(item.getSellerDisplay()));
+        grid.addRow(2, new Label("Loại:"), new Label(item.getCategory()));
+        grid.addRow(3, new Label("Giá khởi điểm:"), new Label(formatter.format(item.getStartingPrice()) + " VND"));
+        grid.addRow(4, new Label("Giá hiện tại:"), new Label(formatter.format(Math.max(item.getStartingPrice(), item.getCurrentHighestBid())) + " VND"));
+        grid.addRow(5, new Label("Bước giá:"), new Label(formatter.format(item.getStepPrice()) + " VND"));
+        grid.addRow(6, new Label("Kết thúc:"), new Label(formatDisplayTime(item.getEndTime())));
+        grid.addRow(7, new Label("Trạng thái:"), new Label(formatStatusLabel(item.getStatus())));
+
+        TextArea txtDesc = new TextArea(
+                item.getDescription() != null && !item.getDescription().isBlank()
+                        ? item.getDescription() : "Không có mô tả."
+        );
+        txtDesc.setEditable(false);
+        txtDesc.setWrapText(true);
+        txtDesc.setPrefHeight(85);
+
+        content.getChildren().addAll(grid, new Label("Mô tả sản phẩm:"), txtDesc);
+        dialog.getDialogPane().setContent(content);
+        dialog.showAndWait();
     }
 
-    private LocalDateTime parseDateTime(String text) {
-        if (text == null || text.isBlank()) return null;
+    private boolean isPending(String status) {
+        return status != null && ("PENDING".equalsIgnoreCase(status) || "Chờ duyệt".equalsIgnoreCase(status));
+    }
+
+    private boolean isActive(String status) {
+        return status != null && ("OPEN".equalsIgnoreCase(status) || "RUNNING".equalsIgnoreCase(status) || "ACTIVE".equalsIgnoreCase(status));
+    }
+
+    private String formatStatusLabel(String status) {
+        if (isPending(status)) return "Chờ duyệt";
+        if (isActive(status)) return "Đang đấu giá";
+        if (status != null && ("CANCELED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status))) {
+            return "Đã từ chối";
+        }
+        return "Đã kết thúc";
+    }
+
+    private String formatDisplayTime(String raw) {
+        if (raw == null || raw.isBlank() || "null".equalsIgnoreCase(raw)) return "--";
         try {
-            return LocalDateTime.parse(text.trim().replace(" ", "T"));
+            String normalized = raw.trim().replace("T", " ");
+            if (normalized.length() > 19) normalized = normalized.substring(0, 19);
+            LocalDateTime dt = LocalDateTime.parse(normalized, inputFmt);
+            return dt.format(displayFmt);
         } catch (Exception e) {
-            return null;
+            return raw;
         }
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String msg) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(msg);
+        alert.showAndWait();
     }
 }

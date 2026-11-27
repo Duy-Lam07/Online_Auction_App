@@ -1,11 +1,12 @@
-package com.auction.common.moder.auctions;
+package com.auction.common.model.auctions;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.items.Item;
+
+import com.auction.common.model.items.Item;
+import com.auction.common.model.users.Bidder;
 
 
 public class Auction {

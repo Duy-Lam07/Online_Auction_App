@@ -1,6 +1,6 @@
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
-import com.auction.common.moder.Entity;
+import com.auction.common.model.Entity;
 
 public abstract class Item extends Entity{
     private String name;
