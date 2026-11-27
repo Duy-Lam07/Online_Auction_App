@@ -1,6 +1,6 @@
 package com.auction.server.dao;
 
-import com.auction.client.controller.temp.Transaction;
+import com.auction.common.dto.Transaction;
 
 import java.util.List;
 

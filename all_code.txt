@@ -5099,14 +5099,14 @@ public class UserProfileDTO {
     public void setAddress(String v) { this.address = v; }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\auctions\Auction.java ===
-package com.auction.common.moder.auctions;
+package com.auction.common.model.auctions;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.items.Item;
+import com.auction.common.model.users.Bidder;
+import com.auction.common.model.items.Item;
 
 
 public class Auction {
@@ -5405,7 +5405,7 @@ public class Auction {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\auctions\AuctionStatus.java ===
-package com.auction.common.moder.auctions;
+package com.auction.common.model.auctions;
 
 public enum AuctionStatus {
     OPEN,
@@ -5415,9 +5415,9 @@ public enum AuctionStatus {
     CANCELED
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\auctions\BidTransaction.java ===
-package com.auction.common.moder.auctions;
+package com.auction.common.model.auctions;
 
-import com.auction.common.moder.users.Bidder;
+import com.auction.common.model.users.Bidder;
 
 import java.time.LocalDateTime;
 
@@ -5463,7 +5463,7 @@ public class BidTransaction {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Art.java ===
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
 public class Art extends Item{
     private String artist;
@@ -5484,7 +5484,7 @@ public class Art extends Item{
     public void setCreationYear(int creationYear){this.creationYear = creationYear;}
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Electronics.java ===
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
 public class Electronics extends Item {
     private String brand;
@@ -5510,9 +5510,9 @@ public class Electronics extends Item {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Item.java ===
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
-import com.auction.common.moder.Entity;
+import com.auction.common.model.Entity;
 
 public abstract class Item extends Entity{
     private String name;
@@ -5557,7 +5557,7 @@ public abstract class Item extends Entity{
     public void setImageUrl(String imageUrl){this.imageUrl = imageUrl;}
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\ItemFactory.java ===
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
 public class ItemFactory {
     public static Item createNewItem(String category, String name, String description, Object... extraParams){
@@ -5583,7 +5583,7 @@ public class ItemFactory {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Vehicle.java ===
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
 public class Vehicle extends Item {
     private int modelYear;
@@ -5609,7 +5609,7 @@ public class Vehicle extends Item {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Admin.java ===
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
 public class Admin extends User {
     public Admin(String id, String username, String password, long balance){
@@ -5638,7 +5638,7 @@ public class Admin extends User {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Bidder.java ===
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
 public class Bidder extends User {
     public Bidder(String id, String username, String password, long balance){
@@ -5655,7 +5655,7 @@ public class Bidder extends User {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Role.java ===
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
 public enum Role {
     ADMIN,
@@ -5663,7 +5663,7 @@ public enum Role {
     BIDDER,
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Seller.java ===
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
 public class Seller extends User {
     public Seller(String id, String username, String password, long balance){
@@ -5680,9 +5680,9 @@ public class Seller extends User {
     }
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\User.java ===
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
-import com.auction.common.moder.Entity;
+import com.auction.common.model.Entity;
 
 public abstract class User extends Entity {
     private String username;
@@ -5767,7 +5767,7 @@ public abstract class User extends Entity {
     public abstract Role getRoleDescription();
 }
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\Entity.java ===
-package com.auction.common.moder;
+package com.auction.common.model;
 
 import java.util.UUID;
 import java.util.Objects;
@@ -5857,12 +5857,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import com.auction.common.moder.auctions.Auction;
+import com.auction.common.model.auctions.Auction;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.AuctionStatus;
+import com.auction.common.model.auctions.AuctionStatus;
 
 public interface AuctionDAO {
     record PaymentNotification(
@@ -5967,10 +5967,10 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.moder.auctions.AuctionStatus;
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.users.Bidder;
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
+import com.auction.common.model.items.Item;
+import com.auction.common.model.users.Bidder;
 import com.auction.server.database.DatabaseConnection;
 
 import java.sql.Connection;
@@ -7088,8 +7088,8 @@ public class AutoBidDAOImpl implements AutoBidDAO {
 === C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\server\dao\ItemDAO.java ===
 package com.auction.server.dao;
 
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.items.ItemFactory;
+import com.auction.common.model.items.Item;
+import com.auction.common.model.items.ItemFactory;
 import com.auction.server.database.DatabaseConnection;
 
 import java.sql.Connection;
@@ -7400,10 +7400,10 @@ package com.auction.server.dao;
 
 
 import com.auction.common.dto.UserProfileDTO;
-import com.auction.common.moder.users.Admin;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.users.Seller;
-import com.auction.common.moder.users.User;
+import com.auction.common.model.users.Admin;
+import com.auction.common.model.users.Bidder;
+import com.auction.common.model.users.Seller;
+import com.auction.common.model.users.User;
 import com.auction.server.database.DatabaseConnection;
 
 
@@ -8954,12 +8954,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.DashboardStatsDTO;
-import com.auction.common.moder.auctions.AuctionStatus;
+import com.auction.common.model.auctions.AuctionStatus;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionDAOImpl;
 import com.auction.server.dao.UserDAO;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.auctions.Auction;
+import com.auction.common.model.users.Bidder;
+import com.auction.common.model.auctions.Auction;
 import com.auction.common.dto.DashboardStatsDTO;
 
 public class AuctionService {

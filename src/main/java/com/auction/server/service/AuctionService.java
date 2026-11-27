@@ -8,12 +8,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.DashboardStatsDTO;
-import com.auction.common.moder.auctions.AuctionStatus;
+import com.auction.common.model.auctions.AuctionStatus;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionDAOImpl;
 import com.auction.server.dao.UserDAO;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.auctions.Auction;
+import com.auction.common.model.users.Bidder;
+import com.auction.common.model.auctions.Auction;
 import com.auction.common.dto.DashboardStatsDTO;
 
 public class AuctionService {
