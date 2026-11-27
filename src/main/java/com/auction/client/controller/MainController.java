@@ -1,12 +1,19 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.Product;
-import com.auction.client.controller.temp.ProductManager;
-import com.auction.client.controller.temp.Transaction;
-import com.auction.client.controller.temp.UserManager;
 import com.auction.client.controller.temp.UserSession;
-import com.auction.client.controller.temp.WalletManager;
+import com.auction.client.microservice.ServiceOperationException;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.auction.server.network.ClientSocket;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
 
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -26,11 +33,15 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URL;
 import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
 
 public class MainController implements Initializable {
 
@@ -63,13 +74,13 @@ public class MainController implements Initializable {
     @FXML private Label lblBannerProductName;
     @FXML private Label lblBannerCurrentBid;
 
-    @FXML private TableView<Product> tableLiveAuctions;
-    @FXML private TableColumn<Product, String> colProductName;
-    @FXML private TableColumn<Product, String> colCurrentPrice;
-    @FXML private TableColumn<Product, String> colEndTime;
-    @FXML private TableColumn<Product, String> colRemainingTime;
-    @FXML private TableColumn<Product, String> colStatus;
-    @FXML private TableColumn<Product, String> colAction;
+    @FXML private TableView<AuctionSummary> tableLiveAuctions;
+    @FXML private TableColumn<AuctionSummary, String> colProductName;
+    @FXML private TableColumn<AuctionSummary, String> colCurrentPrice;
+    @FXML private TableColumn<AuctionSummary, String> colEndTime;
+    @FXML private TableColumn<AuctionSummary, String> colRemainingTime;
+    @FXML private TableColumn<AuctionSummary, String> colStatus;
+    @FXML private TableColumn<AuctionSummary, String> colAction;
 
     // ================= 3. GIAO DIỆN LỊCH SỬ ĐẤU GIÁ =================
     @FXML private TextField searchHistoryField;
@@ -78,13 +89,13 @@ public class MainController implements Initializable {
     @FXML private Label lblDaThang;
     @FXML private Label lblDaThua;
     @FXML private Label lblTongTien;
-    @FXML private TableView<Product> tableLichSu;
-    @FXML private TableColumn<Product, String> colSanPham;
-    @FXML private TableColumn<Product, String> colGiaBanDat;
-    @FXML private TableColumn<Product, String> colGiaCuoi;
-    @FXML private TableColumn<Product, String> colKetQua;
-    @FXML private TableColumn<Product, String> colThoiGianKetThuc;
-    @FXML private TableColumn<Product, String> colNguoiBan;
+    @FXML private TableView<UserBidHistoryRow> tableLichSu;
+    @FXML private TableColumn<UserBidHistoryRow, String> colSanPham;
+    @FXML private TableColumn<UserBidHistoryRow, String> colGiaBanDat;
+    @FXML private TableColumn<UserBidHistoryRow, String> colGiaCuoi;
+    @FXML private TableColumn<UserBidHistoryRow, String> colKetQua;
+    @FXML private TableColumn<UserBidHistoryRow, String> colThoiGianKetThuc;
+    @FXML private TableColumn<UserBidHistoryRow, String> colNguoiBan;
 
     // ================= 4. GIAO DIỆN VÍ & SỐ DƯ =================
     @FXML private Label lblSoDuKhaDung;
@@ -111,8 +122,14 @@ public class MainController implements Initializable {
     @FXML private PasswordField txtConfirmPassword;
 
     private final DecimalFormat formatter = new DecimalFormat("#,###");
+    private final Gson gson = new Gson();
     private String currentUsername;
+    private String cachedEmail = "";
     private double amountToDeposit = 0;
+
+    private final List<AuctionSummary> allAuctionsCache = new ArrayList<>();
+    private final List<UserBidHistoryRow> allHistoryCache = new ArrayList<>();
+    private Consumer<String> realtimeListener;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -128,7 +145,6 @@ public class MainController implements Initializable {
 
         if (role != null && currentUsername != null) {
             if (accButton != null) accButton.setText(role + " - " + currentUsername);
-            UserManager.setCurrentUser(currentUsername);
         } else {
             currentUsername = "Guest";
             if (accButton != null) accButton.setText("Guest");
@@ -136,6 +152,8 @@ public class MainController implements Initializable {
 
         setupLiveAuctionsTable();
         setupHistoryTable();
+        setupRolePermissions();
+        registerRealtimeListener();
 
         loadLiveData();
         loadHistoryData();
@@ -145,40 +163,131 @@ public class MainController implements Initializable {
         openDanhSachDauGiaTab();
     }
 
-    /**
-     * Cập nhật 3 chỉ số ở góc dưới bên trái menu người dùng:
-     * 1. Sản phẩm: Tổng số sản phẩm đã tạo
-     * 2. Người dùng: Số tài khoản đã tạo ngoài admin
-     * 3. Phiên đấu giá: Số sản phẩm vẫn còn hạn
-     */
+    // ================= LẮNG NGHE REALTIME TỪ SERVER =================
+
+    private void registerRealtimeListener() {
+        unregisterRealtimeListener();
+        realtimeListener = message -> {
+            if (message == null || tableLiveAuctions == null) return;
+            String[] parts = message.split(":");
+            if (parts.length >= 3 && "UPDATE_PRICE".equals(parts[0])) {
+                String itemId = parts[1];
+                try {
+                    double newPrice = Double.parseDouble(parts[2]);
+                    String leader = parts.length >= 4 ? parts[3] : "";
+                    for (AuctionSummary a : tableLiveAuctions.getItems()) {
+                        if (itemId.equals(String.valueOf(a.getItemId()))) {
+                            a.setCurrentHighestBid(newPrice);
+                            if (!leader.isEmpty()) a.setLeadingBidderUsername(leader);
+                            tableLiveAuctions.refresh();
+                            AuctionSummary selected = tableLiveAuctions.getSelectionModel().getSelectedItem();
+                            if (selected != null && itemId.equals(String.valueOf(selected.getItemId()))) {
+                                updateBanner(selected);
+                            }
+                            break;
+                        }
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            } else if (parts.length >= 2 && "AUCTION_ENDED".equals(parts[0])) {
+                loadLiveData();
+                updateSidebarStats();
+            }
+        };
+        ClientSocket.getInstance().addMessageListener(realtimeListener);
+    }
+
+    private void unregisterRealtimeListener() {
+        if (realtimeListener != null) {
+            ClientSocket.getInstance().removeMessageListener(realtimeListener);
+            realtimeListener = null;
+        }
+    }
+
+    // ================= PHÂN QUYỀN BIDDER / SELLER =================
+
+    private void setupRolePermissions() {
+        if (isBidder()) {
+            hideSidebarButton(btnDangSanPham);
+        } else if (isSeller()) {
+            hideSidebarButton(btnLichSu);
+
+            if (btnNapTien != null) {
+                btnNapTien.setText("💰 Ví & Rút tiền");
+            }
+            if (txtSoTienNap != null) {
+                txtSoTienNap.setDisable(true);
+                txtSoTienNap.setPromptText("Chỉ dành cho Bidder");
+            }
+        }
+    }
+
+    private void hideSidebarButton(Button btn) {
+        if (btn != null) {
+            btn.setVisible(false);
+            btn.setManaged(false);
+        }
+    }
+
+    private boolean isBidder() {
+        String role = UserSession.getRole();
+        return role != null && "Bidder".equalsIgnoreCase(role.trim());
+    }
+
+    private boolean isSeller() {
+        String role = UserSession.getRole();
+        return role != null && "Seller".equalsIgnoreCase(role.trim());
+    }
+
     public void updateSidebarStats() {
-        ObservableList<Product> allProducts = ProductManager.getInstance().getAllProducts();
-        int totalProducts = (allProducts != null) ? allProducts.size() : 0;
+        new Thread(() -> {
+            int totalProducts = allAuctionsCache.size();
+            long activeAuctions = countActiveFromCache();
+            long totalUsers = 0;
 
+            try {
+                ApiRequest req = new ApiRequest("GET_DASHBOARD_STATS", "{}");
+                ApiResponse res = ApiClient.getInstance().request(req);
+                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {
+                    JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+                    if (obj != null) {
+                        if (obj.has("totalProducts")) totalProducts = obj.get("totalProducts").getAsInt();
+                        else if (obj.has("totalItems")) totalProducts = obj.get("totalItems").getAsInt();
+                        else if (obj.has("totalAuctions")) totalProducts = obj.get("totalAuctions").getAsInt();
+
+                        if (obj.has("totalUsers")) totalUsers = obj.get("totalUsers").getAsLong();
+
+                        if (obj.has("activeAuctions")) activeAuctions = obj.get("activeAuctions").getAsLong();
+                        else if (obj.has("activeAuction")) activeAuctions = obj.get("activeAuction").getAsLong();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+
+            final int finalProducts = totalProducts;
+            final long finalUsers = totalUsers;
+            final long finalActive = activeAuctions;
+
+            Platform.runLater(() -> {
+                if (lblTongSanPham != null) lblTongSanPham.setText("📦 Sản phẩm : " + finalProducts);
+                if (lblTongNguoiDung != null) lblTongNguoiDung.setText("👥 Người dùng : " + finalUsers);
+                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + finalActive);
+            });
+        }).start();
+    }
+
+    private long countActiveFromCache() {
         LocalDateTime now = LocalDateTime.now();
-        long activeAuctions = 0;
-        if (allProducts != null) {
-            activeAuctions = allProducts.stream()
-                    .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
-                    .count();
-        }
-
-        long totalUsers = 0;
-        if (UserManager.getAllUsers() != null) {
-            totalUsers = UserManager.getAllUsers().keySet().stream()
-                    .filter(u -> u != null && !"admin".equalsIgnoreCase(String.valueOf(u).trim()))
-                    .count();
-        }
-
-        if (lblTongSanPham != null) {
-            lblTongSanPham.setText("📦 Sản phẩm : " + totalProducts);
-        }
-        if (lblTongNguoiDung != null) {
-            lblTongNguoiDung.setText("👥 Người dùng : " + totalUsers);
-        }
-        if (lblTongPhienDauGia != null) {
-            lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + activeAuctions);
-        }
+        return allAuctionsCache.stream()
+                .filter(a -> {
+                    LocalDateTime end = parseDateTime(a.getEndTime());
+                    String status = a.getStatus() != null ? a.getStatus() : "";
+                    boolean notEnded = !"FINISHED".equalsIgnoreCase(status)
+                            && !"CLOSED".equalsIgnoreCase(status)
+                            && !"Đã kết thúc".equalsIgnoreCase(status);
+                    return notEnded && (end == null || end.isAfter(now));
+                })
+                .count();
     }
 
     private void bindVisibilityToManaged(Pane pane) {
@@ -211,6 +320,11 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleDangSanPham(ActionEvent event) {
+        if (!isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Chức năng đăng sản phẩm chỉ dành cho tài khoản Seller!");
+            return;
+        }
+        unregisterRealtimeListener();
         switchScene(event, "/com/auction/view/seller_product.fxml", "AuctionUET - Quản lý sản phẩm bán");
     }
 
@@ -239,21 +353,22 @@ public class MainController implements Initializable {
             lblTenChuTaiKhoan.setText(currentUsername != null ? currentUsername : "Guest");
         }
         if (lblEmailDangKy != null) {
-            lblEmailDangKy.setText(UserManager.getEmail(currentUsername));
+            lblEmailDangKy.setText(!cachedEmail.isEmpty() ? cachedEmail : "Đang tải...");
         }
         if (lblVaiTroTaiKhoan != null) {
             String role = UserSession.getRole();
             lblVaiTroTaiKhoan.setText(role != null ? role : "Bidder");
         }
 
+        fetchUserProfileFromServer();
         resetPasswordForm();
         switchCenterPane(paneQuanLyNguoiDung);
     }
 
     @FXML
     public void handleLogOut(ActionEvent event) {
+        unregisterRealtimeListener();
         UserSession.clearSession();
-        UserManager.setCurrentUser(null);
 
         try {
             URL url = getClass().getResource("/com/auction/view/login.fxml");
@@ -290,6 +405,39 @@ public class MainController implements Initializable {
     }
 
     // ================= LOGIC QUẢN LÝ NGƯỜI DÙNG & ĐỔI MẬT KHẨU =================
+
+    private void fetchUserProfileFromServer() {
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("username", currentUsername);
+
+                ApiRequest req = new ApiRequest("GET_USER_PROFILE", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+                    if (obj != null) {
+                        if (obj.has("email") && !obj.get("email").isJsonNull()) {
+                            cachedEmail = obj.get("email").getAsString();
+                        }
+                        if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
+                            UserSession.setBalance(obj.get("balance").getAsDouble());
+                        }
+                        Platform.runLater(() -> {
+                            if (lblEmailDangKy != null) {
+                                lblEmailDangKy.setText(!cachedEmail.isEmpty() ? cachedEmail : "Chưa cập nhật");
+                            }
+                            String formattedBalance = formatter.format(UserSession.getBalance());
+                            if (lblSoDuKhaDung != null) lblSoDuKhaDung.setText(formattedBalance);
+                            if (lblTongSoDu != null) lblTongSoDu.setText(formattedBalance);
+                        });
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
 
     @FXML
     public void handleHienFormDoiMatKhau(ActionEvent event) {
@@ -333,13 +481,30 @@ public class MainController implements Initializable {
             return;
         }
 
-        boolean success = UserManager.changePassword(currentUsername, oldPass, newPass);
-        if (success) {
-            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đổi mật khẩu thành công! Vui lòng dùng mật khẩu mới cho lần đăng nhập sau.");
-            resetPasswordForm();
-        } else {
-            showAlert(Alert.AlertType.ERROR, "Thất bại", "Mật khẩu hiện tại không chính xác!");
-        }
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("username", currentUsername);
+                payload.addProperty("oldPassword", oldPass);
+                payload.addProperty("newPassword", newPass);
+
+                ApiRequest req = new ApiRequest("CHANGE_PASSWORD", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đổi mật khẩu thành công! Vui lòng dùng mật khẩu mới cho lần đăng nhập sau.");
+                        resetPasswordForm();
+                    } else {
+                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Mật khẩu hiện tại không chính xác!";
+                        showAlert(Alert.AlertType.ERROR, "Thất bại", msg);
+                    }
+                });
+            } catch (ServiceOperationException e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+            }
+        }).start();
     }
 
     private void resetPasswordForm() {
@@ -354,14 +519,18 @@ public class MainController implements Initializable {
     private void setupLiveAuctionsTable() {
         if (tableLiveAuctions == null) return;
 
-        colProductName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
-        colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentPrice()) + " VNĐ"));
-        colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getFormattedEndTime()));
-        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
+        colProductName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getItemName()));
+        colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentHighestBid()) + " VNĐ"));
+        colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEndTime()));
+        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(formatStatusDisplay(cell.getValue())));
 
         colRemainingTime.setCellValueFactory(cell -> {
             LocalDateTime now = LocalDateTime.now();
-            LocalDateTime end = cell.getValue().getEndDateTime();
+            LocalDateTime end = parseDateTime(cell.getValue().getEndTime());
+            String status = cell.getValue().getStatus() != null ? cell.getValue().getStatus() : "";
+            if ("FINISHED".equalsIgnoreCase(status) || "CLOSED".equalsIgnoreCase(status) || "Đã kết thúc".equalsIgnoreCase(status)) {
+                return new SimpleStringProperty("Hết giờ");
+            }
             if (end == null || now.isAfter(end)) return new SimpleStringProperty("Hết giờ");
 
             Duration d = Duration.between(now, end);
@@ -370,12 +539,11 @@ public class MainController implements Initializable {
 
         if (colAction != null) {
             colAction.setCellFactory(param -> new TableCell<>() {
-                private final Button btn = new Button("Đặt giá →");
+                private final Button btn = new Button();
                 {
-                    btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
                     btn.setOnAction(event -> {
-                        Product product = getTableView().getItems().get(getIndex());
-                        getTableView().getSelectionModel().select(product);
+                        AuctionSummary auction = getTableView().getItems().get(getIndex());
+                        getTableView().getSelectionModel().select(auction);
                         handleOpenPlaceBid(event);
                     });
                 }
@@ -383,14 +551,34 @@ public class MainController implements Initializable {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
-                    setGraphic(empty ? null : btn);
+                    if (empty || getIndex() >= getTableView().getItems().size()) {
+                        setGraphic(null);
+                        return;
+                    }
+
+                    if (isSeller()) {
+                        btn.setText("Xem phiên");
+                        btn.setStyle("-fx-background-color: #64748b; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
+                    } else {
+                        btn.setText("Đặt giá →");
+                        btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
+                    }
+                    setGraphic(btn);
                 }
             });
         }
 
-        tableLiveAuctions.getSelectionModel().selectedItemProperty().addListener((obs, oldProduct, newProduct) -> {
-            if (newProduct != null) updateBanner(newProduct);
+        tableLiveAuctions.getSelectionModel().selectedItemProperty().addListener((obs, oldAuction, newAuction) -> {
+            if (newAuction != null) updateBanner(newAuction);
         });
+    }
+
+    private String formatStatusDisplay(AuctionSummary auction) {
+        String st = auction.getStatus();
+        if (st == null || st.isEmpty()) return "Đang diễn ra";
+        if ("OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st)) return "Đang diễn ra";
+        if ("FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st)) return "Đã kết thúc";
+        return st;
     }
 
     @FXML
@@ -402,25 +590,59 @@ public class MainController implements Initializable {
     private void loadLiveData() {
         if (tableLiveAuctions == null) return;
 
-        ObservableList<Product> liveList = ProductManager.getInstance().getLiveProducts();
-        tableLiveAuctions.setItems(liveList);
-        tableLiveAuctions.refresh();
+        new Thread(() -> {
+            try {
+                ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
+                ApiResponse res = ApiClient.getInstance().request(req);
 
-        if (!liveList.isEmpty()) {
-            tableLiveAuctions.getSelectionModel().selectFirst();
-            updateBanner(liveList.get(0));
-        } else {
-            if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có sản phẩm");
-            if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
-            if (imgBannerProduct != null) imgBannerProduct.setImage(null);
-        }
+                if (res != null && res.isSuccess() && res.getData() != null) {
+                    Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
+                    List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
+                    if (list == null) list = new ArrayList<>();
+
+                    allAuctionsCache.clear();
+                    allAuctionsCache.addAll(list);
+
+                    LocalDateTime now = LocalDateTime.now();
+                    List<AuctionSummary> liveList = new ArrayList<>();
+                    for (AuctionSummary a : list) {
+                        LocalDateTime end = parseDateTime(a.getEndTime());
+                        String st = a.getStatus() != null ? a.getStatus() : "";
+                        boolean ended = "FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "Đã kết thúc".equalsIgnoreCase(st);
+                        if (!ended && (end == null || end.isAfter(now))) {
+                            liveList.add(a);
+                        }
+                    }
+
+                    // Nếu server trả danh sách nhưng toàn bộ đã hết hạn, vẫn hiển thị tất cả để người dùng theo dõi
+                    List<AuctionSummary> displayList = liveList.isEmpty() ? list : liveList;
+
+                    Platform.runLater(() -> {
+                        ObservableList<AuctionSummary> obsList = FXCollections.observableArrayList(displayList);
+                        tableLiveAuctions.setItems(obsList);
+                        tableLiveAuctions.refresh();
+
+                        if (!obsList.isEmpty()) {
+                            tableLiveAuctions.getSelectionModel().selectFirst();
+                            updateBanner(obsList.get(0));
+                        } else {
+                            if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có sản phẩm");
+                            if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
+                            if (imgBannerProduct != null) imgBannerProduct.setImage(null);
+                        }
+                    });
+                }
+            } catch (ServiceOperationException e) {
+                System.err.println("Không tải được danh sách phiên đấu giá: " + e.getMessage());
+            }
+        }).start();
     }
 
-    private void updateBanner(Product product) {
-        if (lblBannerProductName != null) lblBannerProductName.setText(product.getName());
-        if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText(formatter.format(product.getCurrentPrice()) + " VNĐ");
+    private void updateBanner(AuctionSummary auction) {
+        if (lblBannerProductName != null) lblBannerProductName.setText(auction.getItemName());
+        if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText(formatter.format(auction.getCurrentHighestBid()) + " VNĐ");
 
-        String imagePath = product.getImagePath();
+        String imagePath = auction.getImageUrl();
         if (imgBannerProduct != null) {
             if (imagePath != null && !imagePath.isEmpty()) {
                 try {
@@ -436,8 +658,8 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleOpenPlaceBid(ActionEvent event) {
-        Product selectedProduct = tableLiveAuctions != null ? tableLiveAuctions.getSelectionModel().getSelectedItem() : null;
-        if (selectedProduct == null) {
+        AuctionSummary selectedAuction = tableLiveAuctions != null ? tableLiveAuctions.getSelectionModel().getSelectedItem() : null;
+        if (selectedAuction == null) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm trong bảng để xem/đặt giá!");
             return;
         }
@@ -447,12 +669,14 @@ public class MainController implements Initializable {
                 showAlert(Alert.AlertType.ERROR, "Lỗi", "Không tìm thấy giao diện: /com/auction/view/auction_detail.fxml");
                 return;
             }
+            unregisterRealtimeListener();
+
             FXMLLoader loader = new FXMLLoader(url);
             Parent root = loader.load();
 
             AuctionDetailController controller = loader.getController();
             if (controller != null) {
-                controller.setProduct(selectedProduct);
+                controller.setAuction(selectedAuction);
             }
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
@@ -472,26 +696,26 @@ public class MainController implements Initializable {
         if (tableLichSu == null) return;
 
         if (colSanPham != null) {
-            colSanPham.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
+            colSanPham.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().itemName));
         }
         if (colGiaBanDat != null) {
-            colGiaBanDat.setCellValueFactory(c -> new SimpleStringProperty(formatter.format(c.getValue().getUserBidAmount(currentUsername)) + " VNĐ"));
+            colGiaBanDat.setCellValueFactory(c -> new SimpleStringProperty(formatter.format(c.getValue().userBidAmount) + " VNĐ"));
         }
         if (colGiaCuoi != null) {
-            colGiaCuoi.setCellValueFactory(c -> new SimpleStringProperty(formatter.format(c.getValue().getCurrentPrice()) + " VNĐ"));
+            colGiaCuoi.setCellValueFactory(c -> new SimpleStringProperty(formatter.format(c.getValue().finalPrice) + " VNĐ"));
         }
         if (colKetQua != null) {
-            colKetQua.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getResultForUser(currentUsername)));
+            colKetQua.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().result));
         }
         if (colThoiGianKetThuc != null) {
-            colThoiGianKetThuc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFormattedEndTime()));
+            colThoiGianKetThuc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().endTime));
         }
         if (colNguoiBan != null) {
-            colNguoiBan.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getOwnerUsername()));
+            colNguoiBan.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().sellerUsername));
         }
 
         if (searchHistoryField != null) {
-            searchHistoryField.textProperty().addListener((obs, oldVal, newVal) -> loadHistoryData());
+            searchHistoryField.textProperty().addListener((obs, oldVal, newVal) -> applyHistoryFilter());
         }
     }
 
@@ -503,30 +727,65 @@ public class MainController implements Initializable {
     private void loadHistoryData() {
         if (tableLichSu == null) return;
 
+        new Thread(() -> {
+            List<UserBidHistoryRow> fetchedRows = new ArrayList<>();
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("username", currentUsername);
+
+                ApiRequest req = new ApiRequest("GET_USER_BID_HISTORY", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {
+                    JsonArray arr = gson.fromJson(res.getData(), JsonArray.class);
+                    if (arr != null) {
+                        for (JsonElement el : arr) {
+                            JsonObject obj = el.getAsJsonObject();
+                            String itemName = getJsonString(obj, "itemName", "Sản phẩm");
+                            double userBid = getJsonDouble(obj, "userBidAmount", getJsonDouble(obj, "amount", 0));
+                            double finalPrice = getJsonDouble(obj, "finalPrice", getJsonDouble(obj, "currentHighestBid", userBid));
+                            String result = getJsonString(obj, "result", getJsonString(obj, "status", "Đang đấu giá"));
+                            String endTime = getJsonString(obj, "endTime", "");
+                            String seller = getJsonString(obj, "sellerUsername", "Hệ thống");
+                            fetchedRows.add(new UserBidHistoryRow(itemName, userBid, finalPrice, result, endTime, seller));
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Không tải được lịch sử đấu giá: " + e.getMessage());
+            }
+
+            Platform.runLater(() -> {
+                allHistoryCache.clear();
+                allHistoryCache.addAll(fetchedRows);
+                applyHistoryFilter();
+            });
+        }).start();
+    }
+
+    private void applyHistoryFilter() {
+        if (tableLichSu == null) return;
+
         String keyword = (searchHistoryField != null && searchHistoryField.getText() != null)
                 ? searchHistoryField.getText().trim().toLowerCase() : "";
 
-        ObservableList<Product> filtered = FXCollections.observableArrayList();
-        int totalSessions = 0;
+        ObservableList<UserBidHistoryRow> filtered = FXCollections.observableArrayList();
+        int totalSessions = allHistoryCache.size();
         int wonCount = 0;
         int lostCount = 0;
         double totalBidAmount = 0;
 
-        for (Product p : ProductManager.getInstance().getAllProducts()) {
-            if (p.hasUserBid(currentUsername)) {
-                totalSessions++;
-                totalBidAmount += p.getUserBidAmount(currentUsername);
+        for (UserBidHistoryRow row : allHistoryCache) {
+            totalBidAmount += row.userBidAmount;
+            if ("Đã thắng".equalsIgnoreCase(row.result) || "WON".equalsIgnoreCase(row.result)) {
+                wonCount++;
+            } else if ("Đã thua".equalsIgnoreCase(row.result) || "LOST".equalsIgnoreCase(row.result)) {
+                lostCount++;
+            }
 
-                String result = p.getResultForUser(currentUsername);
-                if ("Đã thắng".equals(result)) {
-                    wonCount++;
-                } else if ("Đã thua".equals(result)) {
-                    lostCount++;
-                }
-
-                if (keyword.isEmpty() || p.getName().toLowerCase().contains(keyword)) {
-                    filtered.add(p);
-                }
+            if (keyword.isEmpty() || row.itemName.toLowerCase().contains(keyword)) {
+                filtered.add(row);
             }
         }
 
@@ -543,6 +802,11 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleNapTien(ActionEvent event) {
+        if (isSeller()) {
+            showAlert(Alert.AlertType.WARNING, "Thông báo", "Tài khoản Seller chỉ nhận doanh thu bán hàng và rút tiền!");
+            return;
+        }
+
         String input = txtSoTienNap != null ? txtSoTienNap.getText().trim() : "";
         double amount = parseAmount(input);
 
@@ -573,17 +837,46 @@ public class MainController implements Initializable {
             return;
         }
 
-        boolean success = WalletManager.getInstance().deposit(currentUsername, amountToDeposit);
-        if (success) {
-            showAlert(Alert.AlertType.INFORMATION, "Thành công",
-                    "Nạp thành công " + formatter.format(amountToDeposit) + " VNĐ vào tài khoản " + currentUsername + "!");
-            if (txtSoTienNap != null) txtSoTienNap.clear();
-            amountToDeposit = 0;
-            updateWalletUI();
-            if (paneXacNhanNapTien != null) paneXacNhanNapTien.setVisible(false);
-        } else {
-            showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể thực hiện nạp tiền!");
-        }
+        double depositVal = amountToDeposit;
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("username", currentUsername);
+                payload.addProperty("amount", depositVal);
+
+                ApiRequest req = new ApiRequest("DEPOSIT", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        double newBalance = UserSession.getBalance() + depositVal;
+                        try {
+                            if (res.getData() != null && !res.getData().isEmpty()) {
+                                JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+                                if (obj != null && obj.has("balance")) {
+                                    newBalance = obj.get("balance").getAsDouble();
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                        UserSession.setBalance(newBalance);
+
+                        showAlert(Alert.AlertType.INFORMATION, "Thành công",
+                                "Nạp thành công " + formatter.format(depositVal) + " VNĐ vào tài khoản " + currentUsername + "!");
+                        if (txtSoTienNap != null) txtSoTienNap.clear();
+                        amountToDeposit = 0;
+                        updateWalletUI();
+                        if (paneXacNhanNapTien != null) paneXacNhanNapTien.setVisible(false);
+                    } else {
+                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Không thể thực hiện nạp tiền!";
+                        showAlert(Alert.AlertType.ERROR, "Lỗi", msg);
+                    }
+                });
+            } catch (ServiceOperationException e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+            }
+        }).start();
     }
 
     @FXML
@@ -601,33 +894,89 @@ public class MainController implements Initializable {
             return;
         }
 
-        boolean success = WalletManager.getInstance().withdraw(currentUsername, amount);
-        if (!success) {
+        if (amount > UserSession.getBalance()) {
             showAlert(Alert.AlertType.ERROR, "Thất bại", "Số dư không đủ để thực hiện rút tiền!");
             return;
         }
 
-        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Rút thành công " + formatter.format(amount) + " VNĐ!");
-        if (txtSoTienRut != null) txtSoTienRut.clear();
-        updateWalletUI();
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("username", currentUsername);
+                payload.addProperty("amount", amount);
+
+                ApiRequest req = new ApiRequest("WITHDRAW", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        double newBalance = Math.max(0, UserSession.getBalance() - amount);
+                        try {
+                            if (res.getData() != null && !res.getData().isEmpty()) {
+                                JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+                                if (obj != null && obj.has("balance")) {
+                                    newBalance = obj.get("balance").getAsDouble();
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                        UserSession.setBalance(newBalance);
+
+                        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Rút thành công " + formatter.format(amount) + " VNĐ!");
+                        if (txtSoTienRut != null) txtSoTienRut.clear();
+                        updateWalletUI();
+                    } else {
+                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Số dư không đủ hoặc không thể rút tiền!";
+                        showAlert(Alert.AlertType.ERROR, "Thất bại", msg);
+                    }
+                });
+            } catch (ServiceOperationException e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+            }
+        }).start();
     }
 
     public void updateWalletUI() {
-        double balance = WalletManager.getInstance().getBalance(currentUsername);
-        String formattedBalance = formatter.format(balance);
-
+        String formattedBalance = formatter.format(UserSession.getBalance());
         if (lblSoDuKhaDung != null) lblSoDuKhaDung.setText(formattedBalance);
         if (lblTongSoDu != null) lblTongSoDu.setText(formattedBalance);
 
+        fetchUserProfileFromServer();
+
         if (listLichSu != null) {
-            listLichSu.getItems().clear();
-            ObservableList<Transaction> rawTransactions = WalletManager.getInstance().getTransactionsByUser(currentUsername);
-            for (Transaction t : rawTransactions) {
-                String prefix = "Nạp tiền".equals(t.getType()) ? "[+] NẠP" : "[-] RÚT";
-                String item = String.format("%s  |  %-8s  |  %15s VNĐ  |  %s",
-                        t.getFormattedDateTime(), prefix, formatter.format(t.getAmount()), t.getUsername());
-                listLichSu.getItems().add(item);
-            }
+            new Thread(() -> {
+                List<String> items = new ArrayList<>();
+                try {
+                    JsonObject payload = new JsonObject();
+                    payload.addProperty("userId", UserSession.getUserId());
+                    payload.addProperty("username", currentUsername);
+
+                    ApiRequest req = new ApiRequest("GET_TRANSACTIONS", gson.toJson(payload));
+                    ApiResponse res = ApiClient.getInstance().request(req);
+                    if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {
+                        JsonArray arr = gson.fromJson(res.getData(), JsonArray.class);
+                        if (arr != null) {
+                            for (JsonElement el : arr) {
+                                if (el.isJsonPrimitive()) {
+                                    items.add(el.getAsString());
+                                } else if (el.isJsonObject()) {
+                                    JsonObject obj = el.getAsJsonObject();
+                                    String time = getJsonString(obj, "createdAt", getJsonString(obj, "time", ""));
+                                    String type = getJsonString(obj, "type", "GIAO DỊCH");
+                                    double amt = getJsonDouble(obj, "amount", 0);
+                                    String prefix = type.toUpperCase().contains("DEPOSIT") || type.contains("Nạp") ? "[+] NẠP" : "[-] RÚT";
+                                    items.add(String.format("%s  |  %-8s  |  %15s VNĐ  |  %s",
+                                            time, prefix, formatter.format(amt), currentUsername));
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+
+                Platform.runLater(() -> listLichSu.getItems().setAll(items));
+            }).start();
         }
     }
 
@@ -652,10 +1001,42 @@ public class MainController implements Initializable {
         }
     }
 
-    private double parseAmount(String text) {
-        if (text == null || text.isEmpty()) return 0;
+    private LocalDateTime parseDateTime(String text) {
+        if (text == null || text.isEmpty()) return null;
         try {
-            return Double.parseDouble(text.replaceAll(",", "").replaceAll("\\.", "").trim());
+            return LocalDateTime.parse(text.trim().replace(" ", "T"));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String getJsonString(JsonObject obj, String key, String defaultVal) {
+        if (obj != null && obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key).getAsString();
+        }
+        return defaultVal;
+    }
+
+    private double getJsonDouble(JsonObject obj, String key, double defaultVal) {
+        if (obj != null && obj.has(key) && !obj.get(key).isJsonNull()) {
+            try {
+                return obj.get(key).getAsDouble();
+            } catch (Exception ignored) {
+            }
+        }
+        return defaultVal;
+    }
+
+    private double parseAmount(String text) {
+        if (text == null || text.isBlank()) return 0;
+        String cleaned = text.trim().replaceAll("(?i)vnđ|vnd|\\s+", "");
+        if (cleaned.isEmpty() || cleaned.startsWith("-")) return 0;
+        try {
+            if (cleaned.matches("^\\d+\\.\\d{1,2}$")) {
+                return Double.parseDouble(cleaned);
+            }
+            String digitsOnly = cleaned.replace(",", "").replace(".", "");
+            return Double.parseDouble(digitsOnly);
         } catch (NumberFormatException e) {
             return 0;
         }
@@ -667,5 +1048,24 @@ public class MainController implements Initializable {
         alert.setHeaderText(null);
         alert.setContentText(msg);
         alert.showAndWait();
+    }
+
+    public static class UserBidHistoryRow {
+        public final String itemName;
+        public final double userBidAmount;
+        public final double finalPrice;
+        public final String result;
+        public final String endTime;
+        public final String sellerUsername;
+
+        public UserBidHistoryRow(String itemName, double userBidAmount, double finalPrice,
+                                 String result, String endTime, String sellerUsername) {
+            this.itemName = itemName;
+            this.userBidAmount = userBidAmount;
+            this.finalPrice = finalPrice;
+            this.result = result;
+            this.endTime = endTime;
+            this.sellerUsername = sellerUsername;
+        }
     }
 }

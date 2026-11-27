@@ -5,13 +5,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="3ff77541-0ff3-4745-92d1-38c73c11c341" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/auction/common/AdminRecordDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/PheDuyetSanPhamController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/pheduyetsanpham.fxml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/products.dat" beforeDir="false" afterPath="$PROJECT_DIR$/products.dat" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/AdminController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/AdminController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/MainController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/MainController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/all_code.txt" beforeDir="false" afterPath="$PROJECT_DIR$/all_code.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/QuanLySanPhamController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/QuanLySanPhamController.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/com/auction/view/dau-gia.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/dau-gia.fxml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/com/auction/view/main.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/main.fxml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/com/auction/view/quanlysanpham.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/quanlysanpham.fxml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -21,6 +21,7 @@
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
+        <option value="FxmlFile" />
         <option value="Class" />
       </list>
     </option>
@@ -42,23 +43,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000000002252116" />
-      <entry key="S2" value="1.0038738934794464" />
-      <entry key="S5" value="1.1084573702359612" />
-      <entry key="S10" value="1.3293286659796886" />
-      <entry key="S30" value="1.6905733985887168" />
-      <entry key="S60" value="1.831007460007861" />
-      <entry key="M2" value="1.9115961057441289" />
-      <entry key="M5" value="1.9636536806034157" />
-      <entry key="M10" value="1.9816586375127638" />
-      <entry key="M15" value="1.9877347386124584" />
-      <entry key="M30" value="1.993848448513383" />
-      <entry key="H1" value="1.9969194794532719" />
-      <entry key="H2" value="1.9984585516951978" />
-      <entry key="H4" value="1.9992289786106077" />
-      <entry key="D1" value="1.9998714551327235" />
-      <entry key="W1" value="1.9999816354357913" />
+      <entry key="MS100" value="1.273573425315185" />
+      <entry key="MS500" value="1.7716400877032497" />
+      <entry key="S2" value="1.9408770073793056" />
+      <entry key="S5" value="2.0800913140624804" />
+      <entry key="S10" value="2.312209293258782" />
+      <entry key="S30" value="2.6832848345904243" />
+      <entry key="S60" value="2.8270561881590988" />
+      <entry key="M2" value="2.9095324016430215" />
+      <entry key="M5" value="2.9628054442308493" />
+      <entry key="M10" value="2.981230584308751" />
+      <entry key="M15" value="2.987448484514564" />
+      <entry key="M30" value="2.9937048760769507" />
+      <entry key="H1" value="2.996847581371795" />
+      <entry key="H2" value="2.998422574623861" />
+      <entry key="H4" value="2.9992109830591778" />
+      <entry key="D1" value="2.999868454899051" />
+      <entry key="W1" value="2.999981206807092" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -80,23 +81,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="7.575491587973309E-37" />
-      <entry key="MS500" value="5.974971708556073E-8" />
-      <entry key="S2" value="0.018440833299299967" />
-      <entry key="S5" value="0.2848820385611105" />
-      <entry key="S10" value="0.7441601129588894" />
-      <entry key="S30" value="1.4338312102159598" />
-      <entry key="S60" value="1.6927256989758863" />
-      <entry key="M2" value="1.8397715713921738" />
-      <entry key="M5" value="1.9342513285016638" />
-      <entry key="M10" value="1.9668429064976434" />
-      <entry key="M15" value="1.9778319418859782" />
-      <entry key="M30" value="1.9888841819403553" />
-      <entry key="H1" value="1.9944341202978166" />
-      <entry key="H2" value="1.9972150645453792" />
-      <entry key="H4" value="1.9986070330043935" />
-      <entry key="D1" value="1.9997677694600393" />
-      <entry key="W1" value="1.9999668225092142" />
+      <entry key="MS100" value="0.27357342531518486" />
+      <entry key="MS500" value="0.7716401336347445" />
+      <entry key="S2" value="0.9545298165950866" />
+      <entry key="S5" value="1.2520011745235857" />
+      <entry key="S10" value="1.7216984540608042" />
+      <entry key="S30" value="2.4233382410544264" />
+      <entry key="S60" value="2.6869148590513148" />
+      <entry key="M2" value="2.836705835790139" />
+      <entry key="M5" value="2.9329838245992845" />
+      <entry key="M10" value="2.966202046064929" />
+      <entry key="M15" value="2.97740310368154" />
+      <entry key="M30" value="2.988668959271584" />
+      <entry key="H1" value="2.9943263072034108" />
+      <entry key="H2" value="2.9971611074492484" />
+      <entry key="H4" value="2.9985800418054573" />
+      <entry key="D1" value="2.999763269168659" />
+      <entry key="W1" value="2.9999661795673718" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -110,30 +111,33 @@
   <component name="ProjectViewState">
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;Application.ClientApp.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;D:/Online_Auction_App-main&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;terminal&quot;,
-    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "Application.ClientApp.executor": "Run",
+    "Application.DBTest.executor": "Run",
+    "Maven.Online_Auction_App [exec:java].executor": "Run",
+    "Maven.Online_Auction_App [org.codehaus.mojo:exec-maven-plugin:3.5.0:java].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "main",
+    "junie.onboarding.icon.badge.shown": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "D:/Online_Auction_App-main",
+    "node.js.detected.package.eslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.lookFeel",
+    "to.speed.mode.migration.done": "true"
   }
-}</component>
-  <component name="RunManager">
-    <configuration name="ClientApp" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+}]]></component>
+  <component name="RunManager" selected="Application.ClientApp">
+    <configuration name="ClientApp" type="Application" factoryName="Application" singleton="false" temporary="true" nameIsGenerated="true">
       <option name="MAIN_CLASS_NAME" value="com.auction.client.ClientApp" />
       <module name="Online_Auction_App" />
       <extension name="coverage">
@@ -146,9 +150,55 @@
         <option name="Make" enabled="true" />
       </method>
     </configuration>
+    <configuration name="DBTest" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="com.auction.server.database.DBTest" />
+      <module name="Online_Auction_App" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.auction.server.database.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Online_Auction_App [exec:java]" type="MavenRunConfiguration" factoryName="Maven">
+      <MavenSettings>
+        <option name="myGeneralSettings" />
+        <option name="myRunnerSettings" />
+        <option name="myRunnerParameters">
+          <MavenRunnerParameters>
+            <option name="cmdOptions" />
+            <option name="profiles">
+              <set />
+            </option>
+            <option name="goals">
+              <list>
+                <option value="compile" />
+                <option value="exec:java" />
+                <option value="-Dexec.mainClass=com.auction.server.database.DBTest" />
+              </list>
+            </option>
+            <option name="multimoduleDir" />
+            <option name="pomFileName" value="pom.xml" />
+            <option name="profilesMap">
+              <map />
+            </option>
+            <option name="projectsCmdOptionValues">
+              <list />
+            </option>
+            <option name="resolveToWorkspace" value="false" />
+            <option name="workingDirPath" value="$PROJECT_DIR$" />
+          </MavenRunnerParameters>
+        </option>
+      </MavenSettings>
+      <method v="2" />
+    </configuration>
     <recent_temporary>
       <list>
         <item itemvalue="Application.ClientApp" />
+        <item itemvalue="Application.DBTest" />
       </list>
     </recent_temporary>
   </component>

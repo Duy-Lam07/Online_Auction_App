@@ -1,7 +1,13 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.UserManager;
-import com.auction.client.controller.temp.WalletManager;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -11,7 +17,8 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 import java.text.DecimalFormat;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class QuanLyNguoiDungController {
@@ -55,6 +62,7 @@ public class QuanLyNguoiDungController {
     private final ObservableList<UserItem> userList = FXCollections.observableArrayList();
     private FilteredList<UserItem> filteredData;
     private final DecimalFormat currencyFormatter = new DecimalFormat("#,###");
+    private final Gson gson = new Gson();
 
     @FXML
     public void initialize() {
@@ -80,36 +88,53 @@ public class QuanLyNguoiDungController {
 
     @FXML
     public void loadUserData() {
-        userList.clear();
-        int total = 0, bidders = 0, sellers = 0;
+        new Thread(() -> {
+            List<UserItem> fetched = new ArrayList<>();
+            int total = 0, bidders = 0, sellers = 0;
 
-        Map<String, String> allUsers = UserManager.getAllUsers();
-        int idCounter = 1;
+            try {
+                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("GET_ALL_USERS", "{}"));
+                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {
+                    JsonArray arr = gson.fromJson(res.getData(), JsonArray.class);
+                    if (arr != null) {
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject obj = el.getAsJsonObject();
+                            int id = obj.has("userId") && !obj.get("userId").isJsonNull()
+                                    ? obj.get("userId").getAsInt()
+                                    : (obj.has("id") ? obj.get("id").getAsInt() : 0);
+                            String username = obj.has("username") && !obj.get("username").isJsonNull()
+                                    ? obj.get("username").getAsString() : "";
+                            String email = obj.has("email") && !obj.get("email").isJsonNull()
+                                    ? obj.get("email").getAsString() : username.toLowerCase() + "@uet.vnu.edu.vn";
+                            String role = obj.has("role") && !obj.get("role").isJsonNull()
+                                    ? obj.get("role").getAsString() : "BIDDER";
+                            double balance = obj.has("balance") && !obj.get("balance").isJsonNull()
+                                    ? obj.get("balance").getAsDouble() : 0.0;
 
-        for (String username : allUsers.keySet()) {
-            String role = "admin".equalsIgnoreCase(username) ? "Admin" : UserManager.getRole(username);
-            if (role == null || role.trim().isEmpty()) {
-                role = "Bidder";
+                            fetched.add(new UserItem(id, username, email, role, balance));
+                            total++;
+                            if ("BIDDER".equalsIgnoreCase(role)) bidders++;
+                            else if ("SELLER".equalsIgnoreCase(role)) sellers++;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Không tải được danh sách người dùng: " + e.getMessage());
             }
 
-            String email = UserManager.getEmail(username);
-            double balance = WalletManager.getInstance().getBalance(username);
+            final int fTotal = total;
+            final int fBidders = bidders;
+            final int fSellers = sellers;
 
-            userList.add(new UserItem(idCounter++, username, email, role, balance));
-
-            total++;
-            if ("Bidder".equalsIgnoreCase(role)) {
-                bidders++;
-            } else if ("Seller".equalsIgnoreCase(role)) {
-                sellers++;
-            }
-        }
-
-        if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(total));
-        if (lblBidderCount != null) lblBidderCount.setText(String.valueOf(bidders));
-        if (lblSellerCount != null) lblSellerCount.setText(String.valueOf(sellers));
-
-        handleSearch();
+            Platform.runLater(() -> {
+                userList.setAll(fetched);
+                if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(fTotal));
+                if (lblBidderCount != null) lblBidderCount.setText(String.valueOf(fBidders));
+                if (lblSellerCount != null) lblSellerCount.setText(String.valueOf(fSellers));
+                handleSearch();
+            });
+        }).start();
     }
 
     private void setupSearchFeature() {
@@ -130,7 +155,7 @@ public class QuanLyNguoiDungController {
             if (selectedUser == null) return;
 
             String username = selectedUser.getUsername();
-            if ("admin".equalsIgnoreCase(username)) {
+            if ("admin".equalsIgnoreCase(username) || "ADMIN".equalsIgnoreCase(selectedUser.getRole())) {
                 showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Không thể xóa tài khoản Quản trị viên (Admin)!");
                 return;
             }
@@ -142,12 +167,7 @@ public class QuanLyNguoiDungController {
 
             Optional<ButtonType> result = confirm.showAndWait();
             if (result.isPresent() && result.get() == ButtonType.OK) {
-                if (UserManager.deleteUser(username)) {
-                    loadUserData();
-                    showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa tài khoản " + username + "!");
-                } else {
-                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Xóa tài khoản thất bại!");
-                }
+                deleteUserOnServer(selectedUser);
             }
         });
 
@@ -162,6 +182,29 @@ public class QuanLyNguoiDungController {
             );
             return row;
         });
+    }
+
+    private void deleteUserOnServer(UserItem user) {
+        new Thread(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("userId", user.getId());
+                payload.addProperty("username", user.getUsername());
+
+                ApiResponse res = ApiClient.getInstance().request(new ApiRequest("DELETE_USER", gson.toJson(payload)));
+                Platform.runLater(() -> {
+                    if (res != null && res.isSuccess()) {
+                        loadUserData();
+                        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa tài khoản " + user.getUsername() + "!");
+                    } else {
+                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Xóa tài khoản thất bại!";
+                        showAlert(Alert.AlertType.ERROR, "Lỗi", msg);
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+            }
+        }).start();
     }
 
     @FXML
