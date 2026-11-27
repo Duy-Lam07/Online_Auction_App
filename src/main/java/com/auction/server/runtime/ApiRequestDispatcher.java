@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
 import com.auction.common.model.items.Item;
 import com.auction.common.model.items.ItemFactory;
 import com.auction.common.model.users.User;
@@ -11,6 +12,7 @@ import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.ItemDAO;
 import com.auction.server.dao.TransactionDAO;
 import com.auction.server.dao.UserDAO;
+import com.auction.server.database.DatabaseConnection;
 import com.auction.server.engine.ClientHandler;
 import com.auction.server.service.AuctionService;
 import com.auction.common.dto.AuctionSummary;
@@ -22,11 +24,15 @@ import com.auction.common.dto.UserProfileDTO;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 public class ApiRequestDispatcher {
@@ -49,8 +55,8 @@ public class ApiRequestDispatcher {
     private final TransactionDAO transactionDAO;
     private final AuctionService auctionService;
     private final ServerNotifier notifier;
-
     private final ItemDAO itemDAO;
+    private final AtomicBoolean productApprovalEnabled = new AtomicBoolean(true);
 
     public ApiRequestDispatcher(
             UserDAO userDAO,
@@ -65,6 +71,30 @@ public class ApiRequestDispatcher {
         this.auctionService = auctionService;
         this.notifier = notifier;
         this.itemDAO = new ItemDAO();
+        initApprovalSetting();
+    }
+
+    private void initApprovalSetting() {
+        String createTableSql = """
+                CREATE TABLE IF NOT EXISTS system_settings (
+                    setting_key VARCHAR(64) PRIMARY KEY,
+                    setting_value VARCHAR(255) NOT NULL
+                )
+                """;
+        String selectSql = "SELECT setting_value FROM system_settings WHERE setting_key = 'product_approval_enabled'";
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            try (PreparedStatement psCreate = conn.prepareStatement(createTableSql)) {
+                psCreate.executeUpdate();
+            }
+            try (PreparedStatement psSelect = conn.prepareStatement(selectSql);
+                 ResultSet rs = psSelect.executeQuery()) {
+                if (rs.next()) {
+                    productApprovalEnabled.set(Boolean.parseBoolean(rs.getString("setting_value")));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Không tải được cấu hình phê duyệt từ DB, dùng mặc định true: " + e.getMessage());
+        }
     }
 
     public void handle(String json, ClientHandler handler) {
@@ -115,6 +145,11 @@ public class ApiRequestDispatcher {
             case "GET_EDITABLE_PRODUCT"       -> getEditableProduct(request, handler);
             case "UPDATE_PRODUCT"             -> updateProduct(request, handler);
             case "DELETE_ITEMS"               -> deleteItems(request, handler);
+            case "GET_APPROVAL_MODE"          -> getApprovalMode(request, handler);
+            case "SET_APPROVAL_MODE"          -> setApprovalMode(request, handler);
+            case "APPROVE_AUCTION"            -> approveAuction(request, handler);
+            case "REJECT_AUCTION"             -> rejectAuction(request, handler);
+            case "DELETE_AUCTION"             -> deleteAuction(request, handler);
             default -> send(handler, request.getRequestId(), false,
                     "API action không được hỗ trợ: " + request.getAction(), null);
         }
@@ -147,6 +182,8 @@ public class ApiRequestDispatcher {
         String normalizedCategory = normalizeCategory(p.category);
 
         Item item = ItemFactory.createNewItem(normalizedCategory, p.name, p.description);
+        item.setName(p.name);
+        item.setDescription(p.description);
         item.setImagePath(p.imageUrl);
         item.setImageUrl(p.imageUrl);
 
@@ -157,11 +194,96 @@ public class ApiRequestDispatcher {
             return;
         }
 
-        Auction auction = new Auction(item, p.startPrice,
-                LocalDateTime.parse(p.startTime), LocalDateTime.parse(p.endTime));
+        LocalDateTime startTime = LocalDateTime.parse(p.startTime);
+        LocalDateTime endTime = LocalDateTime.parse(p.endTime);
+        boolean requireApproval = productApprovalEnabled.get();
+
+        AuctionStatus initialStatus = requireApproval
+                ? AuctionStatus.PENDING
+                : (startTime.isAfter(LocalDateTime.now())
+                ? AuctionStatus.OPEN
+                : AuctionStatus.RUNNING);
+
+        Auction auction = new Auction(
+                item,
+                p.startPrice,
+                p.stepPrice,
+                startTime,
+                endTime,
+                initialStatus,
+                p.startPrice,
+                null
+        );
 
         auctionDAO.createAuction(auction, p.sellerId, p.stepPrice);
-        send(handler, request.getRequestId(), true, "OK", null);
+
+        JsonObject result = new JsonObject();
+        result.addProperty("requiresApproval", requireApproval);
+        result.addProperty("status", initialStatus.name());
+        send(handler, request.getRequestId(), true,
+                requireApproval ? "PENDING_APPROVAL" : "AUTO_APPROVED",
+                gson.toJson(result));
+    }
+
+    private void getApprovalMode(ApiRequest request, ClientHandler handler) {
+        JsonObject data = new JsonObject();
+        data.addProperty("enabled", productApprovalEnabled.get());
+        send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
+    }
+
+    private void setApprovalMode(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        boolean enabled = json.has("enabled") && json.get("enabled").getAsBoolean();
+        productApprovalEnabled.set(enabled);
+
+        String upsertSql = """
+                INSERT INTO system_settings (setting_key, setting_value)
+                VALUES ('product_approval_enabled', ?)
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
+                """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(upsertSql)) {
+            ps.setString(1, String.valueOf(enabled));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Lỗi lưu cấu hình phê duyệt: " + e.getMessage());
+        }
+
+        JsonObject data = new JsonObject();
+        data.addProperty("enabled", enabled);
+        send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
+    }
+
+    private void approveAuction(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String auctionId = json.has("auctionId") && !json.get("auctionId").isJsonNull()
+                ? json.get("auctionId").getAsString() : null;
+        String itemId = json.has("itemId") && !json.get("itemId").isJsonNull()
+                ? json.get("itemId").getAsString() : null;
+
+        boolean ok = auctionDAO.approvePendingAuction(auctionId, itemId);
+        send(handler, request.getRequestId(), ok,
+                ok ? "OK" : "Không thể duyệt sản phẩm (có thể sản phẩm đã được xử lý trước đó).", null);
+    }
+
+    private void rejectAuction(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String auctionId = json.has("auctionId") && !json.get("auctionId").isJsonNull()
+                ? json.get("auctionId").getAsString() : null;
+        String itemId = json.has("itemId") && !json.get("itemId").isJsonNull()
+                ? json.get("itemId").getAsString() : null;
+
+        boolean ok = auctionDAO.rejectPendingAuction(auctionId, itemId);
+        send(handler, request.getRequestId(), ok,
+                ok ? "OK" : "Không thể từ chối sản phẩm (có thể sản phẩm đã được xử lý trước đó).", null);
+    }
+
+    private void deleteAuction(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String itemId = json.has("itemId") && !json.get("itemId").isJsonNull()
+                ? json.get("itemId").getAsString() : null;
+        boolean ok = itemId != null && itemDAO.deleteItem(itemId);
+        send(handler, request.getRequestId(), ok, ok ? "OK" : "Không thể xóa sản phẩm.", null);
     }
 
     private void getEditableProduct(ApiRequest request, ClientHandler handler) {
@@ -178,7 +300,7 @@ public class ApiRequestDispatcher {
         Optional<Auction> auctionOpt = auctionDAO.findOpenByItemId(itemId);
         if (auctionOpt.isEmpty()) {
             send(handler, request.getRequestId(), false,
-                    "VALIDATION:Chỉ được sửa sản phẩm khi phiên đấu giá đang OPEN.", null);
+                    "VALIDATION:Chỉ được sửa sản phẩm khi phiên đấu giá đang OPEN hoặc PENDING.", null);
             return;
         }
 
@@ -209,7 +331,7 @@ public class ApiRequestDispatcher {
 
         if (!auctionUpdated) {
             send(handler, request.getRequestId(), false,
-                    "VALIDATION:Chỉ được sửa sản phẩm khi phiên đấu giá đang OPEN.", null);
+                    "VALIDATION:Chỉ được sửa sản phẩm khi phiên đấu giá đang OPEN hoặc PENDING.", null);
             return;
         }
 

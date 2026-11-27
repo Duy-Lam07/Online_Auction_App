@@ -640,7 +640,6 @@ public class MainController implements Initializable {
             payload.addProperty("username", currentUsername);
             String payloadJson = gson.toJson(payload);
 
-            // 1. Lấy thông tin hồ sơ (Server dùng action GET_PROFILE)
             try {
                 ApiResponse profileRes = ApiClient.getInstance().request(new ApiRequest("GET_PROFILE", payloadJson));
                 if (profileRes != null && profileRes.isSuccess() && profileRes.getData() != null && !profileRes.getData().isBlank()) {
@@ -660,7 +659,6 @@ public class MainController implements Initializable {
                 System.err.println("[MainController] Lỗi GET_PROFILE: " + e.getMessage());
             }
 
-            // 2. Đồng bộ số dư ví mới nhất (Server dùng action GET_WALLET)
             try {
                 ApiResponse walletRes = ApiClient.getInstance().request(new ApiRequest("GET_WALLET", payloadJson));
                 if (walletRes != null && walletRes.isSuccess() && walletRes.getData() != null && !walletRes.getData().isBlank()) {
@@ -852,10 +850,20 @@ public class MainController implements Initializable {
                     List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
                     if (list == null) list = new ArrayList<>();
 
-                    List<AuctionSummary> fetchedList = new ArrayList<>(list);
+                    List<AuctionSummary> approvedList = new ArrayList<>();
+                    for (AuctionSummary a : list) {
+                        String st = a.getStatus() != null ? a.getStatus() : "";
+                        if ("PENDING".equalsIgnoreCase(st)
+                                || "REJECTED".equalsIgnoreCase(st)
+                                || "CANCELED".equalsIgnoreCase(st)) {
+                            continue;
+                        }
+                        approvedList.add(a);
+                    }
+
                     LocalDateTime now = LocalDateTime.now();
                     List<AuctionSummary> liveList = new ArrayList<>();
-                    for (AuctionSummary a : fetchedList) {
+                    for (AuctionSummary a : approvedList) {
                         LocalDateTime end = parseDateTime(a.getEndTime());
                         String st = a.getStatus() != null ? a.getStatus() : "";
                         boolean ended = "FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "Đã kết thúc".equalsIgnoreCase(st);
@@ -864,11 +872,11 @@ public class MainController implements Initializable {
                         }
                     }
 
-                    List<AuctionSummary> displayList = liveList.isEmpty() ? fetchedList : liveList;
+                    List<AuctionSummary> displayList = liveList.isEmpty() ? approvedList : liveList;
 
                     Platform.runLater(() -> {
                         allAuctionsCache.clear();
-                        allAuctionsCache.addAll(fetchedList);
+                        allAuctionsCache.addAll(approvedList);
 
                         ObservableList<AuctionSummary> obsList = FXCollections.observableArrayList(displayList);
                         tableLiveAuctions.setItems(obsList);
@@ -1196,7 +1204,6 @@ public class MainController implements Initializable {
                     payload.addProperty("userId", getCurrentUserIdString());
                     payload.addProperty("username", currentUsername);
 
-                    // Server dùng action GET_TRANSACTION_HISTORY
                     ApiRequest req = new ApiRequest("GET_TRANSACTION_HISTORY", gson.toJson(payload));
                     ApiResponse res = ApiClient.getInstance().request(req);
                     if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {

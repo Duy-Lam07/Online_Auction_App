@@ -93,6 +93,7 @@ public interface AuctionDAO {
             LocalDateTime startTime,
             LocalDateTime endTime
     );
+
     DashboardStatsDTO getDashboardStats();
 
     String findLeadingBidderId(int itemId);
@@ -107,4 +108,7 @@ public interface AuctionDAO {
 
     String getStartTimeByItemId(int itemId);
 
+    boolean approvePendingAuction(String auctionId, String itemId);
+
+    boolean rejectPendingAuction(String auctionId, String itemId);
 }

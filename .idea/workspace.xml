@@ -6,17 +6,13 @@
   <component name="ChangeListManager">
     <list default="true" id="3ff77541-0ff3-4745-92d1-38c73c11c341" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/AuctionDetailController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/AuctionDetailController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/LoginController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/LoginController.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/MainController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/MainController.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/SellerProductController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/SellerProductController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/common/model/auctions/AuctionStatus.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/common/model/auctions/AuctionStatus.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/common/model/items/ItemFactory.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/common/model/items/ItemFactory.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/ItemDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/ItemDAO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/UserDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/UserDAO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/engine/AutoBidManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/engine/AutoBidManager.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/AuctionDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/AuctionDAO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/AuctionDAOImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/dao/AuctionDAOImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/runtime/ApiRequestDispatcher.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/runtime/ApiRequestDispatcher.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/runtime/AuctionCommandHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/runtime/AuctionCommandHandler.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/module-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/module-info.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -129,6 +125,7 @@
     "Maven.Online_Auction_App [exec:java].executor": "Run",
     "Maven.Online_Auction_App [org.codehaus.mojo:exec-maven-plugin:3.5.0:java].executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",

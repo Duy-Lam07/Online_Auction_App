@@ -27,6 +27,9 @@ public class ItemDAO {
             numericId = generateNumericId();
         }
 
+        String normalizedCategory = ItemFactory.normalizeCategory(category);
+        ItemFactory.enforceItemFields(item, item.getName(), item.getDescription(), normalizedCategory);
+
         String sql = """
                 INSERT INTO items (item_id, seller_id, name, description, category, image_path)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -39,7 +42,7 @@ public class ItemDAO {
             pstmt.setInt(2, sellerId);
             pstmt.setString(3, item.getName());
             pstmt.setString(4, item.getDescription());
-            pstmt.setString(5, category);
+            pstmt.setString(5, normalizedCategory);
             setNullableString(pstmt, 6, imagePath);
 
             boolean saved = pstmt.executeUpdate() > 0;
@@ -104,6 +107,7 @@ public class ItemDAO {
             String imagePath,
             int sellerId
     ) {
+        String normalizedCategory = ItemFactory.normalizeCategory(category);
         String sql = """
                 UPDATE items
                 SET name = ?,
@@ -119,7 +123,7 @@ public class ItemDAO {
 
             pstmt.setString(1, name);
             pstmt.setString(2, description);
-            pstmt.setString(3, category);
+            pstmt.setString(3, normalizedCategory);
             setNullableString(pstmt, 4, imagePath);
             pstmt.setInt(5, Integer.parseInt(itemId));
             pstmt.setInt(6, sellerId);
@@ -185,7 +189,9 @@ public class ItemDAO {
         String category = rs.getString("category");
         String imagePath = rs.getString("image_path");
 
-        Item item = ItemFactory.createNewItem(category, name, description);
+        String normalizedCategory = ItemFactory.normalizeCategory(category);
+        Item item = ItemFactory.createNewItem(normalizedCategory, name, description);
+        ItemFactory.enforceItemFields(item, name, description, normalizedCategory);
         assignItemId(item, id);
         item.setImagePath(imagePath);
         item.setImageUrl(imagePath);

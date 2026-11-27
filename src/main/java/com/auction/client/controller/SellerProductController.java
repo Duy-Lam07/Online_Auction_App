@@ -89,7 +89,15 @@ public class SellerProductController {
             colEndTime.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEndTime()));
         }
         if (colStatus != null) {
-            colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
+            colStatus.setCellValueFactory(cell -> {
+                String st = cell.getValue().getStatus();
+                if ("PENDING".equalsIgnoreCase(st)) return new SimpleStringProperty("Chờ Admin duyệt");
+                if ("REJECTED".equalsIgnoreCase(st)) return new SimpleStringProperty("Bị từ chối");
+                if ("OPEN".equalsIgnoreCase(st)) return new SimpleStringProperty("Chờ mở phiên");
+                if ("RUNNING".equalsIgnoreCase(st)) return new SimpleStringProperty("Đang đấu giá");
+                if ("FINISHED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st)) return new SimpleStringProperty("Đã kết thúc");
+                return new SimpleStringProperty(st != null ? st : "");
+            });
         }
         if (colCurrentPrice != null) {
             colCurrentPrice.setCellValueFactory(cell -> new SimpleStringProperty(formatter.format(cell.getValue().getCurrentHighestBid()) + " VNĐ"));
@@ -135,9 +143,16 @@ public class SellerProductController {
         String activeStyle = "-fx-background-color: #2b7fff; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand; -fx-font-weight: bold;";
         String inactiveStyle = "-fx-background-color: #a0aec0; -fx-text-fill: white; -fx-background-radius: 6px; -fx-cursor: hand;";
 
-        if (btnArt != null) btnArt.setStyle("Art".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
-        if (btnElectronic != null) btnElectronic.setStyle("Electronic".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
-        if (btnVehicle != null) btnVehicle.setStyle("Vehicle".equalsIgnoreCase(selectedCategory) ? activeStyle : inactiveStyle);
+        boolean isArt = "Art".equalsIgnoreCase(selectedCategory)
+                || "ARTS".equalsIgnoreCase(selectedCategory);
+        boolean isElectronic = "Electronic".equalsIgnoreCase(selectedCategory)
+                || "ELECTRONICS".equalsIgnoreCase(selectedCategory);
+        boolean isVehicle = "Vehicle".equalsIgnoreCase(selectedCategory)
+                || "VEHICLES".equalsIgnoreCase(selectedCategory);
+
+        if (btnArt != null) btnArt.setStyle(isArt ? activeStyle : inactiveStyle);
+        if (btnElectronic != null) btnElectronic.setStyle(isElectronic ? activeStyle : inactiveStyle);
+        if (btnVehicle != null) btnVehicle.setStyle(isVehicle ? activeStyle : inactiveStyle);
     }
 
     @FXML
@@ -168,13 +183,35 @@ public class SellerProductController {
 
         CompletableFuture.runAsync(() -> {
             try {
-                // Server dùng action CREATE_PRODUCT
                 ApiRequest req = new ApiRequest("CREATE_PRODUCT", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 Platform.runLater(() -> {
                     if (res != null && res.isSuccess()) {
-                        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã thêm sản phẩm đăng đấu giá thành công!");
+                        boolean pendingApproval = "PENDING_APPROVAL".equalsIgnoreCase(res.getMessage());
+                        if (!pendingApproval && res.getData() != null && !res.getData().isBlank()) {
+                            try {
+                                JsonObject dataObj = gson.fromJson(res.getData(), JsonObject.class);
+                                if (dataObj != null && dataObj.has("requiresApproval")) {
+                                    pendingApproval = dataObj.get("requiresApproval").getAsBoolean();
+                                }
+                            } catch (Exception ignored) {
+                            }
+                        }
+
+                        if (pendingApproval) {
+                            showAlert(
+                                    Alert.AlertType.INFORMATION,
+                                    "Chờ Admin phê duyệt",
+                                    "Sản phẩm đã được tạo thành công!\nDo chế độ duyệt sản phẩm đang bật, sản phẩm cần chờ Admin phê duyệt trước khi mở bán đấu giá."
+                            );
+                        } else {
+                            showAlert(
+                                    Alert.AlertType.INFORMATION,
+                                    "Thành công",
+                                    "Đã thêm sản phẩm và tự động mở bán đấu giá thành công!"
+                            );
+                        }
                         clearForm();
                         loadProductData();
                     } else {
@@ -201,7 +238,6 @@ public class SellerProductController {
 
         CompletableFuture.runAsync(() -> {
             try {
-                // Server dùng action UPDATE_PRODUCT
                 ApiRequest req = new ApiRequest("UPDATE_PRODUCT", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
 
@@ -235,7 +271,6 @@ public class SellerProductController {
 
         CompletableFuture.runAsync(() -> {
             try {
-                // Server dùng action DELETE_ITEMS với mảng itemIds
                 ApiRequest req = new ApiRequest("DELETE_ITEMS", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
 
@@ -275,7 +310,6 @@ public class SellerProductController {
                 JsonObject payload = new JsonObject();
                 payload.addProperty("userId", getCurrentUserIdString());
 
-                // Server dùng action GET_MY_PRODUCTS
                 ApiRequest req = new ApiRequest("GET_MY_PRODUCTS", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
 
@@ -286,7 +320,6 @@ public class SellerProductController {
                         for (JsonElement el : arr) {
                             if (!el.isJsonObject()) continue;
                             JsonObject obj = el.getAsJsonObject();
-                            // SellerProductDTO trả về trường "name", map sang "itemName" cho AuctionSummary
                             if (!obj.has("itemName") && obj.has("name") && !obj.get("name").isJsonNull()) {
                                 obj.addProperty("itemName", obj.get("name").getAsString());
                             }
@@ -360,7 +393,6 @@ public class SellerProductController {
             return null;
         }
 
-        // Khớp tên trường với CreateProductPayload & UpdateProductPayload trên Server
         JsonObject payload = new JsonObject();
         payload.addProperty("sellerId", getCurrentUserIdString());
         payload.addProperty("name", name);
@@ -369,7 +401,6 @@ public class SellerProductController {
         payload.addProperty("imageUrl", uploadedImagePath);
         payload.addProperty("startPrice", startPrice);
         payload.addProperty("stepPrice", stepPrice);
-        // Server dùng LocalDateTime.parse(...) yêu cầu chuẩn ISO (có chữ 'T')
         payload.addProperty("startTime", startDateTime.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
         payload.addProperty("endTime", endDateTime.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
         return payload;
@@ -400,7 +431,6 @@ public class SellerProductController {
         fillDateTimeFields(p.getStartTime(), dpStartDate, txtStartHour, txtStartMin, txtStartSec);
         fillDateTimeFields(p.getEndTime(), dpEndDate, txtEndHour, txtEndMin, txtEndSec);
 
-        // Gọi thêm GET_EDITABLE_PRODUCT để lấy chính xác startingPrice & stepPrice nếu phiên đang OPEN
         CompletableFuture.runAsync(() -> {
             try {
                 JsonObject reqPayload = new JsonObject();
