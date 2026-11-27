@@ -1,10 +1,16 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.Product;
-import com.auction.client.controller.temp.ProductManager;
-import com.auction.client.controller.temp.UserManager;
 import com.auction.client.controller.temp.UserSession;
-import javafx.collections.ObservableList;
+import com.auction.common.dto.AuctionSummary;
+import com.auction.server.network.ApiClient;
+import com.auction.server.network.ApiRequest;
+import com.auction.server.network.ApiResponse;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -19,8 +25,10 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URL;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class AdminController {
 
@@ -28,15 +36,14 @@ public class AdminController {
     @FXML private Button btnSanPham;
     @FXML private Button btnNguoiDung;
     @FXML private Button btnPhienDauGia;
-    @FXML private Button btnNapTien;
 
-    // 3 Label thống kê ở góc dưới bên trái sidebar
     @FXML private Label lblTongSanPham;
     @FXML private Label lblTongNguoiDung;
     @FXML private Label lblTongPhienDauGia;
 
     private String currentViewPath = "/com/auction/view/quanlynguoidung.fxml";
     private Button currentSelectedButton;
+    private final Gson gson = new Gson();
 
     private static final String STYLE_NORMAL =
             "-fx-background-color: #172033;" +
@@ -56,40 +63,60 @@ public class AdminController {
         showNguoiDung();
     }
 
-    /**
-     * Cập nhật 3 chỉ số tổng hợp ở góc dưới bên trái:
-     * 1. Sản phẩm: Tổng số sản phẩm đã tạo
-     * 2. Người dùng: Số tài khoản đã tạo ngoài admin
-     * 3. Phiên đấu giá: Số sản phẩm vẫn còn hạn
-     */
     public void updateSidebarStats() {
-        ObservableList<Product> allProducts = ProductManager.getInstance().getAllProducts();
-        int totalProducts = (allProducts != null) ? allProducts.size() : 0;
+        new Thread(() -> {
+            int totalProducts = 0;
+            long activeAuctions = 0;
+            long totalUsers = 0;
 
-        LocalDateTime now = LocalDateTime.now();
-        long activeAuctions = 0;
-        if (allProducts != null) {
-            activeAuctions = allProducts.stream()
-                    .filter(p -> p.getEndDateTime() == null || p.getEndDateTime().isAfter(now))
-                    .count();
-        }
+            try {
+                ApiResponse auctionRes = ApiClient.getInstance().request(new ApiRequest("GET_ALL_AUCTIONS", "{}"));
+                if (auctionRes != null && auctionRes.isSuccess() && auctionRes.getData() != null) {
+                    Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
+                    List<AuctionSummary> list = gson.fromJson(auctionRes.getData(), listType);
+                    if (list != null) {
+                        totalProducts = list.size();
+                        LocalDateTime now = LocalDateTime.now();
+                        activeAuctions = list.stream().filter(a -> {
+                            String st = a.getStatus() != null ? a.getStatus() : "";
+                            boolean isOpenStatus = "OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st);
+                            LocalDateTime end = parseDateTime(a.getEndTime());
+                            return isOpenStatus && (end == null || end.isAfter(now));
+                        }).count();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
 
-        long totalUsers = 0;
-        if (UserManager.getAllUsers() != null) {
-            totalUsers = UserManager.getAllUsers().keySet().stream()
-                    .filter(u -> u != null && !"admin".equalsIgnoreCase(String.valueOf(u).trim()))
-                    .count();
-        }
+            try {
+                ApiResponse userRes = ApiClient.getInstance().request(new ApiRequest("GET_ALL_USERS", "{}"));
+                if (userRes != null && userRes.isSuccess() && userRes.getData() != null) {
+                    JsonArray arr = gson.fromJson(userRes.getData(), JsonArray.class);
+                    if (arr != null) {
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject obj = el.getAsJsonObject();
+                            String role = obj.has("role") && !obj.get("role").isJsonNull()
+                                    ? obj.get("role").getAsString() : "";
+                            if (!"ADMIN".equalsIgnoreCase(role)) {
+                                totalUsers++;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
 
-        if (lblTongSanPham != null) {
-            lblTongSanPham.setText("📦 Sản phẩm : " + totalProducts);
-        }
-        if (lblTongNguoiDung != null) {
-            lblTongNguoiDung.setText("👥 Người dùng : " + totalUsers);
-        }
-        if (lblTongPhienDauGia != null) {
-            lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + activeAuctions);
-        }
+            final int finalProducts = totalProducts;
+            final long finalUsers = totalUsers;
+            final long finalActive = activeAuctions;
+
+            Platform.runLater(() -> {
+                if (lblTongSanPham != null) lblTongSanPham.setText("📦 Sản phẩm : " + finalProducts);
+                if (lblTongNguoiDung != null) lblTongNguoiDung.setText("👥 Người dùng : " + finalUsers);
+                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("🔨 Phiên đấu giá : " + finalActive);
+            });
+        }).start();
     }
 
     @FXML
@@ -119,21 +146,11 @@ public class AdminController {
     }
 
     @FXML
-    public void showNapTien() {
-        updateSidebarStats();
-        hienThiGiaoDien("/com/auction/view/naptien.fxml", btnNapTien);
-    }
-
-    @FXML
     public void handleLogOut(ActionEvent event) {
         UserSession.clearSession();
-        UserManager.setCurrentUser(null);
 
         try {
             URL url = getClass().getResource("/com/auction/view/login.fxml");
-            if (url == null) {
-                url = getClass().getResource("/ControllerLogin/Login.fxml");
-            }
             if (url == null) return;
 
             Parent root = FXMLLoader.load(url);
@@ -150,7 +167,6 @@ public class AdminController {
             stage.centerOnScreen();
             stage.setResizable(false);
             stage.show();
-
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -178,15 +194,22 @@ public class AdminController {
             if (btnSanPham != null) btnSanPham.setStyle(STYLE_NORMAL);
             if (btnNguoiDung != null) btnNguoiDung.setStyle(STYLE_NORMAL);
             if (btnPhienDauGia != null) btnPhienDauGia.setStyle(STYLE_NORMAL);
-            if (btnNapTien != null) btnNapTien.setStyle(STYLE_NORMAL);
 
             if (nutDuocChon != null) {
                 nutDuocChon.setStyle(STYLE_SELECTED);
             }
-
         } catch (IOException | RuntimeException e) {
             System.err.println("Lỗi khi tải giao diện: " + duongDan);
             e.printStackTrace();
+        }
+    }
+
+    private LocalDateTime parseDateTime(String text) {
+        if (text == null || text.isBlank()) return null;
+        try {
+            return LocalDateTime.parse(text.trim().replace(" ", "T"));
+        } catch (Exception e) {
+            return null;
         }
     }
 }
