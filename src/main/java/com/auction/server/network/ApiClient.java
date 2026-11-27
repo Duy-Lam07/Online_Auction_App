@@ -30,7 +30,6 @@ public class ApiClient {
         PendingResponse pending = new PendingResponse();
         pendingResponses.put(requestId, pending);
 
-        // Dùng chung socket, gửi JSON thay vì client gọi DAO.
         boolean sent = ClientSocket.getInstance().sendMessage("API:" + gson.toJson(request));
         if (!sent) {
             pendingResponses.remove(requestId);
@@ -51,10 +50,31 @@ public class ApiClient {
     }
 
     public void complete(ApiResponse response) {
-        PendingResponse pending = pendingResponses.get(response.getRequestId());
+        if (response == null) {
+            return;
+        }
+
+        String reqId = response.getRequestId();
+        PendingResponse pending = (reqId != null) ? pendingResponses.get(reqId) : null;
+
+        if (pending == null && "unknown".equals(reqId) && pendingResponses.size() == 1) {
+            pending = pendingResponses.values().iterator().next();
+        }
+
         if (pending != null) {
             pending.response = response;
             pending.latch.countDown();
+        } else {
+            System.err.println("Unmatched API_RESPONSE (requestId=" + reqId + "): " + response.getMessage());
+        }
+    }
+
+    public void failAllPending(String reason) {
+        for (PendingResponse pending : pendingResponses.values()) {
+            if (pending.response == null) {
+                pending.response = new ApiResponse(null, false, reason, null);
+                pending.latch.countDown();
+            }
         }
     }
 

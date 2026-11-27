@@ -1,6 +1,6 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.UserSession;
+import com.auction.client.session.UserSession;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
@@ -36,6 +36,7 @@ public class AdminController {
     @FXML private Button btnSanPham;
     @FXML private Button btnNguoiDung;
     @FXML private Button btnPhienDauGia;
+    @FXML private Button btnPheDuyetSanPham;
 
     @FXML private Label lblTongSanPham;
     @FXML private Label lblTongNguoiDung;
@@ -114,7 +115,7 @@ public class AdminController {
             Platform.runLater(() -> {
                 if (lblTongSanPham != null) lblTongSanPham.setText("📦 Sản phẩm : " + finalProducts);
                 if (lblTongNguoiDung != null) lblTongNguoiDung.setText("👥 Người dùng : " + finalUsers);
-                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("🔨 Phiên đấu giá : " + finalActive);
+                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + finalActive);
             });
         }).start();
     }
@@ -146,8 +147,14 @@ public class AdminController {
     }
 
     @FXML
+    public void showPheDuyetSanPham() {
+        updateSidebarStats();
+        hienThiGiaoDien("/com/auction/view/pheduyetsanpham.fxml", btnPheDuyetSanPham);
+    }
+
+    @FXML
     public void handleLogOut(ActionEvent event) {
-        UserSession.clearSession();
+        UserSession.getInstance().cleanUserSession();
 
         try {
             URL url = getClass().getResource("/com/auction/view/login.fxml");
@@ -194,6 +201,7 @@ public class AdminController {
             if (btnSanPham != null) btnSanPham.setStyle(STYLE_NORMAL);
             if (btnNguoiDung != null) btnNguoiDung.setStyle(STYLE_NORMAL);
             if (btnPhienDauGia != null) btnPhienDauGia.setStyle(STYLE_NORMAL);
+            if (btnPheDuyetSanPham != null) btnPheDuyetSanPham.setStyle(STYLE_NORMAL);
 
             if (nutDuocChon != null) {
                 nutDuocChon.setStyle(STYLE_SELECTED);

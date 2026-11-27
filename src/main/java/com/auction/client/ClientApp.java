@@ -16,7 +16,7 @@ public class ClientApp extends Application {
     public void start(Stage stage) throws Exception {
         Thread connectThread = new Thread(() -> {
             try {
-                ClientSocket.getInstance().connect("localhost", 12345);
+                ClientSocket.getInstance().connect("localhost", 8888);
                 System.out.println("connected to server");
             } catch (Exception e) {
                 System.out.println("cant connect to server: " + e.getMessage());

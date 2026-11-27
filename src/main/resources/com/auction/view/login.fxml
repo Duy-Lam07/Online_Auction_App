@@ -105,8 +105,7 @@
                                         <HBox spacing="10.0">
                                             <children>
                                                 <TextField fx:id="hostField" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="localhost" HBox.hgrow="ALWAYS" />
-                                                <TextField fx:id="portField" prefWidth="80.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="8888" />
-                                            </children>
+                                                <TextField fx:id="portField" prefWidth="80.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="8888" />                                            </children>
                                         </HBox>
                                     </children>
                                 </VBox>
