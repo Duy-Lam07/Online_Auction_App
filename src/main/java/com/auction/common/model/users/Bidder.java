@@ -1,4 +1,4 @@
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
 public class Bidder extends User {
     public Bidder(String id, String username, String password, long balance){

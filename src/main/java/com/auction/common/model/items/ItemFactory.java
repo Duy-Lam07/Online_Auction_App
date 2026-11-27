@@ -1,4 +1,4 @@
-package com.auction.common.moder.items;
+package com.auction.common.model.items;
 
 public class ItemFactory {
     public static Item createNewItem(String category, String name, String description, Object... extraParams){

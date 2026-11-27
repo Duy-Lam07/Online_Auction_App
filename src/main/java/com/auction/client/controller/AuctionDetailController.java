@@ -321,6 +321,35 @@ public class AuctionDetailController {
     }
 
     private void executeBid(String bidder, double amount) {
+        String previousHighestBidder = currentProduct.getHighestBidder();
+        double previousHighestPrice = currentProduct.getCurrentPrice();
+
+        double previousBidderBid = (previousHighestBidder != null && !previousHighestBidder.isEmpty())
+                ? currentProduct.getUserBidAmount(previousHighestBidder)
+                : 0;
+        double myPreviousBid = currentProduct.getUserBidAmount(bidder);
+
+        if (previousHighestBidder != null
+                && !previousHighestBidder.isEmpty()
+                && !previousHighestBidder.equalsIgnoreCase(bidder)
+                && previousBidderBid > 0) {
+            double refundAmount = Math.max(previousBidderBid, previousHighestPrice);
+            WalletManager.getInstance().deposit(previousHighestBidder, refundAmount);
+        }
+
+        double amountToDeduct = (myPreviousBid > 0 && amount > myPreviousBid)
+                ? (amount - myPreviousBid)
+                : amount;
+
+        if (amountToDeduct > 0) {
+            boolean deducted = WalletManager.getInstance().withdraw(bidder, amountToDeduct);
+            if (!deducted) {
+                showAlert(Alert.AlertType.ERROR, "Số dư không đủ",
+                        "Không thể trừ tiền trong ví cho lượt đặt giá này!");
+                return;
+            }
+        }
+
         currentProduct.recordBid(bidder, amount);
         ProductManager.getInstance().saveProductsToFile();
 
@@ -334,7 +363,7 @@ public class AuctionDetailController {
             priceLineChart.addPricePoint(amount);
         }
 
-        appendLog(bidder + " đã đặt giá mới: " + formatter.format(amount) + " VNĐ");
+        appendLog(bidder + " đã đặt giá mới: " + formatter.format(amount) + " VNĐ (Đã trừ ví: " + formatter.format(amountToDeduct) + " VNĐ)");
     }
 
     // ================= TỰ ĐỘNG ĐẤU GIÁ =================

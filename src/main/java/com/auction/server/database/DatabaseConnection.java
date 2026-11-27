@@ -36,7 +36,7 @@ public class DatabaseConnection {
         cfg.setConnectionTimeout(30000);
         cfg.setValidationTimeout(5000);
 
-        cfg.setMaxLifetime(540000);        
+        cfg.setMaxLifetime(540000);
         cfg.setKeepaliveTime(60000);
         cfg.setIdleTimeout(300000);
 

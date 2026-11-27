@@ -1,4 +1,4 @@
-package com.auction.common.moder.users;
+package com.auction.common.model.users;
 
 public class Seller extends User {
     public Seller(String id, String username, String password, long balance){

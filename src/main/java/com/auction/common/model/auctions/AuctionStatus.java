@@ -1,4 +1,4 @@
-package com.auction.common.moder.auctions;
+package com.auction.common.model.auctions;
 
 public enum AuctionStatus {
     OPEN,

@@ -1,7 +1,7 @@
 package com.auction.server.dao;
 
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.items.ItemFactory;
+import com.auction.common.model.items.Item;
+import com.auction.common.model.items.ItemFactory;
 import com.auction.server.database.DatabaseConnection;
 
 import java.sql.Connection;

@@ -1,8 +1,8 @@
-package com.auction.common.moder.auctions;
-
-import com.auction.common.moder.users.Bidder;
+package com.auction.common.model.auctions;
 
 import java.time.LocalDateTime;
+
+import com.auction.common.model.users.Bidder;
 
 public class BidTransaction {
     private final String bidderId;

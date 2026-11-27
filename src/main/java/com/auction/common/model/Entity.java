@@ -1,4 +1,4 @@
-package com.auction.common.moder;
+package com.auction.common.model;
 
 import java.util.UUID;
 import java.util.Objects;
