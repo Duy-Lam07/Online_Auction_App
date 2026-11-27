@@ -1,8 +1,9 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.UserSession;
 import com.auction.client.microservice.ServiceOperationException;
+import com.auction.client.session.UserSession;
 import com.auction.common.dto.AuctionSummary;
+import com.auction.common.model.users.User;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -24,13 +25,23 @@ import javafx.fxml.Initializable;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -41,6 +52,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public class MainController implements Initializable {
@@ -124,15 +138,21 @@ public class MainController implements Initializable {
     private final DecimalFormat formatter = new DecimalFormat("#,###");
     private final Gson gson = new Gson();
     private String currentUsername;
+    private String cachedDisplayName = "";
     private String cachedEmail = "";
     private double amountToDeposit = 0;
 
     private final List<AuctionSummary> allAuctionsCache = new ArrayList<>();
     private final List<UserBidHistoryRow> allHistoryCache = new ArrayList<>();
-    private Consumer<String> realtimeListener;
+    private final Set<Integer> shownAuctionResultDialogs = ConcurrentHashMap.newKeySet();
+    private Consumer<String> notificationListener;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        if (mainLayout != null) {
+            mainLayout.getProperties().put("controller", this);
+        }
+
         bindVisibilityToManaged(paneDanhSachDauGia);
         bindVisibilityToManaged(paneLichSuDauGia);
         bindVisibilityToManaged(paneSoDu);
@@ -140,20 +160,11 @@ public class MainController implements Initializable {
         bindVisibilityToManaged(paneXacNhanNapTien);
         bindVisibilityToManaged(boxFormDoiMatKhau);
 
-        String role = UserSession.getRole();
-        currentUsername = UserSession.getUsername();
-
-        if (role != null && currentUsername != null) {
-            if (accButton != null) accButton.setText(role + " - " + currentUsername);
-        } else {
-            currentUsername = "Guest";
-            if (accButton != null) accButton.setText("Guest");
-        }
-
+        updateUserInfo();
         setupLiveAuctionsTable();
         setupHistoryTable();
         setupRolePermissions();
-        registerRealtimeListener();
+        registerNotificationListener();
 
         loadLiveData();
         loadHistoryData();
@@ -163,45 +174,243 @@ public class MainController implements Initializable {
         openDanhSachDauGiaTab();
     }
 
-    // ================= LẮNG NGHE REALTIME TỪ SERVER =================
+    // ================= THÔNG TIN USER & SESSION =================
 
-    private void registerRealtimeListener() {
-        unregisterRealtimeListener();
-        realtimeListener = message -> {
-            if (message == null || tableLiveAuctions == null) return;
-            String[] parts = message.split(":");
-            if (parts.length >= 3 && "UPDATE_PRICE".equals(parts[0])) {
-                String itemId = parts[1];
-                try {
-                    double newPrice = Double.parseDouble(parts[2]);
-                    String leader = parts.length >= 4 ? parts[3] : "";
-                    for (AuctionSummary a : tableLiveAuctions.getItems()) {
-                        if (itemId.equals(String.valueOf(a.getItemId()))) {
-                            a.setCurrentHighestBid(newPrice);
-                            if (!leader.isEmpty()) a.setLeadingBidderUsername(leader);
-                            tableLiveAuctions.refresh();
-                            AuctionSummary selected = tableLiveAuctions.getSelectionModel().getSelectedItem();
-                            if (selected != null && itemId.equals(String.valueOf(selected.getItemId()))) {
-                                updateBanner(selected);
-                            }
-                            break;
-                        }
+    private User getCurrentUser() {
+        return UserSession.getInstance().getCurrentUser();
+    }
+
+    private int getCurrentUserId() {
+        return UserSession.getInstance().getUserId();
+    }
+
+    private String getCurrentRole() {
+        User currentUser = getCurrentUser();
+        if (currentUser != null && currentUser.getRoleDescription() != null) {
+            return currentUser.getRoleDescription().name();
+        }
+        return null;
+    }
+
+    private long getAvailableBalance() {
+        User currentUser = getCurrentUser();
+        return currentUser != null ? currentUser.getBalance() : 0L;
+    }
+
+    private long getUnavailableBalance() {
+        User currentUser = getCurrentUser();
+        return currentUser != null ? currentUser.getUnvailableBalance() : 0L;
+    }
+
+    public void updateUserInfo() {
+        User currentUser = getCurrentUser();
+        String role = getCurrentRole();
+
+        if (currentUser != null && currentUser.getUsername() != null) {
+            currentUsername = currentUser.getUsername();
+            String labelName = !cachedDisplayName.isBlank() ? cachedDisplayName : currentUsername;
+            if (accButton != null) {
+                accButton.setText((role != null ? role : "USER") + " - " + labelName);
+            }
+            updateBalanceLabels(currentUser.getBalance(), currentUser.getUnvailableBalance());
+        } else {
+            currentUsername = "Guest";
+            if (accButton != null) {
+                accButton.setText("Guest");
+            }
+            updateBalanceLabels(0L, 0L);
+        }
+    }
+
+    private void updateBalanceLabels(long availableBalance, long unavailableBalance) {
+        long safeAvailable = Math.max(0L, availableBalance);
+        long safeTotal = Math.max(0L, safeAvailable + Math.max(0L, unavailableBalance));
+        if (lblSoDuKhaDung != null) {
+            lblSoDuKhaDung.setText(formatter.format(safeAvailable));
+        }
+        if (lblTongSoDu != null) {
+            lblTongSoDu.setText(formatter.format(safeTotal));
+        }
+    }
+
+    // ================= LẮNG NGHE REALTIME & THÔNG BÁO TỪ SERVER =================
+
+    private void registerNotificationListener() {
+        unregisterNotificationListener();
+
+        notificationListener = message -> {
+            if (message == null) {
+                return;
+            }
+
+            if (message.startsWith("WALLET_UPDATED:")) {
+                handleWalletUpdated(message.substring("WALLET_UPDATED:".length()));
+                return;
+            }
+
+            if (message.startsWith("USER_OUTBID:")) {
+                String[] parts = message.split(":");
+                if (parts.length >= 4) {
+                    try {
+                        double bidAmount = Double.parseDouble(parts[2]);
+                        showAlert(
+                                Alert.AlertType.INFORMATION,
+                                "Bị vượt giá!",
+                                parts[3] + " vừa đặt " + String.format("%,.0f đ", bidAmount)
+                        );
+                    } catch (NumberFormatException ignored) {
                     }
-                } catch (NumberFormatException ignored) {
                 }
-            } else if (parts.length >= 2 && "AUCTION_ENDED".equals(parts[0])) {
+                return;
+            }
+
+            if (message.startsWith("AUCTION_FINISHED:")) {
+                handleAuctionFinishedNotification(message);
+                return;
+            }
+
+            if (message.startsWith("PAYMENT_COMPLETED:")) {
+                handlePaymentCompletedNotification(message);
+                return;
+            }
+
+            if (message.startsWith("UPDATE_PRICE:")) {
+                handleUpdatePriceNotification(message);
+                return;
+            }
+
+            if (message.startsWith("AUCTION_ENDED:")) {
                 loadLiveData();
+                loadHistoryData();
                 updateSidebarStats();
             }
         };
-        ClientSocket.getInstance().addMessageListener(realtimeListener);
+
+        ClientSocket.getInstance().addMessageListener(notificationListener);
     }
 
-    private void unregisterRealtimeListener() {
-        if (realtimeListener != null) {
-            ClientSocket.getInstance().removeMessageListener(realtimeListener);
-            realtimeListener = null;
+    private void handleUpdatePriceNotification(String message) {
+        if (tableLiveAuctions == null) {
+            return;
         }
+        String[] parts = message.split(":");
+        if (parts.length < 3) {
+            return;
+        }
+
+        String itemId = parts[1];
+        try {
+            double newPrice = Double.parseDouble(parts[2]);
+            String leader = parts.length >= 4 ? parts[3] : "";
+            Platform.runLater(() -> {
+                for (AuctionSummary a : tableLiveAuctions.getItems()) {
+                    if (itemId.equals(String.valueOf(a.getItemId()))) {
+                        a.setCurrentHighestBid(newPrice);
+                        if (!leader.isEmpty()) {
+                            a.setLeadingBidderUsername(leader);
+                        }
+                        tableLiveAuctions.refresh();
+                        AuctionSummary selected = tableLiveAuctions.getSelectionModel().getSelectedItem();
+                        if (selected != null && itemId.equals(String.valueOf(selected.getItemId()))) {
+                            updateBanner(selected);
+                        }
+                        break;
+                    }
+                }
+            });
+        } catch (NumberFormatException ignored) {
+        }
+    }
+
+    private void handleWalletUpdated(String walletJson) {
+        try {
+            WalletPayload wallet = gson.fromJson(walletJson, WalletPayload.class);
+            User currentUser = getCurrentUser();
+            if (wallet == null || currentUser == null || wallet.availableBalance() < 0) {
+                return;
+            }
+
+            currentUser.loadWallet(wallet.availableBalance(), wallet.unavailableBalance());
+            Platform.runLater(() -> updateBalanceLabels(wallet.availableBalance(), wallet.unavailableBalance()));
+        } catch (Exception e) {
+            System.err.println("Lỗi cập nhật ví từ server: " + e.getMessage());
+        }
+    }
+
+    private void handleAuctionFinishedNotification(String protocolMessage) {
+        AuctionFinishedPayload payload;
+        try {
+            payload = gson.fromJson(
+                    protocolMessage.substring("AUCTION_FINISHED:".length()),
+                    AuctionFinishedPayload.class
+            );
+        } catch (Exception e) {
+            return;
+        }
+
+        if (payload == null || !shownAuctionResultDialogs.add(payload.auctionId())) {
+            return;
+        }
+
+        String title = "Kết quả đấu giá";
+        String messageText;
+        if ("WINNER".equalsIgnoreCase(payload.role())) {
+            messageText = "Bạn đã thắng phiên đấu giá #" + payload.auctionId()
+                    + " cho sản phẩm \"" + payload.itemName() + "\" (item #" + payload.itemId() + ")"
+                    + " với giá " + String.format("%,d đ", payload.finalPrice()) + ".";
+        } else {
+            String winnerUsername = payload.winnerUsername() != null ? payload.winnerUsername() : "người mua";
+            messageText = "Sản phẩm \"" + payload.itemName() + "\" (item #" + payload.itemId() + ") của bạn"
+                    + " đã kết thúc ở phiên #" + payload.auctionId()
+                    + " với người thắng là " + winnerUsername
+                    + ", giá cuối " + String.format("%,d đ", payload.finalPrice()) + ".";
+        }
+
+        showAlert(Alert.AlertType.INFORMATION, title, messageText);
+        loadLiveData();
+        loadHistoryData();
+        updateSidebarStats();
+    }
+
+    private void handlePaymentCompletedNotification(String protocolMessage) {
+        String[] parts = protocolMessage.split(":", 5);
+        if (parts.length < 5) {
+            return;
+        }
+
+        String role = parts[1];
+        String orderId = parts[2];
+        String auctionId = parts[3];
+        long amount;
+        try {
+            amount = Long.parseLong(parts[4]);
+        } catch (NumberFormatException e) {
+            amount = 0;
+        }
+
+        String title = "Thanh toán hoàn tất";
+        String messageText;
+        if ("BUYER".equalsIgnoreCase(role)) {
+            messageText = "Bạn đã thanh toán đơn hàng #" + orderId
+                    + " của phiên đấu giá #" + auctionId + ": "
+                    + String.format("%,d đ", amount) + ".";
+        } else {
+            messageText = "Bạn đã nhận tiền cho đơn hàng #" + orderId
+                    + " của phiên đấu giá #" + auctionId + ": "
+                    + String.format("%,d đ", amount) + ".";
+        }
+
+        showAlert(Alert.AlertType.INFORMATION, title, messageText);
+        updateWalletUI();
+        loadHistoryData();
+    }
+
+    private void unregisterNotificationListener() {
+        if (notificationListener != null) {
+            ClientSocket.getInstance().removeMessageListener(notificationListener);
+            notificationListener = null;
+        }
+        shownAuctionResultDialogs.clear();
     }
 
     // ================= PHÂN QUYỀN BIDDER / SELLER =================
@@ -230,17 +439,17 @@ public class MainController implements Initializable {
     }
 
     private boolean isBidder() {
-        String role = UserSession.getRole();
-        return role != null && "Bidder".equalsIgnoreCase(role.trim());
+        String role = getCurrentRole();
+        return role != null && "BIDDER".equalsIgnoreCase(role.trim());
     }
 
     private boolean isSeller() {
-        String role = UserSession.getRole();
-        return role != null && "Seller".equalsIgnoreCase(role.trim());
+        String role = getCurrentRole();
+        return role != null && "SELLER".equalsIgnoreCase(role.trim());
     }
 
     public void updateSidebarStats() {
-        new Thread(() -> {
+        CompletableFuture.runAsync(() -> {
             int totalProducts = allAuctionsCache.size();
             long activeAuctions = countActiveFromCache();
             long totalUsers = 0;
@@ -273,7 +482,7 @@ public class MainController implements Initializable {
                 if (lblTongNguoiDung != null) lblTongNguoiDung.setText("👥 Người dùng : " + finalUsers);
                 if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + finalActive);
             });
-        }).start();
+        });
     }
 
     private long countActiveFromCache() {
@@ -314,6 +523,7 @@ public class MainController implements Initializable {
     private void openDanhSachDauGiaTab() {
         setActiveButton(btnDanhSachDauGia);
         loadLiveData();
+        updateUserInfo();
         updateSidebarStats();
         switchCenterPane(paneDanhSachDauGia);
     }
@@ -324,7 +534,7 @@ public class MainController implements Initializable {
             showAlert(Alert.AlertType.WARNING, "Không có quyền", "Chức năng đăng sản phẩm chỉ dành cho tài khoản Seller!");
             return;
         }
-        unregisterRealtimeListener();
+        unregisterNotificationListener();
         switchScene(event, "/com/auction/view/seller_product.fxml", "AuctionUET - Quản lý sản phẩm bán");
     }
 
@@ -332,6 +542,7 @@ public class MainController implements Initializable {
     public void showLichSu(ActionEvent event) {
         setActiveButton(btnLichSu);
         loadHistoryData();
+        updateUserInfo();
         updateSidebarStats();
         switchCenterPane(paneLichSuDauGia);
     }
@@ -356,8 +567,8 @@ public class MainController implements Initializable {
             lblEmailDangKy.setText(!cachedEmail.isEmpty() ? cachedEmail : "Đang tải...");
         }
         if (lblVaiTroTaiKhoan != null) {
-            String role = UserSession.getRole();
-            lblVaiTroTaiKhoan.setText(role != null ? role : "Bidder");
+            String role = getCurrentRole();
+            lblVaiTroTaiKhoan.setText(role != null ? role : "BIDDER");
         }
 
         fetchUserProfileFromServer();
@@ -367,11 +578,15 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleLogOut(ActionEvent event) {
-        unregisterRealtimeListener();
-        UserSession.clearSession();
+        unregisterNotificationListener();
+        UserSession.getInstance().cleanUserSession();
 
         try {
             URL url = getClass().getResource("/com/auction/view/login.fxml");
+            if (url == null) {
+                showAlert(Alert.AlertType.ERROR, "Lỗi đăng xuất", "Không thể tải giao diện đăng nhập");
+                return;
+            }
             Parent root = FXMLLoader.load(url);
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
 
@@ -386,6 +601,7 @@ public class MainController implements Initializable {
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Lỗi đăng xuất", "Không thể tải giao diện đăng nhập");
         }
     }
 
@@ -407,36 +623,59 @@ public class MainController implements Initializable {
     // ================= LOGIC QUẢN LÝ NGƯỜI DÙNG & ĐỔI MẬT KHẨU =================
 
     private void fetchUserProfileFromServer() {
-        new Thread(() -> {
+        User currentUser = getCurrentUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("userId", getCurrentUserId());
                 payload.addProperty("username", currentUsername);
 
                 ApiRequest req = new ApiRequest("GET_USER_PROFILE", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
-                if (res != null && res.isSuccess() && res.getData() != null) {
+                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isBlank()) {
                     JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
                     if (obj != null) {
                         if (obj.has("email") && !obj.get("email").isJsonNull()) {
                             cachedEmail = obj.get("email").getAsString();
                         }
-                        if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
-                            UserSession.setBalance(obj.get("balance").getAsDouble());
+                        if (obj.has("displayName") && !obj.get("displayName").isJsonNull()) {
+                            cachedDisplayName = obj.get("displayName").getAsString();
+                        } else if (obj.has("display_name") && !obj.get("display_name").isJsonNull()) {
+                            cachedDisplayName = obj.get("display_name").getAsString();
                         }
+
+                        long available = currentUser.getBalance();
+                        long unavailable = currentUser.getUnvailableBalance();
+                        if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
+                            available = Math.round(obj.get("balance").getAsDouble());
+                        } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
+                            available = Math.round(obj.get("availableBalance").getAsDouble());
+                        }
+                        if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
+                            unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
+                        } else if (obj.has("unavailable_balance") && !obj.get("unavailable_balance").isJsonNull()) {
+                            unavailable = Math.round(obj.get("unavailable_balance").getAsDouble());
+                        }
+                        currentUser.loadWallet(available, unavailable);
+
+                        final long finalAvailable = available;
+                        final long finalUnavailable = unavailable;
                         Platform.runLater(() -> {
+                            updateUserInfo();
+                            updateBalanceLabels(finalAvailable, finalUnavailable);
                             if (lblEmailDangKy != null) {
                                 lblEmailDangKy.setText(!cachedEmail.isEmpty() ? cachedEmail : "Chưa cập nhật");
                             }
-                            String formattedBalance = formatter.format(UserSession.getBalance());
-                            if (lblSoDuKhaDung != null) lblSoDuKhaDung.setText(formattedBalance);
-                            if (lblTongSoDu != null) lblTongSoDu.setText(formattedBalance);
                         });
                     }
                 }
             } catch (Exception ignored) {
             }
-        }).start();
+        });
     }
 
     @FXML
@@ -481,10 +720,10 @@ public class MainController implements Initializable {
             return;
         }
 
-        new Thread(() -> {
+        CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("userId", getCurrentUserId());
                 payload.addProperty("username", currentUsername);
                 payload.addProperty("oldPassword", oldPass);
                 payload.addProperty("newPassword", newPass);
@@ -502,9 +741,9 @@ public class MainController implements Initializable {
                     }
                 });
             } catch (ServiceOperationException e) {
-                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+                showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
             }
-        }).start();
+        });
     }
 
     private void resetPasswordForm() {
@@ -590,7 +829,7 @@ public class MainController implements Initializable {
     private void loadLiveData() {
         if (tableLiveAuctions == null) return;
 
-        new Thread(() -> {
+        CompletableFuture.runAsync(() -> {
             try {
                 ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
                 ApiResponse res = ApiClient.getInstance().request(req);
@@ -600,12 +839,10 @@ public class MainController implements Initializable {
                     List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
                     if (list == null) list = new ArrayList<>();
 
-                    allAuctionsCache.clear();
-                    allAuctionsCache.addAll(list);
-
+                    List<AuctionSummary> fetchedList = new ArrayList<>(list);
                     LocalDateTime now = LocalDateTime.now();
                     List<AuctionSummary> liveList = new ArrayList<>();
-                    for (AuctionSummary a : list) {
+                    for (AuctionSummary a : fetchedList) {
                         LocalDateTime end = parseDateTime(a.getEndTime());
                         String st = a.getStatus() != null ? a.getStatus() : "";
                         boolean ended = "FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "Đã kết thúc".equalsIgnoreCase(st);
@@ -614,10 +851,12 @@ public class MainController implements Initializable {
                         }
                     }
 
-                    // Nếu server trả danh sách nhưng toàn bộ đã hết hạn, vẫn hiển thị tất cả để người dùng theo dõi
-                    List<AuctionSummary> displayList = liveList.isEmpty() ? list : liveList;
+                    List<AuctionSummary> displayList = liveList.isEmpty() ? fetchedList : liveList;
 
                     Platform.runLater(() -> {
+                        allAuctionsCache.clear();
+                        allAuctionsCache.addAll(fetchedList);
+
                         ObservableList<AuctionSummary> obsList = FXCollections.observableArrayList(displayList);
                         tableLiveAuctions.setItems(obsList);
                         tableLiveAuctions.refresh();
@@ -635,7 +874,7 @@ public class MainController implements Initializable {
             } catch (ServiceOperationException e) {
                 System.err.println("Không tải được danh sách phiên đấu giá: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     private void updateBanner(AuctionSummary auction) {
@@ -669,7 +908,7 @@ public class MainController implements Initializable {
                 showAlert(Alert.AlertType.ERROR, "Lỗi", "Không tìm thấy giao diện: /com/auction/view/auction_detail.fxml");
                 return;
             }
-            unregisterRealtimeListener();
+            unregisterNotificationListener();
 
             FXMLLoader loader = new FXMLLoader(url);
             Parent root = loader.load();
@@ -727,11 +966,11 @@ public class MainController implements Initializable {
     private void loadHistoryData() {
         if (tableLichSu == null) return;
 
-        new Thread(() -> {
+        CompletableFuture.runAsync(() -> {
             List<UserBidHistoryRow> fetchedRows = new ArrayList<>();
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("userId", getCurrentUserId());
                 payload.addProperty("username", currentUsername);
 
                 ApiRequest req = new ApiRequest("GET_USER_BID_HISTORY", gson.toJson(payload));
@@ -761,7 +1000,7 @@ public class MainController implements Initializable {
                 allHistoryCache.addAll(fetchedRows);
                 applyHistoryFilter();
             });
-        }).start();
+        });
     }
 
     private void applyHistoryFilter() {
@@ -837,11 +1076,11 @@ public class MainController implements Initializable {
             return;
         }
 
-        double depositVal = amountToDeposit;
-        new Thread(() -> {
+        long depositVal = Math.round(amountToDeposit);
+        CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("userId", getCurrentUserId());
                 payload.addProperty("username", currentUsername);
                 payload.addProperty("amount", depositVal);
 
@@ -850,17 +1089,30 @@ public class MainController implements Initializable {
 
                 Platform.runLater(() -> {
                     if (res != null && res.isSuccess()) {
-                        double newBalance = UserSession.getBalance() + depositVal;
+                        User currentUser = getCurrentUser();
+                        long newBalance = getAvailableBalance() + depositVal;
+                        long unavailable = getUnavailableBalance();
+
                         try {
                             if (res.getData() != null && !res.getData().isEmpty()) {
                                 JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
-                                if (obj != null && obj.has("balance")) {
-                                    newBalance = obj.get("balance").getAsDouble();
+                                if (obj != null) {
+                                    if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
+                                        newBalance = Math.round(obj.get("balance").getAsDouble());
+                                    } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
+                                        newBalance = Math.round(obj.get("availableBalance").getAsDouble());
+                                    }
+                                    if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
+                                        unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
+                                    }
                                 }
                             }
                         } catch (Exception ignored) {
                         }
-                        UserSession.setBalance(newBalance);
+
+                        if (currentUser != null) {
+                            currentUser.loadWallet(newBalance, unavailable);
+                        }
 
                         showAlert(Alert.AlertType.INFORMATION, "Thành công",
                                 "Nạp thành công " + formatter.format(depositVal) + " VNĐ vào tài khoản " + currentUsername + "!");
@@ -874,9 +1126,9 @@ public class MainController implements Initializable {
                     }
                 });
             } catch (ServiceOperationException e) {
-                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+                showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
             }
-        }).start();
+        });
     }
 
     @FXML
@@ -887,22 +1139,22 @@ public class MainController implements Initializable {
     @FXML
     public void handleRutTien(ActionEvent event) {
         String input = txtSoTienRut != null ? txtSoTienRut.getText().trim() : "";
-        double amount = parseAmount(input);
+        long amount = Math.round(parseAmount(input));
 
         if (amount <= 0) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng nhập số tiền rút hợp lệ!");
             return;
         }
 
-        if (amount > UserSession.getBalance()) {
+        if (amount > getAvailableBalance()) {
             showAlert(Alert.AlertType.ERROR, "Thất bại", "Số dư không đủ để thực hiện rút tiền!");
             return;
         }
 
-        new Thread(() -> {
+        CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", UserSession.getUserId());
+                payload.addProperty("userId", getCurrentUserId());
                 payload.addProperty("username", currentUsername);
                 payload.addProperty("amount", amount);
 
@@ -911,17 +1163,30 @@ public class MainController implements Initializable {
 
                 Platform.runLater(() -> {
                     if (res != null && res.isSuccess()) {
-                        double newBalance = Math.max(0, UserSession.getBalance() - amount);
+                        User currentUser = getCurrentUser();
+                        long newBalance = Math.max(0L, getAvailableBalance() - amount);
+                        long unavailable = getUnavailableBalance();
+
                         try {
                             if (res.getData() != null && !res.getData().isEmpty()) {
                                 JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
-                                if (obj != null && obj.has("balance")) {
-                                    newBalance = obj.get("balance").getAsDouble();
+                                if (obj != null) {
+                                    if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
+                                        newBalance = Math.round(obj.get("balance").getAsDouble());
+                                    } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
+                                        newBalance = Math.round(obj.get("availableBalance").getAsDouble());
+                                    }
+                                    if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
+                                        unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
+                                    }
                                 }
                             }
                         } catch (Exception ignored) {
                         }
-                        UserSession.setBalance(newBalance);
+
+                        if (currentUser != null) {
+                            currentUser.loadWallet(newBalance, unavailable);
+                        }
 
                         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Rút thành công " + formatter.format(amount) + " VNĐ!");
                         if (txtSoTienRut != null) txtSoTienRut.clear();
@@ -932,24 +1197,21 @@ public class MainController implements Initializable {
                     }
                 });
             } catch (ServiceOperationException e) {
-                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+                showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
             }
-        }).start();
+        });
     }
 
     public void updateWalletUI() {
-        String formattedBalance = formatter.format(UserSession.getBalance());
-        if (lblSoDuKhaDung != null) lblSoDuKhaDung.setText(formattedBalance);
-        if (lblTongSoDu != null) lblTongSoDu.setText(formattedBalance);
-
+        updateBalanceLabels(getAvailableBalance(), getUnavailableBalance());
         fetchUserProfileFromServer();
 
         if (listLichSu != null) {
-            new Thread(() -> {
+            CompletableFuture.runAsync(() -> {
                 List<String> items = new ArrayList<>();
                 try {
                     JsonObject payload = new JsonObject();
-                    payload.addProperty("userId", UserSession.getUserId());
+                    payload.addProperty("userId", getCurrentUserId());
                     payload.addProperty("username", currentUsername);
 
                     ApiRequest req = new ApiRequest("GET_TRANSACTIONS", gson.toJson(payload));
@@ -976,7 +1238,7 @@ public class MainController implements Initializable {
                 }
 
                 Platform.runLater(() -> listLichSu.getItems().setAll(items));
-            }).start();
+            });
         }
     }
 
@@ -1042,13 +1304,32 @@ public class MainController implements Initializable {
         }
     }
 
-    private void showAlert(Alert.AlertType type, String title, String msg) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(msg);
-        alert.showAndWait();
+    private void showAlert(Alert.AlertType type, String title, String message) {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(type);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+
+            if (mainLayout != null && mainLayout.getScene() != null) {
+                Window owner = mainLayout.getScene().getWindow();
+                alert.initOwner(owner);
+                alert.initModality(Modality.WINDOW_MODAL);
+            }
+            alert.showAndWait();
+        });
     }
+
+    private record WalletPayload(long availableBalance, long unavailableBalance) {}
+
+    private record AuctionFinishedPayload(
+            String role,
+            int auctionId,
+            int itemId,
+            String itemName,
+            long finalPrice,
+            String winnerUsername
+    ) {}
 
     public static class UserBidHistoryRow {
         public final String itemName;

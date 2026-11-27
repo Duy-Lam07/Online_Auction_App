@@ -32,7 +32,7 @@ import com.auction.server.runtime.ServerNotifier;
 
 public class ServerApp
 {
-private static final int PORT = 12345;
+private static final int PORT = 8888;
     private static final String API_PREFIX = "API:";
 
     private static final ExecutorService CLIENT_EXECUTOR = new ThreadPoolExecutor(
@@ -90,7 +90,7 @@ private static final int PORT = 12345;
         BACKGROUND_SYNC_SERVICE.start();
 
         try (ServerSocket serverSocket = new ServerSocket(PORT, 200)) {
-            System.out.println("Server đang chạy trên cổng " + PORT + "...");
+            System.out.println("Server running on port: " + PORT + "...");
 
             while (true) {
                 Socket socket = serverSocket.accept();
