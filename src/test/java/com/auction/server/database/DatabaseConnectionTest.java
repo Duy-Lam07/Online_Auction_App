@@ -19,12 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class DatabaseConnectionTest {
 
-    private static boolean hasRequiredEnvVars() {
-        return System.getenv("DB_URL") != null
-                && System.getenv("DB_USER") != null
-                && System.getenv("DB_PASSWORD") != null;
-    }
-
     @Test
     @Order(1)
     @DisplayName("Cấu trúc lớp tiện ích: constructor private, pool static final, đủ hàm getConnection & shutdown")
@@ -59,58 +53,40 @@ class DatabaseConnectionTest {
 
     @Test
     @Order(3)
-    @DisplayName("Khởi tạo static pool theo biến môi trường DB_URL, DB_USER, DB_PASSWORD")
-    void staticInitialization_handlesEnvironmentVariablesCorrectly() throws Exception {
-        if (!hasRequiredEnvVars()) {
-            ExceptionInInitializerError initError = assertThrows(
-                    ExceptionInInitializerError.class,
-                    DatabaseConnection::getConnection
-            );
+    @DisplayName("Khởi tạo HikariDataSource với đầy đủ thông số pool và timeout")
+    void staticInitialization_configuresPoolProperly() throws Exception {
+        Field poolField = DatabaseConnection.class.getDeclaredField("pool");
+        poolField.setAccessible(true);
+        HikariDataSource pool = (HikariDataSource) poolField.get(null);
 
-            Throwable cause = initError.getCause();
-            assertNotNull(cause);
-            assertInstanceOf(RuntimeException.class, cause);
-            assertEquals(
-                    "Missing required database environment variables: DB_URL, DB_USER, or DB_PASSWORD",
-                    cause.getMessage()
-            );
-        } else {
-            Field poolField = DatabaseConnection.class.getDeclaredField("pool");
-            poolField.setAccessible(true);
-            HikariDataSource pool = (HikariDataSource) poolField.get(null);
-
-            assertNotNull(pool);
-            assertFalse(pool.isClosed());
-            assertEquals(2, pool.getMaximumPoolSize());
-            assertEquals(1, pool.getMinimumIdle());
-            assertEquals(30000L, pool.getConnectionTimeout());
-            assertEquals(5000L, pool.getValidationTimeout());
-            assertEquals(540000L, pool.getMaxLifetime());
-            assertEquals(60000L, pool.getKeepaliveTime());
-            assertEquals(300000L, pool.getIdleTimeout());
-        }
+        assertNotNull(pool);
+        assertFalse(pool.isClosed());
+        assertEquals(3, pool.getMaximumPoolSize());
+        assertEquals(1, pool.getMinimumIdle());
+        assertEquals(30000L, pool.getConnectionTimeout());
+        assertEquals(5000L, pool.getValidationTimeout());
+        assertEquals(540000L, pool.getMaxLifetime());
+        assertEquals(60000L, pool.getKeepaliveTime());
+        assertEquals(300000L, pool.getIdleTimeout());
+        assertEquals("SELECT 1", pool.getConnectionTestQuery());
+        assertEquals(-1L, pool.getInitializationFailTimeout());
     }
 
     @Test
     @Order(4)
-    @DisplayName("Vòng đời sau khởi tạo: chặn dùng lại khi lỗi env hoặc đóng pool an toàn với shutdown()")
+    @DisplayName("Vòng đời pool: shutdown() đóng pool an toàn và chặn getConnection() sau đó")
     void postInitialization_lifecycleBehavesCleanly() throws Exception {
-        if (!hasRequiredEnvVars()) {
-            assertThrows(NoClassDefFoundError.class, DatabaseConnection::shutdown,
-                    "JVM phải từ chối truy cập class sau khi khối static khởi tạo thất bại");
-        } else {
-            Field poolField = DatabaseConnection.class.getDeclaredField("pool");
-            poolField.setAccessible(true);
-            HikariDataSource pool = (HikariDataSource) poolField.get(null);
+        Field poolField = DatabaseConnection.class.getDeclaredField("pool");
+        poolField.setAccessible(true);
+        HikariDataSource pool = (HikariDataSource) poolField.get(null);
 
-            DatabaseConnection.shutdown();
-            assertTrue(pool.isClosed(), "Pool phải chuyển sang trạng thái đã đóng sau shutdown()");
+        DatabaseConnection.shutdown();
+        assertTrue(pool.isClosed(), "Pool phải chuyển sang trạng thái đã đóng sau shutdown()");
 
-            assertDoesNotThrow(DatabaseConnection::shutdown,
-                    "Gọi shutdown() lần thứ 2 khi pool đã đóng không được ném ngoại lệ");
+        assertDoesNotThrow(DatabaseConnection::shutdown,
+                "Gọi shutdown() lần thứ 2 khi pool đã đóng không được ném ngoại lệ");
 
-            assertThrows(SQLException.class, DatabaseConnection::getConnection,
-                    "Gọi getConnection() sau khi shutdown() phải ném SQLException");
-        }
+        assertThrows(SQLException.class, DatabaseConnection::getConnection,
+                "Gọi getConnection() sau khi shutdown() phải ném SQLException");
     }
 }

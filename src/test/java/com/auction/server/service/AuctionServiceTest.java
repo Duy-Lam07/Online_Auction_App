@@ -7,6 +7,7 @@ import com.auction.common.dto.ProductAuctionInfo;
 import com.auction.common.moder.auctions.Auction;
 import com.auction.common.moder.auctions.AuctionStatus;
 import com.auction.common.moder.items.Item;
+import com.auction.common.moder.items.ItemFactory;
 import com.auction.common.moder.users.Bidder;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.UserDAO;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -295,19 +297,32 @@ class AuctionServiceTest {
             Constructor<?> first = constructors[0];
             first.setAccessible(true);
             Class<?>[] paramTypes = first.getParameterTypes();
-            Object[] args = new Object[paramTypes.length];
-            for (int i = 0; i < paramTypes.length; i++) {
-                Class<?> type = paramTypes[i];
-                if (type == int.class) args[i] = 0;
-                else if (type == long.class) args[i] = 0L;
-                else if (type == double.class) args[i] = 0.0;
-                else if (type == float.class) args[i] = 0.0f;
-                else if (type == boolean.class) args[i] = false;
+            Object[] args = buildConstructorArgs(paramTypes, false);
+            try {
+                instance = clazz.cast(first.newInstance(args));
+            } catch (InvocationTargetException e) {
+                Object[] emailArgs = buildConstructorArgs(paramTypes, true);
+                instance = clazz.cast(first.newInstance(emailArgs));
             }
-            instance = clazz.cast(first.newInstance(args));
         }
         initializeEmptyCollections(instance);
         return instance;
+    }
+
+    private Object[] buildConstructorArgs(Class<?>[] paramTypes, boolean useEmailStrings) {
+        Object[] args = new Object[paramTypes.length];
+        for (int i = 0; i < paramTypes.length; i++) {
+            Class<?> type = paramTypes[i];
+            if (type == int.class || type == Integer.class) args[i] = 1;
+            else if (type == long.class || type == Long.class) args[i] = 0L;
+            else if (type == double.class || type == Double.class) args[i] = 0.0;
+            else if (type == float.class || type == Float.class) args[i] = 0.0f;
+            else if (type == boolean.class || type == Boolean.class) args[i] = true;
+            else if (type == String.class) {
+                args[i] = useEmailStrings ? ("user" + i + "@test.com") : ("val-" + i);
+            }
+        }
+        return args;
     }
 
     private void initializeEmptyCollections(Object target) throws IllegalAccessException {
@@ -343,8 +358,8 @@ class AuctionServiceTest {
         }
     }
 
-    private Item buildItem(String id) throws Exception {
-        Item item = instantiate(Item.class);
+    private Item buildItem(String id) {
+        Item item = ItemFactory.createNewItem("ELECTRONICS", "Item " + id, "Description");
         setFieldIfExists(item, "id", id);
         return item;
     }
@@ -358,18 +373,14 @@ class AuctionServiceTest {
 
     private Auction buildAuction(String id, Item item, AuctionStatus status,
                                  double currentBid, double stepPrice,
-                                 LocalDateTime endTime, Bidder leadingBidder) throws Exception {
-        Auction auction = instantiate(Auction.class);
+                                 LocalDateTime endTime, Bidder leadingBidder) {
+        LocalDateTime startTime = LocalDateTime.now().minusMinutes(10);
+        LocalDateTime safeEndTime = endTime.isAfter(startTime) ? endTime : startTime.plusMinutes(5);
+        Auction auction = new Auction(item, currentBid, stepPrice, startTime, safeEndTime,
+                status, currentBid, leadingBidder);
         setFieldIfExists(auction, "id", id);
-        setFieldIfExists(auction, "item", item);
         setFieldIfExists(auction, "sellerId", "seller-owner");
-        setFieldIfExists(auction, "status", status);
-        setFieldIfExists(auction, "currentHighestBid", currentBid);
-        setFieldIfExists(auction, "startingPrice", currentBid);
-        setFieldIfExists(auction, "stepPrice", stepPrice);
-        setFieldIfExists(auction, "startTime", LocalDateTime.now().minusMinutes(10));
         setFieldIfExists(auction, "endTime", endTime);
-        setFieldIfExists(auction, "leadingBidder", leadingBidder);
         return auction;
     }
 
@@ -378,7 +389,7 @@ class AuctionServiceTest {
 
         @Test
         @DisplayName("createAuction kiểm tra tham số đầu vào và chống tạo trùng item")
-        void createAuction_validatesInputsAndDuplicateItem() throws Exception {
+        void createAuction_validatesInputsAndDuplicateItem() {
             Item item = buildItem("item-1");
             Auction auction = buildAuction("auc-1", item, getInitialNonRunningStatus(), 100_000, 10_000,
                     LocalDateTime.now().plusHours(1), null);
@@ -399,7 +410,7 @@ class AuctionServiceTest {
 
         @Test
         @DisplayName("createAuction tạo phiên thành công với bước giá mặc định và tùy chỉnh")
-        void createAuction_succeedsWithDefaultAndCustomStepPrice() throws Exception {
+        void createAuction_succeedsWithDefaultAndCustomStepPrice() {
             Item item1 = buildItem("item-10");
             Auction a1 = buildAuction("a1", item1, getInitialNonRunningStatus(), 200_000, 0,
                     LocalDateTime.now().plusHours(2), null);
@@ -423,7 +434,7 @@ class AuctionServiceTest {
 
         @Test
         @DisplayName("placeBid từ chối khi phiên chưa chạy, đã hết giờ hoặc không tồn tại")
-        void placeBid_rejectsInvalidOrInactiveAuction() throws Exception {
+        void placeBid_rejectsInvalidOrInactiveAuction() {
             assertThrows(IllegalArgumentException.class,
                     () -> auctionService.placeBid("", "b-1", 500_000));
             assertThrows(IllegalArgumentException.class,
@@ -567,7 +578,7 @@ class AuctionServiceTest {
 
         @Test
         @DisplayName("Các hàm truy vấn đồng bộ trạng thái và xử lý ngoại lệ an toàn ở getRecentSoldAuctions")
-        void queryMethods_syncStatusesAndHandleErrorsGracefully() throws Exception {
+        void queryMethods_syncStatusesAndHandleErrorsGracefully() {
             Auction a = buildAuction("auc-99", buildItem("i-99"),
                     AuctionStatus.RUNNING, 100_000, 10_000, LocalDateTime.now().plusHours(1), null);
             auctionDAO.auctions.put("auc-99", a);
