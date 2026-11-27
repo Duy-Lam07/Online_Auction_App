@@ -1,0 +1,1018 @@
+﻿
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\AdminRecordDTO.java ====================
+package com.auction.common;
+
+import java.io.Serializable;
+
+public class AdminRecordDTO implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private final int id;
+    private final String productName;
+    private final String category;
+    private final double currentPrice;
+    private final String sellerName;
+    private final String status;
+    private final String endTime;
+
+    public AdminRecordDTO(int id, String productName, String category,
+                          double currentPrice, String sellerName,
+                          String status, String endTime) {
+        this.id = id;
+        this.productName = productName;
+        this.category = category;
+        this.currentPrice = currentPrice;
+        this.sellerName = sellerName;
+        this.status = status;
+        this.endTime = endTime;
+    }
+
+    public int getId() { return id; }
+    public String getProductName() { return productName; }
+    public String getCategory() { return category; }
+    public double getCurrentPrice() { return currentPrice; }
+    public String getSellerName() { return sellerName; }
+    public String getStatus() { return status; }
+    public String getEndTime() { return endTime; }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\dto\AuctionSummary.java ====================
+package com.auction.common.dto;
+
+import java.io.Serializable;
+
+public class AuctionSummary implements Serializable {
+    private String auctionId;
+    private final String itemId;
+    private final String itemName;
+    private final String description;
+    private final String category;
+    private final String imageUrl;
+    private final double startingPrice;
+
+    private double currentHighestBid;
+    private String leadingBidderUsername;
+
+    private final double stepPrice;
+    private final String startTime;
+    private final String endTime;
+    private final String status;
+    private int bidCount;
+
+    public AuctionSummary(
+            String auctionId, String itemId, String itemName, String description,
+            String category, String imageUrl, double startingPrice, double currentHighestBid,
+            double stepPrice, String startTime, String endTime, String status, String leadingBidderUsername
+    ) {
+        this.auctionId = auctionId;
+        this.itemId = itemId;
+        this.itemName = itemName;
+        this.description = description;
+        this.category = category;
+        this.imageUrl = imageUrl;
+        this.startingPrice = startingPrice;
+        this.currentHighestBid = currentHighestBid;
+        this.stepPrice = stepPrice;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+        this.leadingBidderUsername = leadingBidderUsername;
+    }
+
+    //  Setter
+    public void setAuctionId(String auctionId) { this.auctionId = auctionId; }
+    public void setCurrentHighestBid(double currentHighestBid) { this.currentHighestBid = currentHighestBid; }
+    public void setLeadingBidderUsername(String leadingBidderUsername) { this.leadingBidderUsername = leadingBidderUsername; }
+    public void setBidCount(int bidCount) { this.bidCount = bidCount; }
+
+    // Getter
+    public int getBidCount() { return bidCount; }
+    public String getAuctionId() { return auctionId; }
+    public String getItemId() { return itemId; }
+    public String getItemName() { return itemName; }
+    public String getDescription() { return description; }
+    public String getCategory() { return category; }
+    public String getImageUrl() { return imageUrl; }
+    public double getStartingPrice() { return startingPrice; }
+    public double getCurrentHighestBid() { return currentHighestBid; }
+    public double getStepPrice() { return stepPrice; }
+    public String getStartTime() { return startTime; }
+    public String getEndTime() { return endTime; }
+    public String getStatus() { return status; }
+    public String getLeadingBidderUsername() { return leadingBidderUsername; }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\dto\BidHistoryPoint.java ====================
+package com.auction.common.dto;
+
+import java.io.Serializable;
+
+public class BidHistoryPoint implements Serializable{
+    private final double amount;
+    private final String bidTime;
+    private final String bidderUsername;
+
+    public BidHistoryPoint(double amount, String bidTime, String bidderUsername){
+        this.amount = amount;
+        this.bidTime = bidTime;
+        this.bidderUsername = bidderUsername;
+    }
+
+    public double getAmount(){return amount;}
+    public String getBidTime(){return bidTime;}
+    public String getBidderUsername(){return bidderUsername;}
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\dto\DashboardStatsDTO.java ====================
+package com.auction.common.dto;
+
+import java.io.Serializable;
+
+public class DashboardStatsDTO implements  Serializable{
+    private static final long serialVersionUID = 1L;
+
+    private int totalAuctions;
+    private int activeAuction;
+    private int pendingAuction;
+    private int completedAuctions;
+    private long totalRevenue;
+
+    public DashboardStatsDTO(
+        int totalAuctions,
+        int activeAuction,
+        int pendingAuction,
+        int completedAuctions,
+        long totalRevenue
+    ){
+        this.totalAuctions = totalAuctions;
+        this.activeAuction = activeAuction;
+        this.pendingAuction = pendingAuction;
+        this.completedAuctions = completedAuctions;
+        this.totalRevenue = totalRevenue;
+    }
+
+    public int getTotalAuctions(){return totalAuctions;}
+    public int getActiveAuction(){return activeAuction;}
+    public int getPendingAuction(){return pendingAuction;}
+    public int getCompleteAuctions(){return completedAuctions;}
+    public long getTotalRevenue(){return totalRevenue;}
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\dto\ProductAuctionInfo.java ====================
+package com.auction.common.dto;
+
+import java.time.LocalDateTime;
+
+public class ProductAuctionInfo {
+    private final String itemId;
+    private final double currentPrice;
+    private final LocalDateTime startTime;
+    private final LocalDateTime endTime;
+    private final String status;
+
+    public ProductAuctionInfo(
+            String itemId,
+            double currentPrice,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            String status
+    ) {
+        this.itemId = itemId;
+        this.currentPrice = currentPrice;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+    }
+
+    public String getItemId() {
+        return itemId;
+    }
+
+    public double getCurrentPrice() {
+        return currentPrice;
+    }
+
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\dto\Transaction.java ====================
+package com.auction.common.dto;
+
+import java.io.Serializable;
+
+public class Transaction implements Serializable {
+    private int orderId;
+    private int auctionId;
+    private String productName;
+    private String sellerId;
+    private String winnerId;
+    private double finalPrice;
+    private String status;
+    private String createdAt;
+
+    // Constructor rá»—ng (Báº¯t buá»™c pháº£i cÃ³ Ä‘á»ƒ thÆ° viá»‡n Gson cÃ³ thá»ƒ parse JSON)
+    public Transaction() {
+    }
+
+    public Transaction(int orderId, int auctionId, String productName, String sellerId,
+                       String winnerId, double finalPrice, String status, String createdAt) {
+        this.orderId = orderId;
+        this.auctionId = auctionId;
+        this.productName = productName;
+        this.sellerId = sellerId;
+        this.winnerId = winnerId;
+        this.finalPrice = finalPrice;
+        this.status = status;
+        this.createdAt = createdAt;
+    }
+
+    public int getOrderId() { return orderId; }
+    public void setOrderId(int orderId) { this.orderId = orderId; }
+
+    public int getAuctionId() { return auctionId; }
+    public void setAuctionId(int auctionId) { this.auctionId = auctionId; }
+
+    public String getProductName() { return productName; }
+    public void setProductName(String productName) { this.productName = productName; }
+
+    public String getSellerId() { return sellerId; }
+    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
+
+    public String getWinnerId() { return winnerId; }
+    public void setWinnerId(String winnerId) { this.winnerId = winnerId; }
+
+    public double getFinalPrice() { return finalPrice; }
+    public void setFinalPrice(double finalPrice) { this.finalPrice = finalPrice; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\dto\UserProfileDTO.java ====================
+package com.auction.common.dto;
+
+public class UserProfileDTO {
+    private String userId;
+    private String username;
+    private String displayName;
+    private String gender;
+    private String fullName;
+    private String phone;
+    private String email;
+    private String address;
+
+    public UserProfileDTO() {}
+
+    public UserProfileDTO(String userId, String username, String displayName,
+                          String gender, String fullName, String phone,
+                          String email, String address) {
+        this.userId = userId;
+        this.username = username;
+        this.displayName = displayName;
+        this.gender = gender;
+        this.fullName = fullName;
+        this.phone = phone;
+        this.email = email;
+        this.address = address;
+    }
+
+    public String getUserId()       { return userId; }
+    public void setUserId(String v) { this.userId = v; }
+
+    public String getUsername()       { return username; }
+    public void setUsername(String v) { this.username = v; }
+
+    public String getDisplayName()       { return displayName; }
+    public void setDisplayName(String v) { this.displayName = v; }
+
+    public String getGender()       { return gender; }
+    public void setGender(String v) { this.gender = v; }
+
+    public String getFullName()       { return fullName; }
+    public void setFullName(String v) { this.fullName = v; }
+
+    public String getPhone()       { return phone; }
+    public void setPhone(String v) { this.phone = v; }
+
+    public String getEmail()       { return email; }
+    public void setEmail(String v) { this.email = v; }
+
+    public String getAddress()       { return address; }
+    public void setAddress(String v) { this.address = v; }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\Entity.java ====================
+package com.auction.common.moder;
+
+import java.util.UUID;
+import java.util.Objects;
+
+public abstract class Entity {
+    private final String id;
+    protected Entity(){
+        this.id=UUID.randomUUID().toString();
+    }
+    protected Entity(String id){
+        if(id == null || id.isBlank()){
+            throw new IllegalArgumentException("id khÃ´ng Ä‘Æ°á»£c null hoáº·c rá»—ng");
+        }
+        this.id=id;
+    }
+    public String getId(){
+        return id;
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\auctions\Auction.java ====================
+package com.auction.common.moder.auctions;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import com.auction.common.moder.users.Bidder;
+import com.auction.common.moder.items.Item;
+
+
+public class Auction {
+    private final Item item;//mÃ³n hÃ ng cá»§a phiÃªn
+    private final LocalDateTime startTime;//thá»i Ä‘iá»ƒm báº¯t Ä‘áº§u
+    private final double startingPrice;//giÃ¡ khá»Ÿi Ä‘iá»ƒm
+    private final double stepPrice;//bÆ°á»›c giÃ¡
+    private LocalDateTime endTime;//thá»i Ä‘iá»ƒm káº¿t thÃºc, cÃ³ thá»ƒ gia háº¡n thÃªm
+
+    private AuctionStatus status;//tráº¡ng thÃ¡i hiá»‡n táº¡i cá»§a phiÃªn
+    private double currentHighestBid;// giÃ¡ cao nháº¥t hiá»‡n táº¡i
+    private Bidder leadingBidder;//ngÆ°á»i Ä‘ang dáº«n Ä‘áº§u
+
+    private final List<BidTransaction> bidHistory; //lá»‹ch sá»­ cÃ¡c láº§n bid
+
+    public Auction(Item item, double startingPrice, LocalDateTime startTime, LocalDateTime endTime){// constructor táº¡o phiÃªn
+        this(item, startingPrice, 0, startTime, endTime);//máº·c Ä‘á»‹nh stepPrice = 0;
+    }
+
+    //constructor vá»›i stepPrice
+
+    public Auction(Item item, double startingPrice, double stepPrice, LocalDateTime startTime, LocalDateTime endTime){
+        if(item == null){ //Kiá»ƒm tra item khÃ´ng Ä‘Æ°á»£c null
+            throw new IllegalArgumentException("Item khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(startingPrice < 0){//kiá»ƒm tra giÃ¡ khá»Ÿi Ä‘iá»ƒm khÃ´ng Ã¢m
+            throw new IllegalArgumentException("GiÃ¡ khá»Ÿi Ä‘iá»ƒm pháº£i lá»›n hÆ¡n 0."); //bÃ¡o lá»—i náº¿u giÃ¡ Ã¢m
+        }
+        if(stepPrice < 0){//kiá»ƒm tra bÆ°á»›c giÃ¡ khÃ´ng Ã¢m
+            throw new IllegalArgumentException("BÆ°á»›c giÃ¡ pháº£i lá»›n hÆ¡n báº±ng 0.");//bÃ¡o lá»—i náº¿u bÆ°á»›c giÃ¡ Ã¢m
+        }
+        if(startTime == null || endTime == null){//kiá»ƒm tra thá»i gian khÃ´ng Ä‘Æ°á»£c null
+            throw new IllegalArgumentException("Thá»i gian báº¯t Ä‘Ã u vÃ  káº¿t thÃºc khÃ´ng Ä‘Æ°á»£c null.");//bÃ¡o lá»—i náº¿u thiáº¿u thá»i gian
+        }
+        if(!endTime.isAfter(startTime)){//kiá»ƒm tra endTime pháº£i sau startTime
+            throw new IllegalArgumentException("Thá»i gian káº¿t thÃºc pháº£i sau thá»i gian báº¯t Ä‘áº§u.");//bÃ¡o lá»—i náº¿u thá»i gian sai
+        }
+
+        this.item = item;// gÃ¡n mÃ³n hÃ ng cho phiÃªn
+        this.startingPrice = startingPrice;//giÃ¡n giÃ¡ khá»Ÿi Ä‘iá»ƒm
+        this.stepPrice = stepPrice;//gÃ¡n bÆ°á»›c giÃ¡
+        this.startTime = startTime;//gÃ¡n thá»i gian báº¯t Ä‘áº§u
+        this.endTime = endTime;//gÃ¡n thá»i gian káº¿t thÃºc
+        this.status = AuctionStatus.OPEN;//tráº¡ng thÃ¡i ban Ä‘áº§u lÃ  OPEN
+        this.currentHighestBid = startingPrice;//lÃºc Ä‘áº§u giÃ¡ cao nháº¥t = giÃ¡ khá»Ÿi Ä‘iá»ƒm
+        this.leadingBidder = null;//ban Ä‘áº§u chÆ°a cÃ³ ai dáº«n Ä‘áº§u
+        this.bidHistory = new ArrayList<>();//khá»Ÿi táº¡o lá»‹ch sá»­ bid rá»—ng
+    }
+    public Auction(
+        Item item,
+        double startingPrice,
+        double stepPrice,
+        LocalDateTime startTime,
+        LocalDateTime endTime,
+        AuctionStatus status,
+        double currentHighestBid,
+        Bidder leadingBidder
+    ){
+        if(item == null){
+            throw new IllegalArgumentException("Item khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(startingPrice < 0){
+            throw new IllegalArgumentException("GiÃ¡ khá»Ÿi Ä‘iá»ƒm pháº£i lá»›n hÆ¡n hoáº·c báº±ng 0.");
+        }
+        if(stepPrice < 0){
+            throw new IllegalArgumentException("BÆ°á»›c giÃ¡ pháº£i lá»›n hÆ¡n hoáº·c báº±ng 0.");
+        }
+        if(startTime == null || endTime == null){
+            throw new IllegalArgumentException("Thá»i gian báº¯t Ä‘áº§u vÃ  káº¿t thÃºc khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(!endTime.isAfter(startTime)){
+            throw new IllegalArgumentException("Thá»i gian káº¿t thÃºc pháº£i sau thá»i gian báº¯t Ä‘áº§u.");
+        }
+        if(status == null){
+            throw new IllegalArgumentException("Tráº¡ng thÃ¡i khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(currentHighestBid < startingPrice){
+            throw new IllegalArgumentException("GiÃ¡ cao nháº¥t hiá»‡n táº¡i pháº£i lá»›n hÆ¡n hoáº·c báº±ng giÃ¡ khá»Ÿi Ä‘iá»ƒm.");
+        }
+        if(status == AuctionStatus.PAID && leadingBidder == null){
+            throw new IllegalArgumentException("PhiÃªn Ä‘Ã£ thanh toÃ¡n pháº£i cÃ³ ngÆ°á»i tháº¯ng.");
+        }
+        this.item = item;
+        this.startingPrice = startingPrice;
+        this.stepPrice = stepPrice;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+        this.currentHighestBid = currentHighestBid;
+        this.leadingBidder = leadingBidder;
+        this.bidHistory = new ArrayList<>();
+    }
+    public Auction(Item item, double startingPrice, LocalDateTime startTime, LocalDateTime endTime, AuctionStatus status, double currentHighestBid, Bidder leadingBidder){
+        this(item, startingPrice, 0, startTime, endTime, status, currentHighestBid, leadingBidder);
+    }
+    public Item getItem(){
+        return item;//láº¥y item cá»§a phiÃªn
+    }
+    public double getStartingPrice(){
+        return startingPrice;//Láº¥y giÃ¡ khá»Ÿi Ä‘iá»ƒm cá»§a phiÃªn
+    }
+    public LocalDateTime getStartTime(){
+        return startTime;//láº¥y thá»i Ä‘iá»ƒm báº¯t Ä‘áº§u cá»§a phiÃªn
+    }
+    public LocalDateTime getEndTime(){
+        return endTime;//láº¥y thá»i Ä‘iá»ƒm káº¿t thÃºc cá»§a phiÃªn
+    }
+    public AuctionStatus getStatus(){
+        return status;//láº¥y tráº¡ng thÃ¡i cá»§a phiÃªn
+    }
+    public double getCurrentHighestBid(){
+        return currentHighestBid;//láº¥y giÃ¡ cao nháº¥t hiá»‡n táº¡i
+    }
+    public Bidder getLeadingBidder(){
+        return leadingBidder;//láº¥y ngÆ°á»i Ä‘ang dáº«n Ä‘áº§u
+    }
+    public double getStepPrice(){
+        return stepPrice;//láº¥y bÆ°á»›c giÃ¡
+    }
+    public double getMinimumNextBid(){
+        return currentHighestBid + stepPrice;//giÃ¡ tá»‘i thiá»ƒu cho láº§n bid tiáº¿p theo
+    }
+    public List<BidTransaction> getBidHistory(){
+        return Collections.unmodifiableList(bidHistory);//láº¥y lá»‹ch sá»­ bid
+    }
+    public boolean hasWinner(){
+        return leadingBidder != null;//kiá»ƒm tra cÃ³ ngÆ°á»i dáº«n Ä‘áº§u chÆ°a
+    }
+    public boolean isStarted(LocalDateTime now){//kiá»ƒm tra phiÃªn Ä‘Ã£ báº¯t Ä‘áº§u chÆ°a
+        if(now == null){
+            throw new IllegalArgumentException("Thá»i gian kiá»ƒm tra khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        return !now.isBefore(startTime);
+    }
+    public boolean isEnded(LocalDateTime now){//kiá»ƒm tra phiÃªn Ä‘Ã£ káº¿t thÃºc chÆ°a
+        if(now == null){
+            throw new IllegalArgumentException("thá»i gian kiá»ƒm tra khÃ´ng Ä‘Æ°á»£c null");
+        }
+        return !now.isBefore(endTime);
+    }
+    public Boolean isOpenForBidding(LocalDateTime now){//Kiá»ƒm tra cÃ³ thá»ƒ nháº­n bid khÃ´ng
+        if(now == null){
+            throw new IllegalArgumentException("Thá»i gian kiá»ƒm tra khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        return (status == AuctionStatus.OPEN || status == AuctionStatus.RUNNING) && !now.isBefore(startTime) && now.isBefore(endTime);
+    }
+    public synchronized void startAuction(LocalDateTime now){//báº¯t Ä‘áº§u phiÃªn Ä‘áº¥u giÃ¡
+        if(now == null){
+            throw new IllegalArgumentException("Thá»i Ä‘iá»ƒm kiá»ƒm tra khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(status == AuctionStatus.CANCELED){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ bá»‹ há»§y.");
+        }
+        if(status == AuctionStatus.FINISHED || status == AuctionStatus.PAID){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ káº¿t thÃºc.");
+        }
+        if(status == AuctionStatus.RUNNING){
+            return ;
+        }
+        if(now.isBefore(startTime)){
+            throw new IllegalStateException("PhiÃªn Ä‘áº¥u giÃ¡ chÆ°a Ä‘áº¿n thá»i gian báº¯t Ä‘áº§u.");
+        }
+        if(!now.isBefore(endTime)){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ quÃ¡ thá»i gian káº¿t thÃºc");
+        }
+        status = AuctionStatus.RUNNING;
+    }
+    public synchronized void placeBid(Bidder bidder, double amount, LocalDateTime bidTime){
+        if(bidder == null){
+            throw new IllegalArgumentException("Bidder KhÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(bidTime == null){
+            throw new IllegalArgumentException("Thá»i gian khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(amount <= 0){
+            throw new IllegalArgumentException("Sá»‘ tiá»n bid pháº£i lá»›n hÆ¡n 0.");
+        }
+
+        //kiá»ƒm tra tráº¡ng thÃ¡i terminal - fail fast, rÃµ rÃ ng
+        if(status == AuctionStatus.CANCELED){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ bid trÃªn phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ bá»‹ há»§y.");
+        }
+        if(status == AuctionStatus.PAID){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ bid trÃªn phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ thanh toÃ¡n.");
+        }
+        if(status == AuctionStatus.FINISHED){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ bid trÃªn phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ káº¿t thÃºc.");
+        }
+
+        //kiá»ƒm tra cá»­a sá»• thá»i gian - tÃ¡ch biá»‡t khá»Ÿi kiá»ƒm tra status
+        if(bidTime.isBefore(startTime)){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ bid trÆ°á»›c thá»i gian báº¯t Ä‘áº§u phiÃªn Ä‘áº¥u giÃ¡");
+        }
+        if(!bidTime.isBefore(endTime)){
+            //Auction Ä‘Ã£ háº¿t giá» nhÆ°ng status chÆ°a Ä‘Æ°á»£c cáº­p nháº­t (background chÆ°a ká»‹p cháº¡y)
+            // -> tá»± chuyá»ƒn sang FINISHED ngay táº¡i Ä‘Ã¢y Ä‘á»ƒ trÃ¡nh trÃ´i
+            status = AuctionStatus.FINISHED;
+            throw new IllegalStateException("KhÃ´ng thá»ƒ bid sau thá»i gian káº¿t thÃºc phiÃªn Ä‘áº¥u giÃ¡.");
+        }
+        //kiá»ƒm tra bÆ°á»›c giÃ¡ tá»‘i thiá»ƒu
+        double minimumBid = getMinimumNextBid();
+        if(amount < minimumBid){
+            throw new IllegalArgumentException(
+                "GiÃ¡ bid pháº£i Ã­t nháº¥t lÃ : "+minimumBid + " (GiÃ¡ cao nháº¥t hiá»‡n táº¡i lÃ : " + currentHighestBid + ", bÆ°á»›c giÃ¡: " + stepPrice + ")"
+            );
+        }
+        //OPEN -> RUNNING khi cÃ³ bid Ä‘áº§u tiÃªn (behaviour giá»¯ nguyÃªn theo thiáº¿t káº¿ gá»‘c)
+        if(status == AuctionStatus.OPEN){
+            status = AuctionStatus.RUNNING;
+        }
+        BidTransaction transaction = new BidTransaction(bidder, amount, bidTime);
+        bidHistory.add(transaction);
+        currentHighestBid = amount;
+        leadingBidder = bidder;
+    }
+    public synchronized void closeAuction(LocalDateTime now){
+        closeAuction(now, false);
+    }
+    
+    public synchronized void closeAuction(LocalDateTime now, boolean force){
+        if(now == null){
+            throw new IllegalArgumentException("Thá»i gian kiá»ƒm tra khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(status == AuctionStatus.CANCELED){
+            throw new IllegalStateException("PhiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ bá»‹ há»§y nÃªn khÃ´ng thá»ƒ Ä‘Ã³ng.");
+        }
+        if(status == AuctionStatus.PAID){
+            throw new IllegalStateException("PhiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ Ä‘Æ°á»£c thanh toÃ¡n.");
+        }
+        if(status == AuctionStatus.FINISHED){
+            return;//lÅ©y Ä‘áº³ng
+        }
+        if(!force && now.isBefore(endTime)){
+            //chá»‰ throw khi khÃ´ng pháº£i force-close
+            //force=true dÃ¹ng cho backgroundSync (DB Ä‘Ã£ FINISHED) vÃ  admin emergency close.
+            throw new IllegalStateException("KhÃ´ng thá»ƒ Ä‘Ã³ng phiÃªn Ä‘áº¥u giÃ¡ trÆ°á»›c thá»i gian káº¿t thÃºc.");
+        }
+
+        status = AuctionStatus.FINISHED;
+    }
+    public synchronized void cancelAuction(){//há»§y phiÃªn Ä‘áº¥u giÃ¡
+        if(status == AuctionStatus.FINISHED || status == AuctionStatus.PAID){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ há»§y phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ káº¿t thÃºc.");
+        }
+        if(status == AuctionStatus.CANCELED){
+            return;
+        }
+
+        status = AuctionStatus.CANCELED;
+    }
+    public synchronized boolean finishIfExpired(LocalDateTime now){
+        if(now == null){
+            throw new IllegalArgumentException("Thá»i Ä‘iá»ƒm kiá»ƒm tra khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if((status == AuctionStatus.OPEN || status == AuctionStatus.RUNNING) && !now.isBefore(endTime)){
+            status = AuctionStatus.FINISHED;
+            return true;
+        }
+        return false;
+    }
+    public synchronized void markAsPaid(){//Ä‘Ã¡nh dáº¥u phiÃªn Ä‘Ã£ thanh toÃ¡n
+        if(status != AuctionStatus.FINISHED){
+            throw new IllegalStateException("PhiÃªn Ä‘áº¥u giÃ¡ pháº£i á»Ÿ tráº¡ng thÃ¡i FINISHED trÆ°á»›c khi Ä‘Ã¡nh dáº¥u PAID");
+        }
+        if(!hasWinner()){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ Ä‘Ã¡nh dáº¥u PAID vÃ¬ phiÃªn Ä‘áº¥u giÃ¡ khÃ´ng cÃ³ ngÆ°á»i chiáº¿n tháº¯ng.");
+        }
+
+        status = AuctionStatus.PAID;
+    }
+    public synchronized void extendEndTime(LocalDateTime newEndTime){//gia háº¡n thá»i gian káº¿t thÃºc
+        if(newEndTime == null){
+            throw new IllegalArgumentException("Thá»i gian káº¿t thÃºc khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(status == AuctionStatus.FINISHED || status == AuctionStatus.PAID || status == AuctionStatus.CANCELED){
+            throw new IllegalStateException("KhÃ´ng thá»ƒ gia háº¡n phiÃªn Ä‘áº¥u giÃ¡ Ä‘Ã£ Ä‘Ã³ng.");
+        }
+        if(!newEndTime.isAfter(endTime)){
+            throw new IllegalArgumentException("Thá»i gian káº¿t thÃºc má»›i pháº£i sau thá»i gian káº¿t thÃºc hiá»‡n táº¡i.");
+        }
+
+        this.endTime = newEndTime;
+    }
+    @Override
+    public String toString(){
+        return "Auction{" +
+                "item=" + item.getName() +
+                ", startingPrice=" + startingPrice +
+                ", startTime=" + startTime +
+                ", endTime=" + endTime +
+                ", status=" + status +
+                ", currentHighestBid=" + currentHighestBid +
+                ", leadingBidder=" + (leadingBidder != null ? leadingBidder.getUsername() : "none") +
+                ", bidCount=" + bidHistory.size() +
+                '}';
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\auctions\AuctionStatus.java ====================
+package com.auction.common.moder.auctions;
+
+public enum AuctionStatus {
+    OPEN,
+    RUNNING,
+    FINISHED,
+    PAID,
+    CANCELED
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\auctions\BidTransaction.java ====================
+package com.auction.common.moder.auctions;
+
+import com.auction.common.moder.users.Bidder;
+
+import java.time.LocalDateTime;
+
+public class BidTransaction {
+    private final String bidderId;
+    private final String bidderUsername;
+    private final double amount;
+    private final LocalDateTime bidTime;
+    public BidTransaction(Bidder bidder, double amount, LocalDateTime bidTime){
+        if(bidder == null){
+            throw new IllegalArgumentException("Bidder khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        if(amount <= 0){
+            throw new IllegalArgumentException("Sá»‘ tiá»n bid pháº£i lá»›n hÆ¡n 0.");
+        }
+        if(bidTime == null){
+            throw new IllegalArgumentException("Thá»i gian bid khÃ´ng Ä‘Æ°á»£c null.");
+        }
+        this.bidderId = bidder.getId();
+        this.bidderUsername = bidder.getUsername();
+        this.amount = amount;
+        this.bidTime = bidTime;
+    }
+    public String getBidderId(){
+        return bidderId;
+    }
+    public String getBidderUsername(){
+        return bidderUsername;
+    }
+    public double getAmount(){
+        return amount;
+    }
+    public LocalDateTime getBidTime(){
+        return bidTime;
+    }
+    @Override 
+    public String toString(){
+        return "Bidtransaction{" +
+                "bidderId=' " + bidderUsername + '\'' +
+                ", amount=" + amount +
+                ", bidTime=" + bidTime +
+                '}';
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Art.java ====================
+package com.auction.common.moder.items;
+
+public class Art extends Item{
+    private String artist;
+    private int creationYear;
+    public Art(String name, String description, String artist, int creationYear){
+        super(name, description, "ART");
+        this.artist = artist;
+        this.creationYear = creationYear;
+    }
+    public Art(String id, String name, String description, String artist, int creationYear){
+        super(id, name, description, "ART");
+        this.artist = artist;
+        this.creationYear = creationYear;
+    }
+    public String getArtist(){return this.artist;}
+    public void setArtist(String artist){this.artist = artist;}
+    public int getCreationYear(){return this.creationYear;}
+    public void setCreationYear(int creationYear){this.creationYear = creationYear;}
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Electronics.java ====================
+package com.auction.common.moder.items;
+
+public class Electronics extends Item {
+    private String brand;
+    private int warrantyMonths;
+    public Electronics(String name, String description, String brand, int warrantyMonths){
+        super(name, description,"ELECTRONICS");
+        this.brand = brand;
+        this.warrantyMonths = warrantyMonths;
+    }
+    public Electronics(String id, String name, String description, String brand, int warrantyMoths){
+        super(id, name, description, "ELECTRONICS");
+        this.brand = brand;
+        this.warrantyMonths = warrantyMoths;
+    }
+    public String getBrand(){ return brand;}
+    public void setBrand(String brand){this.brand = brand;}
+    public int getWarrantyMonths(){return warrantyMonths;}
+    public void setWarrantyMonths(int warrantyMoths){
+        if(warrantyMoths<0){
+            throw new IllegalArgumentException("Thá»i Gian Báº£o HÃ nh KhÃ´ng ÄÆ°á»£c Nhá» HÆ¡n 0.");
+        }
+        this.warrantyMonths = warrantyMoths;
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Item.java ====================
+package com.auction.common.moder.items;
+
+import com.auction.common.moder.Entity;
+
+public abstract class Item extends Entity{
+    private String name;
+    private String description;
+    private String category;
+    private String imagePath;
+    private String imageUrl;
+    public Item(String name, String description){
+        super();
+        setName(name);
+        this.description = description;
+        this.category = "Other";
+    }
+    public Item(String id, String name, String description){
+        super(id);
+        setName(name);
+        this.description = description;
+        this.category = "Other";
+    }
+    public Item(String id, String name, String description, String category){
+        super(id);
+        setName(name);
+        this.description = description;
+        this.category = (category != null && !category.isBlank()) ? category : "Other";
+    }
+    public String getName(){return name;}
+    public void setName(String name){
+        if(name == null || name.isBlank()){
+            throw new IllegalArgumentException("TÃªn Sáº£n Pháº©m KhÃ´ng ÄÆ°á»£c Äá»ƒ Trá»‘ng.");
+        }
+        this.name = name.trim();
+    }
+    public String getDescription(){return description;}
+    public void setDescription(String description){this.description = description;}
+    public String getCategory(){return category;}
+    public void setCategory(String category){
+        this.category = (category != null && !category.isBlank()) ? category.trim() : "Other";
+    }
+    public String getImagePath(){return imagePath;}
+    public void setImagePath(String imagePath){this.imagePath = imagePath;}
+    public String getImageUrl(){return imageUrl;}
+    public void setImageUrl(String imageUrl){this.imageUrl = imageUrl;}
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\ItemFactory.java ====================
+package com.auction.common.moder.items;
+
+public class ItemFactory {
+    public static Item createNewItem(String category, String name, String description, Object... extraParams){
+        if(category == null || category.isBlank()){
+            throw new IllegalArgumentException("Loáº¡i Sáº£n Pháº©m KhÃ´ng ÄÆ°á»£c Trá»‘ng.");
+        }
+        switch(category.toUpperCase()){
+            case "ELECTRONICS":
+                String brand = extraParams.length > 0 ? (String) extraParams[0] : "Unknown";
+                int warranty = extraParams.length > 1 ? (int) extraParams[1] : 0;
+                return new Electronics(name, description, brand, warranty);
+            case "ART":
+                String artist = extraParams.length > 0 ? (String) extraParams[0] : "Unknown Artist";
+                int year = extraParams.length > 1 ? (int) extraParams[1] : 0;
+                return new Art(name, description, artist, year);
+            case "VEHICLE":
+                int modelYear = extraParams.length > 0 ? (int) extraParams[0] : 2000;
+                double mileage = extraParams.length > 1 ? (double) extraParams[1] : 0.0;
+                return new Vehicle(name, description, modelYear, mileage);
+            default:
+                throw new IllegalArgumentException("Loáº¡i Sáº£n Pháº©m KhÃ´ng Há»£p Lá»‡: "+category);
+        }
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\items\Vehicle.java ====================
+package com.auction.common.moder.items;
+
+public class Vehicle extends Item {
+    private int modelYear;
+    private double mileage;
+    public Vehicle(String name, String description, int modelYear, double mileage){
+        super(name, description, "VEHICLE");
+        this.modelYear = modelYear;
+        this.mileage = mileage;
+    }
+    public Vehicle(String id, String name, String description, int modelYear, double mileage){
+        super(id, name, description, "VEHICLE");
+        this.modelYear = modelYear;
+        this.mileage = mileage;
+    }
+    public int getModelYear(){return modelYear;}
+    public void setModelYear(int modelYear){this.modelYear = modelYear;}
+    public double getMileage(){return mileage;}
+    public void setMileage(double mileage){
+        if(mileage<0){
+            throw new IllegalArgumentException("Sá»‘ Km ÄÃ£ Äi KhÃ´ng ÄÆ°á»£c Nhá» HÆ¡n 0.");
+        }
+        this.mileage = mileage;
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Admin.java ====================
+package com.auction.common.moder.users;
+
+public class Admin extends User {
+    public Admin(String id, String username, String password, long balance){
+        super(id, username, password, balance);
+    }
+
+    public Admin(String id, String username, String password, long balance, long unvailableBalance){
+        super(id, username, password, balance, unvailableBalance);
+    }
+
+    @Override
+    public Role getRoleDescription(){
+        return Role.ADMIN;
+    }
+
+    public void banUser(String userId){
+        System.out.println("Da khoa tai khoan nguoi dung co ID: "+userId);
+    }
+
+    public void forceCloseAuction(String auctionId){
+        System.out.println("Admin da dong phien dau gia: "+auctionId);
+    }
+
+    public void deleteInappropriateItem(String itemId){
+        System.out.println("Admin da xoa san pham vi pham co ID: "+itemId);
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Bidder.java ====================
+package com.auction.common.moder.users;
+
+public class Bidder extends User {
+    public Bidder(String id, String username, String password, long balance){
+        super(id, username, password, balance);
+    }
+
+    public Bidder(String id, String username, String password, long balance, long unvailableBalance){
+        super(id, username, password, balance, unvailableBalance);
+    }
+
+    @Override 
+    public Role getRoleDescription(){
+        return Role.BIDDER;
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Role.java ====================
+package com.auction.common.moder.users;
+
+public enum Role {
+    ADMIN,
+    SELLER,
+    BIDDER,
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\Seller.java ====================
+package com.auction.common.moder.users;
+
+public class Seller extends User {
+    public Seller(String id, String username, String password, long balance){
+        super(id, username, password, balance);
+    }
+
+    public Seller(String id, String username, String password, long balance, long unvailableBalance){
+        super(id, username, password, balance, unvailableBalance);
+    }
+
+    @Override 
+    public Role getRoleDescription(){
+        return Role.SELLER;
+    }
+}
+
+==================== C:\Users\Ngoc Anh\IdeaProjects\Online_Auction_App\src\main\java\com\auction\common\moder\users\User.java ====================
+package com.auction.common.moder.users;
+
+import com.auction.common.moder.Entity;
+
+public abstract class User extends Entity {
+    private String username;
+    private String password;
+    private long balance;
+    private long unvailableBalance;
+    private boolean dirty;
+
+    public User(String id, String username, String password, long balance){
+        this(id, username, password,balance,0);
+    }
+
+    public User(String id, String username, String password, long balance, long unvailableBalance){
+        super(id);
+        this.username = username;
+        this.password = password;
+        this.balance = balance;
+        this.unvailableBalance = Math.max(0,unvailableBalance);
+        this.dirty = false;
+    }
+
+    public synchronized String getUsername(){
+        //synchronized:Ä‘áº£m báº£o an toÃ n khi cÃ³ nhiá»u luá»“ng cÃ¹ng truy cáº­p vÃ o phÆ°Æ¡ng thá»©c
+        // khi luá»“ng Ä‘ang cháº¡y hÃ m getUsername() thÃ¬ nÃ³ sáº½ khÃ³a láº¡i, cÃ¡c luá»“ng khÃ¡c muá»‘n cháº¡y 
+        // pháº£i chá» cho luá»“ng Ä‘áº§u tiÃªn thá»±c thÆ° xong 
+        return username;
+    }
+
+    public synchronized String getPassword(){
+        return password;
+    }
+
+    public synchronized long getBalance(){
+        return balance;
+    }
+
+    public synchronized long getUnvailableBalance(){
+        return unvailableBalance;
+    }
+
+    public synchronized void setUsername(String username){
+        this.username = username;
+        this.dirty = true;
+    }
+
+    public synchronized void setPassword(String password){
+        this.password = password;
+        this.dirty = true;
+    }
+
+    public synchronized void setBalance(long balance){
+        this.balance = balance;
+        this.dirty = true;
+    }
+
+    public synchronized void setUnvailableBalance(long unvailableBalance){
+        this.unvailableBalance = Math.max(0, unvailableBalance);
+        this.dirty = true;
+    }
+
+    public synchronized void loadBalance(long balance){
+        this.balance = balance;
+    }
+
+    public synchronized void loadWallet(long balance, long unvailableBalance){
+        this.balance = balance;
+        this.unvailableBalance = Math.max(0, unvailableBalance);
+    }
+
+    public synchronized boolean isDirty(){
+        return dirty;
+    }
+
+    public synchronized void markClean(){
+        this.dirty = false;
+    }
+
+    public String getRole(){
+        return getRoleDescription().name();
+    }
+
+    public abstract Role getRoleDescription();
+}

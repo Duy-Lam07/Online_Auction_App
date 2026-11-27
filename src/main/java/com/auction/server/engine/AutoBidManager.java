@@ -15,7 +15,6 @@ public class AutoBidManager {
 
     private static AutoBidManager instance;
 
-    // Sử dụng ConcurrentHashMap cho cả map cha và map con để đảm bảo Thread-safe tuyệt đối không cần lock đại cục
     private final Map<Integer, Map<Integer, AutoBidConfig>> autoBidConfigs = new ConcurrentHashMap<>();
     private final Map<Integer, Object> itemLocks = new ConcurrentHashMap<>();
 
@@ -57,11 +56,9 @@ public class AutoBidManager {
         }
     }
 
-
     public boolean registerAutoBid(int itemId, int bidderId, double maxBid, double autoBidStep, double sessionStepPrice) {
         System.out.println("[AutoBid] Nhận yêu cầu đăng ký: itemId=" + itemId + ", bidderId=" + bidderId + ", maxBid=" + maxBid + ", bước nâng=" + autoBidStep);
 
-        //  Guard chặn giá trị âm hoặc bằng 0 để tránh vòng lặp vô hạn
         if (autoBidStep <= 0 || sessionStepPrice <= 0) {
             System.out.println("[AutoBid] -> ĐĂNG KÝ THẤT BẠI: Bước giá phải lớn hơn 0.");
             return false;
@@ -99,7 +96,6 @@ public class AutoBidManager {
         return true;
     }
 
-
     public void cancelAutoBid(int itemId, int bidderId) {
         Map<Integer, AutoBidConfig> itemConfigs = autoBidConfigs.get(itemId);
         if (itemConfigs != null) {
@@ -113,12 +109,10 @@ public class AutoBidManager {
         }
     }
 
-
     public AutoBidConfig getAutoBidConfig(int itemId, int bidderId) {
         Map<Integer, AutoBidConfig> itemConfigs = autoBidConfigs.get(itemId);
         return itemConfigs != null ? itemConfigs.get(bidderId) : null;
     }
-
 
     public List<AutoBidConfig> getAutoBidConfigs(int itemId) {
         Map<Integer, AutoBidConfig> itemConfigs = autoBidConfigs.get(itemId);
@@ -135,8 +129,6 @@ public class AutoBidManager {
             int leadingBidderId,
             String leadingBidderName
     ) {
-
-
         Object lock = getItemLock(itemId);
         synchronized (lock) {
             if (!isAuctionStillRunning(itemId)) {
@@ -173,56 +165,42 @@ public class AutoBidManager {
                 List<AutoBidConfig> qualifiedConfigs = new ArrayList<>();
                 for (AutoBidConfig cfg : configs) {
                     long balance = auctionDAO.getBidderBalance(cfg.bidderId());
-
-                    //  Ép kiểu tường minh (double) cho balance để so sánh chính xác đơn vị tiền tệ
+                    double nextBidAmount = currentHighestBid + cfg.stepPrice();
                     boolean canAffordNext = cfg.bidderId() == leadingBidderId
-                            || (double) balance >= currentHighestBid + cfg.stepPrice();
+                            || (double) balance >= nextBidAmount;
 
-                    if (cfg.maxBid() >= currentHighestBid && canAffordNext) {
+                    if (cfg.maxBid() >= nextBidAmount && canAffordNext) {
                         qualifiedConfigs.add(cfg);
-                    } else {
+                    } else if (cfg.bidderId() != leadingBidderId) {
                         deactivateAutoBid(itemId, cfg.bidderId());
                     }
                 }
 
                 if (qualifiedConfigs.isEmpty()) {
-                    try { autoBidDAO.deactivateAllByAuction(auctionId); } catch (Exception ignored) {}
                     break;
                 }
 
-                qualifiedConfigs.sort((c1, c2) -> Double.compare(c2.maxBid(), c1.maxBid()));
-                AutoBidConfig top1 = qualifiedConfigs.get(0);
-
-                if (top1.bidderId() == leadingBidderId) break;
-
-                int winnerId = -1;
-                double finalPrice = currentHighestBid;
-
-                if (qualifiedConfigs.size() == 1) {
-                    winnerId = top1.bidderId();
-                    finalPrice = currentHighestBid + top1.stepPrice();
-                    if (finalPrice > top1.maxBid()) {
-                        deactivateAutoBid(itemId, top1.bidderId());
-                        try { autoBidDAO.deactivateAllByAuction(auctionId); } catch (Exception ignored) {}
-                        break;
-                    }
-                } else {
-                    AutoBidConfig top2 = qualifiedConfigs.get(1);
-                    winnerId = top1.bidderId();
-
-                    if (top1.maxBid() > top2.maxBid()) {
-                        finalPrice = Math.min(top1.maxBid(), top2.maxBid() + top1.stepPrice());
-                    } else {
-                        winnerId = (top2.bidderId() == leadingBidderId) ? top2.bidderId() : top1.bidderId();
-                        finalPrice = top1.maxBid();
-                    }
-
-                    if (finalPrice < currentHighestBid + top1.stepPrice()) {
-                        finalPrice = currentHighestBid + top1.stepPrice();
+                // Ưu tiên người chưa dẫn đầu có maxBid cao nhất; nếu tất cả đang dẫn đầu thì dừng
+                AutoBidConfig challenger = null;
+                for (AutoBidConfig cfg : qualifiedConfigs) {
+                    if (cfg.bidderId() != leadingBidderId) {
+                        if (challenger == null || Double.compare(cfg.maxBid(), challenger.maxBid()) > 0) {
+                            challenger = cfg;
+                        }
                     }
                 }
 
-                if (winnerId == -1 || finalPrice <= currentHighestBid) break;
+                if (challenger == null) {
+                    break;
+                }
+
+                int winnerId = challenger.bidderId();
+                double finalPrice = currentHighestBid + challenger.stepPrice();
+
+                if (finalPrice > challenger.maxBid() + 1e-9 || finalPrice <= currentHighestBid) {
+                    deactivateAutoBid(itemId, winnerId);
+                    continue;
+                }
 
                 try {
                     AuctionService.BidResult bidResult = auctionService.placeBid(
@@ -235,9 +213,8 @@ public class AutoBidManager {
 
                     autoBidDAO.logAutoBid(auctionId, winnerId, finalPrice);
 
-                    //   so sánh == bằng khoảng cách Epsilon (1e-9) an toàn cho số thực double
-                    if (Math.abs(top1.maxBid() - finalPrice) < 1e-9) {
-                        deactivateAutoBid(itemId, top1.bidderId());
+                    if (Math.abs(challenger.maxBid() - finalPrice) < 1e-9) {
+                        deactivateAutoBid(itemId, winnerId);
                     }
 
                     allResults.add(new AutoBidResult(
@@ -288,7 +265,6 @@ public class AutoBidManager {
         }
     }
 
-    // Bỏ hoàn toàn khối synchronized(this) vì Map con cũng đã là ConcurrentHashMap
     private void deactivateAutoBid(int itemId, int bidderId) {
         Map<Integer, AutoBidConfig> itemConfigs = autoBidConfigs.get(itemId);
         if (itemConfigs != null) {
@@ -300,7 +276,6 @@ public class AutoBidManager {
         } catch (Exception ignored) {}
     }
 
-    //  parse thành công DB Id trước rồi mới xóa RAM
     public void deactivateAllByAuction(int itemId) {
         int auctionId;
         try {

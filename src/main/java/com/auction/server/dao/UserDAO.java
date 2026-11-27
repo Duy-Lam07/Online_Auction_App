@@ -1,6 +1,5 @@
+// src/main/java/com/auction/server/dao/UserDAO.java
 package com.auction.server.dao;
-
-
 
 import com.auction.common.dto.UserProfileDTO;
 import com.auction.common.model.users.Admin;
@@ -8,7 +7,6 @@ import com.auction.common.model.users.Bidder;
 import com.auction.common.model.users.Seller;
 import com.auction.common.model.users.User;
 import com.auction.server.database.DatabaseConnection;
-
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -76,9 +74,19 @@ public class UserDAO {
     }
 
     public void createBidder(String username, String password) throws SQLException {
+        createUser(username, password, "BIDDER", null);
+    }
+
+    public void createUser(String username, String password, String role, String email) throws SQLException {
+        ensureWalletSchema();
+        ensureProfileSchema();
+
+        String safeRole = "SELLER".equalsIgnoreCase(role) ? "SELLER" : "BIDDER";
+        String safeEmail = (email != null && !email.isBlank()) ? email.trim() : null;
+
         String sql = """
-                INSERT INTO users (username, password, role, balance, unavailable_balance)
-                VALUES (?, ?, 'BIDDER', 0, 0)
+                INSERT INTO users (username, password, role, email, balance, unavailable_balance)
+                VALUES (?, ?, ?, ?, 0, 0)
                 """;
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -86,6 +94,8 @@ public class UserDAO {
 
             pstmt.setString(1, username);
             pstmt.setString(2, password);
+            pstmt.setString(3, safeRole);
+            pstmt.setString(4, safeEmail);
             pstmt.executeUpdate();
         }
     }
@@ -196,8 +206,6 @@ public class UserDAO {
             boolean oldAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
             try {
-                //  Lock row của user bằng SELECT FOR UPDATE
-                // Khi lock đang active, các transaction khác đọc row này sẽ bị block cho đến khi transaction này commit/rollback
                 try (PreparedStatement lockStmt = conn.prepareStatement(lockSql)) {
                     lockStmt.setString(1, userId);
                     try (ResultSet rs = lockStmt.executeQuery()) {
@@ -208,13 +216,10 @@ public class UserDAO {
                         long currentBalance = rs.getLong("balance");
                         long currentUnavailable = rs.getLong("unavailable_balance");
 
-                        // Kiểm tra tổng số dư (balance + unavailable) đủ cho newLockedAmount
-
                         if (currentBalance + currentUnavailable < newLockedAmount) {
                             conn.rollback();
                             return false;
                         }
-                        // Kiểm tra balance khả dụng đủ cho additionalLock
                         if (currentBalance < additionalLock) {
                             conn.rollback();
                             return false;
@@ -222,7 +227,6 @@ public class UserDAO {
                     }
                 }
 
-                //  Thực hiện lock fund trong cùng transaction
                 try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
                     pstmt.setLong(1, additionalLock);
                     pstmt.setLong(2, additionalLock);
@@ -277,7 +281,6 @@ public class UserDAO {
     public int forceCompleteStuckOrder(String auctionId) {
         if (auctionId == null || auctionId.isBlank()) return 0;
 
-        //  Lấy order bị kẹt của phiên này (nếu có)
         String selectSql = """
                 SELECT o.order_id, o.winner_id, o.seller_id, o.final_price
                 FROM auction_orders o
@@ -286,20 +289,14 @@ public class UserDAO {
                 FOR UPDATE
                 """;
 
-        //  Deduct toàn bộ unavailable_balance của winner
         String deductSql = """
                 UPDATE users
                 SET unavailable_balance = GREATEST(unavailable_balance - ?, 0)
                 WHERE user_id = ?
                 """;
 
-        // Credit seller đủ finalPrice
         String creditSql = "UPDATE users SET balance = balance + ? WHERE user_id = ?";
-
-        //  Đánh dấu order hoàn thành
         String completeOrderSql = "UPDATE auction_orders SET status = 'COMPLETED' WHERE order_id = ?";
-
-        // Đánh dấu auction đã thanh toán
         String completeAuctionSql = "UPDATE auctions SET status = 'PAID' WHERE auction_id = ? AND status = 'FINISHED'";
 
         int fixed = 0;
@@ -321,21 +318,17 @@ public class UserDAO {
                         int sellerId   = rs.getInt("seller_id");
                         long finalPrice = Math.round(rs.getDouble("final_price"));
 
-                        // Deduct unavailable của winner (force, không check đủ tiền)
                         deductStmt.setLong(1, finalPrice);
                         deductStmt.setInt(2, winnerId);
                         deductStmt.executeUpdate();
 
-                        // Credit seller đủ tiền
                         creditStmt.setLong(1, finalPrice);
                         creditStmt.setInt(2, sellerId);
                         creditStmt.executeUpdate();
 
-                        // Hoàn thành order
                         orderStmt.setInt(1, orderId);
                         orderStmt.executeUpdate();
 
-                        // Đánh dấu auction PAID
                         auctionStmt.setInt(1, Integer.parseInt(auctionId));
                         auctionStmt.executeUpdate();
 
@@ -513,9 +506,6 @@ public class UserDAO {
     }
 
     public record WalletBalance(long availableBalance, long unavailableBalance) {}
-
-    // PROFILE: đọc + ghi thông tin cá nhân người dùng
-
 
     private static final AtomicBoolean PROFILE_SCHEMA_CHECKED =
             new AtomicBoolean(false);

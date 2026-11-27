@@ -64,7 +64,7 @@ public class ApiRequestDispatcher {
         this.transactionDAO = transactionDAO;
         this.auctionService = auctionService;
         this.notifier = notifier;
-        this.itemDAO = new ItemDAO(); // khởi tạo nội bộ, không lộ ra ngoài
+        this.itemDAO = new ItemDAO();
     }
 
     public void handle(String json, ClientHandler handler) {
@@ -90,7 +90,7 @@ public class ApiRequestDispatcher {
     private void dispatch(ApiRequest request, ClientHandler handler) throws Exception {
         switch (request.getAction()) {
             case "LOGIN"                      -> login(request, handler);
-            case "REGISTER_BIDDER"            -> registerBidder(request, handler);
+            case "REGISTER", "REGISTER_BIDDER"-> registerBidder(request, handler);
             case "LOGOUT"                     -> logout(request, handler);
             case "GET_BALANCE"                -> getBalance(request, handler);
             case "GET_WALLET"                 -> getWallet(request, handler);
@@ -120,7 +120,6 @@ public class ApiRequestDispatcher {
         }
     }
 
-
     private void getMyProducts(ApiRequest request, ClientHandler handler) {
         String sellerId = jsonObject(request).get("userId").getAsString();
         List<Item> items = itemDAO.getItemsBySeller(Integer.parseInt(sellerId));
@@ -142,19 +141,16 @@ public class ApiRequestDispatcher {
         send(handler, request.getRequestId(), true, "OK", gson.toJson(dtos));
     }
 
-
     private void createProduct(ApiRequest request, ClientHandler handler) {
         CreateProductPayload p = gson.fromJson(request.getData(), CreateProductPayload.class);
 
-        // Tạo itemId ngẫu nhiên (giữ đúng logic gốc)
-        String itemId = String.valueOf(
-                Math.abs(java.util.UUID.randomUUID().getMostSignificantBits()) % 2_000_000_000L);
+        String normalizedCategory = normalizeCategory(p.category);
 
-        Item item = ItemFactory.createNewItem(itemId, p.name, p.description, p.category);
+        Item item = ItemFactory.createNewItem(normalizedCategory, p.name, p.description);
         item.setImagePath(p.imageUrl);
         item.setImageUrl(p.imageUrl);
 
-        boolean saved = itemDAO.save(item, p.category, p.imageUrl, Integer.parseInt(p.sellerId));
+        boolean saved = itemDAO.save(item, normalizedCategory, p.imageUrl, Integer.parseInt(p.sellerId));
         if (!saved) {
             send(handler, request.getRequestId(), false,
                     "Không thể lưu sản phẩm vào cơ sở dữ liệu.", null);
@@ -167,7 +163,6 @@ public class ApiRequestDispatcher {
         auctionDAO.createAuction(auction, p.sellerId, p.stepPrice);
         send(handler, request.getRequestId(), true, "OK", null);
     }
-
 
     private void getEditableProduct(ApiRequest request, ClientHandler handler) {
         JsonObject json = jsonObject(request);
@@ -190,7 +185,6 @@ public class ApiRequestDispatcher {
         Auction auction = auctionOpt.get();
         Item item = auction.getItem();
 
-        // Trả về ProductEditData (Gson serialize)
         ProductEditDataDTO dto = new ProductEditDataDTO(
                 item.getId(), item.getName(), item.getCategory(),
                 item.getDescription(), item.getImageUrl(),
@@ -200,11 +194,9 @@ public class ApiRequestDispatcher {
         send(handler, request.getRequestId(), true, "OK", gson.toJson(dto));
     }
 
-
     private void updateProduct(ApiRequest request, ClientHandler handler) {
         UpdateProductPayload p = gson.fromJson(request.getData(), UpdateProductPayload.class);
 
-        // Lấy ảnh hiện tại nếu client không gửi ảnh mới
         String imageUrl = p.imageUrl;
         if (imageUrl == null) {
             Item existing = itemDAO.findById(p.itemId);
@@ -221,8 +213,9 @@ public class ApiRequestDispatcher {
             return;
         }
 
+        String normalizedCategory = normalizeCategory(p.category);
         boolean itemUpdated = itemDAO.updateItem(
-                p.itemId, p.name, p.description, p.category, imageUrl,
+                p.itemId, p.name, p.description, normalizedCategory, imageUrl,
                 Integer.parseInt(p.sellerId));
 
         if (!itemUpdated) {
@@ -233,7 +226,6 @@ public class ApiRequestDispatcher {
         send(handler, request.getRequestId(), true, "OK", null);
     }
 
-
     private void deleteItems(ApiRequest request, ClientHandler handler) {
         DeleteItemsPayload p = gson.fromJson(request.getData(), DeleteItemsPayload.class);
         int count = 0;
@@ -243,7 +235,6 @@ public class ApiRequestDispatcher {
         send(handler, request.getRequestId(), true, "OK", String.valueOf(count));
     }
 
-    // trả về cho LOGIN
     private void login(ApiRequest request, ClientHandler handler) {
         LoginPayload payload = gson.fromJson(request.getData(), LoginPayload.class);
         User user = userDAO.authenticate(payload.username(), payload.password());
@@ -256,11 +247,10 @@ public class ApiRequestDispatcher {
         send(handler, request.getRequestId(), true, "OK", gson.toJson(toLoginUserPayload(user)));
     }
 
-    //trả về cho REGISTER_BIDDER
     private void registerBidder(ApiRequest request, ClientHandler handler) throws SQLException {
         RegisterPayload payload = gson.fromJson(request.getData(), RegisterPayload.class);
         try {
-            userDAO.createBidder(payload.username(), payload.password());
+            userDAO.createUser(payload.username(), payload.password(), payload.role(), payload.email());
             send(handler, request.getRequestId(), true, "OK", null);
         } catch (SQLException e) {
             if (e.getErrorCode() == 1062) {
@@ -270,26 +260,26 @@ public class ApiRequestDispatcher {
             throw e;
         }
     }
-    // trả về cho LOGOUT
+
     private void logout(ApiRequest request, ClientHandler handler) {
         JsonObject payload = jsonObject(request);
         if (payload.has("userId") && !payload.get("userId").isJsonNull())
             notifier.unregisterUser(payload.get("userId").getAsString());
         send(handler, request.getRequestId(), true, "OK", null);
     }
-    // trả về cho GET_BALANCE
+
     private void getBalance(ApiRequest request, ClientHandler handler) {
         String userId = jsonObject(request).get("userId").getAsString();
         long balance = userDAO.getLatestBalance(userId);
         send(handler, request.getRequestId(), balance >= 0, "OK", String.valueOf(balance));
     }
-    // trả về cho GET_WALLET
+
     private void getWallet(ApiRequest request, ClientHandler handler) {
         String userId = jsonObject(request).get("userId").getAsString();
         UserDAO.WalletBalance wallet = userDAO.getWalletBalance(userId);
         send(handler, request.getRequestId(), wallet.availableBalance() >= 0, "OK", gson.toJson(wallet));
     }
-    // trả về cho DEPOSIT
+
     private void deposit(ApiRequest request, ClientHandler handler) {
         JsonObject payload = jsonObject(request);
         String userId = payload.get("userId").getAsString();
@@ -298,59 +288,51 @@ public class ApiRequestDispatcher {
         if (success) notifier.notifyWalletChanged(userId);
         send(handler, request.getRequestId(), success, success ? "OK" : "Nạp tiền thất bại", null);
     }
-    // trả về cho GET_DASHBOARD_STATS
+
     private void getDashboardStats(ApiRequest request, ClientHandler handler) {
         DashboardStatsDTO stats = auctionService.getDashboardStats();
         send(handler, request.getRequestId(), true, "OK", gson.toJson(stats));
     }
 
-    // trả về cho GET_TRANSACTION_HISTORY
     private void getTransactionHistory(ApiRequest request, ClientHandler handler) {
         String userId = jsonObject(request).get("userId").getAsString();
         List<Transaction> transactions = transactionDAO.getTransactionsByUser(userId);
         send(handler, request.getRequestId(), true, "OK", gson.toJson(transactions));
     }
 
-    // trả về cho GET_BID_HISTORY
     private void getBidHistory(ApiRequest request, ClientHandler handler) {
         String auctionId = jsonObject(request).get("auctionId").getAsString();
         send(handler, request.getRequestId(), true, "OK",
                 gson.toJson(auctionDAO.findBidHistoryByAuctionId(auctionId)));
     }
 
-    // trả về cho GET_ALL_USERS
     private void getAllUsers(ApiRequest request, ClientHandler handler) {
         List<UserDTO> dtos = userDAO.getAllUsers().stream().map(this::toUserDTO).toList();
         send(handler, request.getRequestId(), true, "OK", gson.toJson(dtos));
     }
 
-    // Trả về cho GET_PENDING_SELLER_REQUESTS
     private void getPendingSellerRequests(ApiRequest request, ClientHandler handler) {
         List<UserDTO> dtos = userDAO.getPendingSellerRequests().stream().map(this::toUserDTO).toList();
         send(handler, request.getRequestId(), true, "OK", gson.toJson(dtos));
     }
 
-    // Trả về cho APPROVE_SELLER
     private void approveSeller(ApiRequest request, ClientHandler handler) {
         String userId = jsonObject(request).get("userId").getAsString();
         userDAO.approveSeller(userId);
         send(handler, request.getRequestId(), true, "OK", null);
     }
 
-    // trả về GET_ALL_TRANSACTIONS
     private void getAllTransactions(ApiRequest request, ClientHandler handler) {
         send(handler, request.getRequestId(), true, "OK",
                 gson.toJson(transactionDAO.getAllTransactions()));
     }
 
-    // trả về SEND_SELLER_REQUEST
     private void sendSellerRequest(ApiRequest request, ClientHandler handler) {
         String userId = jsonObject(request).get("userId").getAsString();
         userDAO.createSellerRequest(userId);
         send(handler, request.getRequestId(), true, "OK", null);
     }
 
-    // Trả về cho GET_PROFILE
     private void getProfile(ApiRequest request, ClientHandler handler) {
         String userId = jsonObject(request).get("userId").getAsString();
         UserProfileDTO profile = userDAO.getProfile(userId);
@@ -361,20 +343,23 @@ public class ApiRequestDispatcher {
         send(handler, request.getRequestId(), true, "OK", gson.toJson(profile));
     }
 
-    // trả về cho
     private void updateProfile(ApiRequest request, ClientHandler handler) {
         UserProfileDTO dto = gson.fromJson(request.getData(), UserProfileDTO.class);
         boolean success = userDAO.updateProfile(dto);
         send(handler, request.getRequestId(), success, success ? "OK" : "Cập nhật thất bại", null);
     }
 
-    // trả về cho UPDATE_PROFILE
     private void getRecentSoldAuctions(ApiRequest request, ClientHandler handler) {
         List<AuctionSummary> recentSold = auctionService.getRecentSoldAuctions();
         send(handler, request.getRequestId(), true, "OK", gson.toJson(recentSold));
     }
 
-    // Utilities
+    private String normalizeCategory(String category) {
+        if (category == null) return "";
+        String upper = category.trim().toUpperCase();
+        if ("ELECTRONIC".equals(upper)) return "ELECTRONICS";
+        return upper;
+    }
 
     private JsonObject jsonObject(ApiRequest request) {
         return JsonParser.parseString(request.getData()).getAsJsonObject();
@@ -389,16 +374,13 @@ public class ApiRequestDispatcher {
                 user.getBalance(), user.getUnvailableBalance());
     }
 
-    // gửi tin nhắn phản hồi
     private void send(ClientHandler handler, String requestId, boolean success, String message, String data) {
         ApiResponse response = new ApiResponse(requestId, success, message, data);
         handler.sendMessage("API_RESPONSE:" + gson.toJson(response));
     }
 
-    // Payload records (
-
     private record LoginPayload(String username, String password) {}
-    private record RegisterPayload(String username, String password) {}
+    private record RegisterPayload(String username, String password, String role, String email) {}
     private record LoginUserPayload(String id, String username, String role,
                                     long balance, long unavailableBalance) {}
     private record DeleteItemsPayload(String sellerId, List<String> itemIds) {}
@@ -413,7 +395,6 @@ public class ApiRequestDispatcher {
         double startPrice, stepPrice;
     }
 
-    //  trả về cho GET_MY_PRODUCTS
     private static class SellerProductDTO {
         final String itemId, name, description, category, imageUrl;
         final double currentHighestBid;
@@ -429,7 +410,6 @@ public class ApiRequestDispatcher {
         }
     }
 
-    //  trả về cho GET_EDITABLE_PRODUCT
     private static class ProductEditDataDTO {
         final String itemId, name, category, description, imagePath;
         final double startingPrice, stepPrice;

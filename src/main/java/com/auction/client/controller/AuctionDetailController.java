@@ -149,8 +149,12 @@ public class AuctionDetailController implements AutoCloseable {
         return UserSession.getInstance().getCurrentUser();
     }
 
-    private int getCurrentUserId() {
-        return UserSession.getInstance().getUserId();
+    private String getCurrentUserIdString() {
+        User u = getCurrentUser();
+        if (u != null && u.getId() != null && !u.getId().isBlank()) {
+            return u.getId();
+        }
+        return String.valueOf(UserSession.getInstance().getUserId());
     }
 
     private String getCurrentRole() {
@@ -291,6 +295,7 @@ public class AuctionDetailController implements AutoCloseable {
         wireSocketListener();
         joinAuctionRoomOnServer();
         loadBidHistoryAndDetailsFromServer();
+        refreshUserBalanceAsync();
         startCountdownTimer();
     }
 
@@ -304,7 +309,14 @@ public class AuctionDetailController implements AutoCloseable {
     private void wireSocketListener() {
         socketListener = message -> {
             try {
-                if (message == null || currentAuction == null || currentItemId == null) return;
+                if (message == null) return;
+
+                if (message.startsWith("WALLET_UPDATED:")) {
+                    handleWalletUpdated(message.substring("WALLET_UPDATED:".length()));
+                    return;
+                }
+
+                if (currentAuction == null || currentItemId == null) return;
 
                 if (message.startsWith("SYNC_TIME:") || message.startsWith("TIME_EXTENDED:")) {
                     String[] parts = message.split(":");
@@ -318,6 +330,13 @@ public class AuctionDetailController implements AutoCloseable {
                             }
                         });
                     }
+                } else if (message.startsWith("BID_OK:")) {
+                    String[] parts = message.split(":", 3);
+                    if (parts.length >= 2) {
+                        double confirmedPrice = Double.parseDouble(parts[1]);
+                        Platform.runLater(() -> appendLog("✔ Đặt giá thành công: " + formatter.format(confirmedPrice) + " VNĐ"));
+                    }
+                    refreshUserBalanceAsync();
                 } else if (message.startsWith("UPDATE_PRICE:")) {
                     handleUpdatePriceMessage(message);
                 } else if (message.startsWith("AUTOBID_OK:") || message.startsWith("AUTOBID_SUCCESS:")) {
@@ -350,6 +369,17 @@ public class AuctionDetailController implements AutoCloseable {
             }
         };
         ClientSocket.getInstance().addMessageListener(socketListener);
+    }
+
+    private void handleWalletUpdated(String walletJson) {
+        try {
+            WalletPayload wallet = gson.fromJson(walletJson, WalletPayload.class);
+            User currentUser = getCurrentUser();
+            if (wallet != null && currentUser != null && wallet.availableBalance() >= 0) {
+                currentUser.loadWallet(wallet.availableBalance(), wallet.unavailableBalance());
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private void handleUpdatePriceMessage(String message) {
@@ -395,11 +425,9 @@ public class AuctionDetailController implements AutoCloseable {
             double step;
 
             if (parts[1].equals(currentItemId) && parts.length >= 4) {
-                // Format: PREFIX:itemId:maxBid:autoBidStep
                 maxBid = Double.parseDouble(parts[2]);
                 step = Double.parseDouble(parts[3]);
             } else {
-                // Format: PREFIX:maxBid:autoBidStep hoặc PREFIX:maxBid:autoBidStep:LEADING
                 maxBid = Double.parseDouble(parts[1]);
                 try {
                     step = Double.parseDouble(parts[2]);
@@ -521,28 +549,9 @@ public class AuctionDetailController implements AutoCloseable {
                 System.err.println("Không tải được lịch sử đặt giá phiên: " + e.getMessage());
             }
 
-            String fetchedSeller = sellerUsername;
-            try {
-                JsonObject detailPayload = new JsonObject();
-                detailPayload.addProperty("auctionId", auctionId);
-                detailPayload.addProperty("itemId", itemId);
-
-                ApiRequest detailReq = new ApiRequest("GET_AUCTION_DETAIL", gson.toJson(detailPayload));
-                ApiResponse detailRes = ApiClient.getInstance().request(detailReq);
-                if (detailRes != null && detailRes.isSuccess() && detailRes.getData() != null) {
-                    JsonObject obj = gson.fromJson(detailRes.getData(), JsonObject.class);
-                    if (obj != null && obj.has("sellerUsername") && !obj.get("sellerUsername").isJsonNull()) {
-                        fetchedSeller = obj.get("sellerUsername").getAsString();
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-
-            final String finalSeller = fetchedSeller;
             Platform.runLater(() -> {
                 if (currentAuctionId == null || !currentAuctionId.equals(auctionId)) return;
 
-                sellerUsername = finalSeller;
                 if (lblSeller != null) lblSeller.setText(sellerUsername);
                 if (isOwnProduct()) {
                     setBiddingControlsDisabled(true);
@@ -577,30 +586,16 @@ public class AuctionDetailController implements AutoCloseable {
         CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", getCurrentUserId());
+                payload.addProperty("userId", getCurrentUserIdString());
                 payload.addProperty("username", getLoggedInUsername());
 
-                ApiRequest req = new ApiRequest("GET_USER_PROFILE", gson.toJson(payload));
+                // Server dùng action GET_WALLET
+                ApiRequest req = new ApiRequest("GET_WALLET", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
                 if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isBlank()) {
-                    JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
-                    if (obj != null) {
-                        long available = currentUser.getBalance();
-                        long unavailable = currentUser.getUnvailableBalance();
-
-                        if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
-                            available = Math.round(obj.get("balance").getAsDouble());
-                        } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
-                            available = Math.round(obj.get("availableBalance").getAsDouble());
-                        }
-
-                        if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
-                            unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
-                        } else if (obj.has("unavailable_balance") && !obj.get("unavailable_balance").isJsonNull()) {
-                            unavailable = Math.round(obj.get("unavailable_balance").getAsDouble());
-                        }
-
-                        currentUser.loadWallet(available, unavailable);
+                    WalletPayload wallet = gson.fromJson(res.getData(), WalletPayload.class);
+                    if (wallet != null && wallet.availableBalance() >= 0) {
+                        currentUser.loadWallet(wallet.availableBalance(), wallet.unavailableBalance());
                     }
                 }
             } catch (Exception ignored) {
@@ -780,8 +775,9 @@ public class AuctionDetailController implements AutoCloseable {
         }
 
         String amountStr = formatNumberForProtocol(bidAmount);
+        // Server (AuctionCommandHandler) đọc parts[3] là username
         ClientSocket.getInstance().sendMessage(
-                "BID:" + currentItemId + ":" + amountStr + ":" + getCurrentUserId() + ":" + bidder
+                "BID:" + currentItemId + ":" + amountStr + ":" + bidder
         );
 
         if (txtGiaThuCong != null) txtGiaThuCong.clear();
@@ -864,9 +860,9 @@ public class AuctionDetailController implements AutoCloseable {
         String maxStr = formatNumberForProtocol(maxPrice);
         String stepStr = formatNumberForProtocol(step);
 
-        // Chờ phản hồi AUTOBID_OK / AUTOBID_SUCCESS hoặc AUTOBID_ERROR từ Server để cập nhật trạng thái
+        // Server (AuctionCommandHandler) đọc parts[4] là username
         ClientSocket.getInstance().sendMessage(
-                "AUTOBID:" + currentItemId + ":" + maxStr + ":" + stepStr + ":" + getCurrentUserId() + ":" + bidder
+                "AUTOBID:" + currentItemId + ":" + maxStr + ":" + stepStr + ":" + bidder
         );
         appendLog("Đang gửi yêu cầu kích hoạt Auto-Bid: Trần " + formatter.format(maxPrice)
                 + " VNĐ, bước nhảy " + formatter.format(step) + " VNĐ...");
@@ -874,7 +870,8 @@ public class AuctionDetailController implements AutoCloseable {
 
     private void sendCancelAutoBid() {
         if (currentItemId == null || currentItemId.isBlank()) return;
-        ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId + ":" + getCurrentUserId());
+        // Server (AuctionCommandHandler) đọc parts[2] là username
+        ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId + ":" + getLoggedInUsername());
     }
 
     private void updateAutoBidStatusUI(boolean active) {
@@ -1036,4 +1033,6 @@ public class AuctionDetailController implements AutoCloseable {
         }
         return null;
     }
+
+    private record WalletPayload(long availableBalance, long unavailableBalance) {}
 }

@@ -3,10 +3,11 @@ package com.auction.common.model.items;
 public class ItemFactory {
     public static Item createNewItem(String category, String name, String description, Object... extraParams){
         if(category == null || category.isBlank()){
-            throw new IllegalArgumentException("Loại Sản Phẩm Không Được Trống.");
+            category = "OTHER";
         }
         switch(category.toUpperCase()){
             case "ELECTRONICS":
+            case "ELECTRONIC":
                 String brand = extraParams.length > 0 ? (String) extraParams[0] : "Unknown";
                 int warranty = extraParams.length > 1 ? (int) extraParams[1] : 0;
                 return new Electronics(name, description, brand, warranty);
@@ -19,7 +20,7 @@ public class ItemFactory {
                 double mileage = extraParams.length > 1 ? (double) extraParams[1] : 0.0;
                 return new Vehicle(name, description, modelYear, mileage);
             default:
-                throw new IllegalArgumentException("Loại Sản Phẩm Không Hợp Lệ: "+category);
+                return new Electronics(name, description, "Other", 0);
         }
     }
 }

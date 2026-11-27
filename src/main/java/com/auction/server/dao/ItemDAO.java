@@ -4,6 +4,8 @@ import com.auction.common.model.items.Item;
 import com.auction.common.model.items.ItemFactory;
 import com.auction.server.database.DatabaseConnection;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,8 +20,11 @@ public class ItemDAO {
         int numericId;
         try {
             numericId = Integer.parseInt(item.getId());
+            if (numericId <= 0) {
+                numericId = generateNumericId();
+            }
         } catch (NumberFormatException e) {
-            numericId = (int) (System.currentTimeMillis() % 100000);
+            numericId = generateNumericId();
         }
 
         String sql = """
@@ -37,7 +42,11 @@ public class ItemDAO {
             pstmt.setString(5, category);
             setNullableString(pstmt, 6, imagePath);
 
-            return pstmt.executeUpdate() > 0;
+            boolean saved = pstmt.executeUpdate() > 0;
+            if (saved) {
+                assignItemId(item, String.valueOf(numericId));
+            }
+            return saved;
         } catch (SQLException e) {
             System.err.println("Can't save item: " + e.getMessage());
             System.err.println("SQL State: " + e.getSQLState() + ", Error code: " + e.getErrorCode());
@@ -176,10 +185,36 @@ public class ItemDAO {
         String category = rs.getString("category");
         String imagePath = rs.getString("image_path");
 
-        Item item = ItemFactory.createNewItem(id, name, description, category);
+        Item item = ItemFactory.createNewItem(category, name, description);
+        assignItemId(item, id);
         item.setImagePath(imagePath);
         item.setImageUrl(imagePath);
         return item;
+    }
+
+    private int generateNumericId() {
+        return (int) (Math.abs(System.nanoTime()) % 1_000_000_000L) + 1;
+    }
+
+    private void assignItemId(Item item, String id) {
+        if (item == null || id == null) return;
+        try {
+            Method m = item.getClass().getMethod("setId", String.class);
+            m.invoke(item, id);
+            return;
+        } catch (Exception ignored) {
+        }
+        Class<?> cls = item.getClass();
+        while (cls != null) {
+            try {
+                Field f = cls.getDeclaredField("id");
+                f.setAccessible(true);
+                f.set(item, id);
+                return;
+            } catch (Exception ignored) {
+                cls = cls.getSuperclass();
+            }
+        }
     }
 
     private void setNullableString(PreparedStatement pstmt, int index, String value) throws SQLException {
