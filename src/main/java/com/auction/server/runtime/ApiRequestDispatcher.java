@@ -125,6 +125,7 @@ public class ApiRequestDispatcher {
             case "GET_BALANCE"                -> getBalance(request, handler);
             case "GET_WALLET"                 -> getWallet(request, handler);
             case "DEPOSIT"                    -> deposit(request, handler);
+            case "WITHDRAW"                   -> withdraw(request, handler);
             case "GET_OPEN_AUCTIONS"          -> send(handler, request.getRequestId(), true, "OK",
                     gson.toJson(auctionService.getOpenAuctionSummaries()));
             case "GET_ALL_AUCTIONS"           -> send(handler, request.getRequestId(), true, "OK",
@@ -409,6 +410,16 @@ public class ApiRequestDispatcher {
         boolean success = userDAO.deposit(userId, amount);
         if (success) notifier.notifyWalletChanged(userId);
         send(handler, request.getRequestId(), success, success ? "OK" : "Nạp tiền thất bại", null);
+    }
+
+    private void withdraw(ApiRequest request, ClientHandler handler) {
+        JsonObject payload = jsonObject(request);
+        String userId = payload.get("userId").getAsString();
+        long amount   = payload.get("amount").getAsLong();
+        boolean success = userDAO.withdraw(userId, amount);
+        if (success) notifier.notifyWalletChanged(userId);
+        send(handler, request.getRequestId(), success,
+                success ? "OK" : "Số dư không đủ hoặc rút tiền thất bại", null);
     }
 
     private void getDashboardStats(ApiRequest request, ClientHandler handler) {

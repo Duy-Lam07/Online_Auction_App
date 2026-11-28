@@ -1215,17 +1215,51 @@ public class MainController implements Initializable {
                                 } else if (el.isJsonObject()) {
                                     JsonObject obj = el.getAsJsonObject();
                                     String time = getJsonString(obj, "createdAt", getJsonString(obj, "timestamp", getJsonString(obj, "time", "")));
-                                    String type = getJsonString(obj, "type", "GIAO DỊCH");
-                                    double amt = getJsonDouble(obj, "amount", 0);
-                                    String prefix = type.toUpperCase().contains("DEPOSIT") || type.contains("Nạp") ? "[+] NẠP" : "[-] RÚT";
-                                    items.add(String.format("%s  |  %-8s  |  %15s VNĐ  |  %s",
-                                            time, prefix, formatter.format(amt), currentUsername));
+                                    String type = getJsonString(obj, "type", "").toUpperCase();
+                                    String desc = getJsonString(obj, "description", getJsonString(obj, "productName", ""));
+                                    double amt = getJsonDouble(obj, "amount", getJsonDouble(obj, "finalPrice", 0));
+
+                                    String badge;
+                                    String amountText;
+                                    switch (type) {
+                                        case "DEPOSIT" -> {
+                                            badge = "[+] NẠP TIỀN";
+                                            amountText = "+" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "WITHDRAW" -> {
+                                            badge = "[-] RÚT TIỀN";
+                                            amountText = "-" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "AUCTION_WIN" -> {
+                                            badge = "[-] THẮNG ĐG";
+                                            amountText = "-" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "AUCTION_SOLD" -> {
+                                            badge = "[+] BÁN ĐG  ";
+                                            amountText = "+" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "AUCTION_LOST" -> {
+                                            badge = "[=] THUA ĐG ";
+                                            amountText = "0 VNĐ";
+                                        }
+                                        default -> {
+                                            badge = "[•] GIAO DỊCH";
+                                            amountText = formatter.format(amt) + " VNĐ";
+                                        }
+                                    }
+
+                                    items.add(String.format("%s  |  %-12s  |  %18s  |  %s",
+                                            time, badge, amountText, desc));
                                 }
                             }
                         }
                     }
                 } catch (Exception e) {
                     System.err.println("[MainController] Lỗi GET_TRANSACTION_HISTORY: " + e.getMessage());
+                }
+
+                if (items.isEmpty()) {
+                    items.add("Chưa có lịch sử giao dịch nào.");
                 }
 
                 Platform.runLater(() -> listLichSu.getItems().setAll(items));

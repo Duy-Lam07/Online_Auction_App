@@ -143,98 +143,135 @@ public class AutoBidManager {
                 return Collections.emptyList();
             }
 
-            List<AutoBidResult> allResults = new ArrayList<>();
-            boolean isFirstIteration = true;
-
-            while (true) {
-                if (isFirstIteration) {
-                    double actualCurrentBid = auctionDAO.findCurrentBidByItemId(itemId);
-                    if (actualCurrentBid > currentHighestBid) {
-                        currentHighestBid = actualCurrentBid;
-                        String newLeadingId = auctionDAO.findLeadingBidderId(itemId);
-                        if (newLeadingId != null) {
-                            try { leadingBidderId = Integer.parseInt(newLeadingId); } catch (Exception ignored) {}
-                        }
+            double actualCurrentBid = auctionDAO.findCurrentBidByItemId(itemId);
+            if (actualCurrentBid > currentHighestBid) {
+                currentHighestBid = actualCurrentBid;
+                String newLeadingId = auctionDAO.findLeadingBidderId(itemId);
+                if (newLeadingId != null) {
+                    try {
+                        leadingBidderId = Integer.parseInt(newLeadingId);
+                    } catch (Exception ignored) {
                     }
-                    isFirstIteration = false;
-                }
-
-                List<AutoBidConfig> configs = getAutoBidConfigs(itemId);
-                if (configs.isEmpty()) break;
-
-                List<AutoBidConfig> qualifiedConfigs = new ArrayList<>();
-                for (AutoBidConfig cfg : configs) {
-                    long balance = auctionDAO.getBidderBalance(cfg.bidderId());
-                    double nextBidAmount = currentHighestBid + cfg.stepPrice();
-                    boolean canAffordNext = cfg.bidderId() == leadingBidderId
-                            || (double) balance >= nextBidAmount;
-
-                    if (cfg.maxBid() >= nextBidAmount && canAffordNext) {
-                        qualifiedConfigs.add(cfg);
-                    } else if (cfg.bidderId() != leadingBidderId) {
-                        deactivateAutoBid(itemId, cfg.bidderId());
-                    }
-                }
-
-                if (qualifiedConfigs.isEmpty()) {
-                    break;
-                }
-
-                // Ưu tiên người chưa dẫn đầu có maxBid cao nhất; nếu tất cả đang dẫn đầu thì dừng
-                AutoBidConfig challenger = null;
-                for (AutoBidConfig cfg : qualifiedConfigs) {
-                    if (cfg.bidderId() != leadingBidderId) {
-                        if (challenger == null || Double.compare(cfg.maxBid(), challenger.maxBid()) > 0) {
-                            challenger = cfg;
-                        }
-                    }
-                }
-
-                if (challenger == null) {
-                    break;
-                }
-
-                int winnerId = challenger.bidderId();
-                double finalPrice = currentHighestBid + challenger.stepPrice();
-
-                if (finalPrice > challenger.maxBid() + 1e-9 || finalPrice <= currentHighestBid) {
-                    deactivateAutoBid(itemId, winnerId);
-                    continue;
-                }
-
-                try {
-                    AuctionService.BidResult bidResult = auctionService.placeBid(
-                            String.valueOf(auctionId),
-                            String.valueOf(winnerId),
-                            finalPrice
-                    );
-
-                    if (bidResult == null) break;
-
-                    autoBidDAO.logAutoBid(auctionId, winnerId, finalPrice);
-
-                    if (Math.abs(challenger.maxBid() - finalPrice) < 1e-9) {
-                        deactivateAutoBid(itemId, winnerId);
-                    }
-
-                    allResults.add(new AutoBidResult(
-                            winnerId,
-                            bidResult.getLeadingBidderUsername(),
-                            finalPrice,
-                            true
-                    ));
-
-                    currentHighestBid = finalPrice;
-                    leadingBidderId = winnerId;
-                    leadingBidderName = bidResult.getLeadingBidderUsername();
-
-                } catch (Exception e) {
-                    System.out.println("[AutoBid] Lỗi thực thi đặt giá cuối: " + e.getMessage());
-                    break;
                 }
             }
 
+            List<AutoBidConfig> configs = getAutoBidConfigs(itemId);
+            if (configs.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            List<AutoBidConfig> qualifiedConfigs = new ArrayList<>();
+            for (AutoBidConfig cfg : configs) {
+                long balance = auctionDAO.getBidderBalance(cfg.bidderId());
+                double effectiveMax = Math.min(cfg.maxBid(), (double) balance);
+                double nextBidAmount = currentHighestBid + cfg.stepPrice();
+                boolean canCompete = (cfg.bidderId() == leadingBidderId && effectiveMax >= currentHighestBid)
+                        || (cfg.bidderId() != leadingBidderId && effectiveMax >= nextBidAmount);
+
+                if (canCompete) {
+                    qualifiedConfigs.add(new AutoBidConfig(
+                            cfg.auctionId(), cfg.bidderId(), effectiveMax, cfg.stepPrice()
+                    ));
+                } else if (cfg.bidderId() != leadingBidderId) {
+                    deactivateAutoBid(itemId, cfg.bidderId());
+                }
+            }
+
+            if (qualifiedConfigs.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            final int currentLeader = leadingBidderId;
+            qualifiedConfigs.sort((a, b) -> {
+                int cmp = Double.compare(b.maxBid(), a.maxBid());
+                if (cmp != 0) return cmp;
+                if (a.bidderId() == currentLeader) return -1;
+                if (b.bidderId() == currentLeader) return 1;
+                return Integer.compare(a.bidderId(), b.bidderId());
+            });
+
+            AutoBidConfig top1 = qualifiedConfigs.get(0);
+            List<AutoBidResult> allResults = new ArrayList<>();
+
+            // Trường hợp chỉ có 1 auto-bidder đủ điều kiện
+            if (qualifiedConfigs.size() == 1) {
+                if (top1.bidderId() == leadingBidderId) {
+                    return Collections.emptyList();
+                }
+                double targetPrice = currentHighestBid + top1.stepPrice();
+                if (targetPrice <= currentHighestBid || targetPrice > top1.maxBid() + 1e-9) {
+                    deactivateAutoBid(itemId, top1.bidderId());
+                    return Collections.emptyList();
+                }
+                executeSingleAutoBid(itemId, auctionId, top1, targetPrice, allResults);
+                return allResults;
+            }
+
+            // Trường hợp có >= 2 auto-bidder cạnh tranh: tính thẳng mức giá thắng cuối cùng
+            AutoBidConfig top2 = qualifiedConfigs.get(1);
+            double targetPrice = (top1.maxBid() > top2.maxBid())
+                    ? Math.min(top1.maxBid(), top2.maxBid() + top1.stepPrice())
+                    : top1.maxBid();
+
+            for (int i = 1; i < qualifiedConfigs.size(); i++) {
+                deactivateAutoBid(itemId, qualifiedConfigs.get(i).bidderId());
+            }
+
+            if (targetPrice <= currentHighestBid || targetPrice > top1.maxBid() + 1e-9) {
+                return Collections.emptyList();
+            }
+
+            // Nếu top1 đang dẫn đầu, để top2 đặt 1 lượt trung gian trước rồi top1 chốt giá cuối
+            if (top1.bidderId() == leadingBidderId) {
+                double challengerPrice = (top1.maxBid() > top2.maxBid())
+                        ? top2.maxBid()
+                        : Math.max(currentHighestBid + top2.stepPrice(), top2.maxBid() - top1.stepPrice());
+
+                if (challengerPrice > currentHighestBid && challengerPrice < targetPrice) {
+                    executeSingleAutoBid(itemId, auctionId, top2, challengerPrice, allResults);
+                } else {
+                    // Không còn khoảng trống bước giá cho top1 vượt lên -> top2 đặt mức trần
+                    executeSingleAutoBid(itemId, auctionId, top2, top2.maxBid(), allResults);
+                    deactivateAutoBid(itemId, top1.bidderId());
+                    return allResults;
+                }
+            }
+
+            executeSingleAutoBid(itemId, auctionId, top1, targetPrice, allResults);
             return allResults;
+        }
+    }
+
+    private void executeSingleAutoBid(
+            int itemId,
+            int auctionId,
+            AutoBidConfig bidderCfg,
+            double bidPrice,
+            List<AutoBidResult> results
+    ) {
+        try {
+            AuctionService.BidResult bidResult = auctionService.placeBid(
+                    String.valueOf(auctionId),
+                    String.valueOf(bidderCfg.bidderId()),
+                    bidPrice
+            );
+
+            if (bidResult != null) {
+                autoBidDAO.logAutoBid(auctionId, bidderCfg.bidderId(), bidPrice);
+
+                if (Math.abs(bidderCfg.maxBid() - bidPrice) < 1e-9) {
+                    deactivateAutoBid(itemId, bidderCfg.bidderId());
+                }
+
+                results.add(new AutoBidResult(
+                        bidderCfg.bidderId(),
+                        bidResult.getLeadingBidderUsername(),
+                        bidPrice,
+                        true
+                ));
+            }
+        } catch (Exception e) {
+            System.out.println("[AutoBid] Lỗi thực thi đặt giá tự động: " + e.getMessage());
         }
     }
 
