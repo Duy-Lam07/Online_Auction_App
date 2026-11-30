@@ -3,6 +3,7 @@ package com.auction.client.controller;
 import com.auction.client.session.UserSession;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.model.users.User;
+import com.auction.common.util.ImageSyncUtil;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -74,6 +75,8 @@ public class SellerProductController {
 
     private String selectedCategory = "Art";
     private String uploadedImagePath = "";
+    private String uploadedImageBase64 = "";
+    private String uploadedImageExt = "";
     private final DecimalFormat formatter = new DecimalFormat("#,###");
     private final Gson gson = new Gson();
 
@@ -165,13 +168,18 @@ public class SellerProductController {
         File selectedFile = fileChooser.showOpenDialog(((Node) event.getSource()).getScene().getWindow());
 
         if (selectedFile != null) {
-            uploadedImagePath = selectedFile.toURI().toString();
             try {
+                uploadedImageBase64 = ImageSyncUtil.encodeFileToBase64(selectedFile);
+                uploadedImageExt = ImageSyncUtil.getFileExtension(selectedFile);
+                uploadedImagePath = selectedFile.toURI().toString();
+
                 if (imgProductPreview != null) {
                     imgProductPreview.setImage(new Image(uploadedImagePath));
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                uploadedImageBase64 = "";
+                uploadedImageExt = "";
+                showAlert(Alert.AlertType.WARNING, "Lỗi chọn ảnh", e.getMessage());
             }
         }
     }
@@ -399,6 +407,10 @@ public class SellerProductController {
         payload.addProperty("category", selectedCategory);
         payload.addProperty("description", desc);
         payload.addProperty("imageUrl", uploadedImagePath);
+        if (!uploadedImageBase64.isEmpty()) {
+            payload.addProperty("imageBase64", uploadedImageBase64);
+            payload.addProperty("imageExt", uploadedImageExt);
+        }
         payload.addProperty("startPrice", startPrice);
         payload.addProperty("stepPrice", stepPrice);
         payload.addProperty("startTime", startDateTime.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
@@ -416,17 +428,9 @@ public class SellerProductController {
         updateCategoryButtonsUI();
 
         uploadedImagePath = p.getImageUrl() != null ? p.getImageUrl() : "";
-        if (imgProductPreview != null) {
-            if (!uploadedImagePath.isEmpty()) {
-                try {
-                    imgProductPreview.setImage(new Image(uploadedImagePath));
-                } catch (Exception e) {
-                    imgProductPreview.setImage(null);
-                }
-            } else {
-                imgProductPreview.setImage(null);
-            }
-        }
+        uploadedImageBase64 = "";
+        uploadedImageExt = "";
+        ImageSyncUtil.loadIntoImageView(uploadedImagePath, imgProductPreview);
 
         fillDateTimeFields(p.getStartTime(), dpStartDate, txtStartHour, txtStartMin, txtStartSec);
         fillDateTimeFields(p.getEndTime(), dpEndDate, txtEndHour, txtEndMin, txtEndSec);
@@ -486,6 +490,8 @@ public class SellerProductController {
         if (tableProducts != null) tableProducts.getSelectionModel().clearSelection();
 
         uploadedImagePath = "";
+        uploadedImageBase64 = "";
+        uploadedImageExt = "";
         selectedCategory = "Art";
         updateCategoryButtonsUI();
     }
