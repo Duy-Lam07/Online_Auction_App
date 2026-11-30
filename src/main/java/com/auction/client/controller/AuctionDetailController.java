@@ -5,6 +5,7 @@ import com.auction.client.view.PriceLineChart;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.model.users.User;
+import com.auction.common.util.ImageSyncUtil;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -34,7 +35,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Pane;
@@ -44,7 +44,6 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
-import java.io.File;
 import java.lang.reflect.Type;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
@@ -589,7 +588,6 @@ public class AuctionDetailController implements AutoCloseable {
                 payload.addProperty("userId", getCurrentUserIdString());
                 payload.addProperty("username", getLoggedInUsername());
 
-                // Server dùng action GET_WALLET
                 ApiRequest req = new ApiRequest("GET_WALLET", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
                 if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isBlank()) {
@@ -605,28 +603,8 @@ public class AuctionDetailController implements AutoCloseable {
 
     // ================= CẬP NHẬT GIAO DIỆN & ĐẾM NGƯỢC 3 TRẠNG THÁI =================
 
-    private void loadProductImage(String fileName) {
-        if (imgProduct == null) return;
-        if (fileName == null || fileName.isBlank()) {
-            imgProduct.setImage(null);
-            return;
-        }
-        try {
-            if (fileName.startsWith("http://") || fileName.startsWith("https://") || fileName.startsWith("file:")) {
-                imgProduct.setImage(new Image(fileName, true));
-            } else {
-                File file = new File("uploads/images/" + fileName);
-                if (file.exists()) {
-                    imgProduct.setImage(new Image(file.toURI().toString(), true));
-                } else {
-                    File direct = new File(fileName);
-                    imgProduct.setImage(direct.exists() ? new Image(direct.toURI().toString(), true) : null);
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("Lỗi ảnh: " + e.getMessage());
-            imgProduct.setImage(null);
-        }
+    private void loadProductImage(String imagePath) {
+        ImageSyncUtil.loadIntoImageView(imagePath, imgProduct);
     }
 
     private void updatePriceLabels() {
@@ -775,7 +753,6 @@ public class AuctionDetailController implements AutoCloseable {
         }
 
         String amountStr = formatNumberForProtocol(bidAmount);
-        // Server (AuctionCommandHandler) đọc parts[3] là username
         ClientSocket.getInstance().sendMessage(
                 "BID:" + currentItemId + ":" + amountStr + ":" + bidder
         );
@@ -860,7 +837,6 @@ public class AuctionDetailController implements AutoCloseable {
         String maxStr = formatNumberForProtocol(maxPrice);
         String stepStr = formatNumberForProtocol(step);
 
-        // Server (AuctionCommandHandler) đọc parts[4] là username
         ClientSocket.getInstance().sendMessage(
                 "AUTOBID:" + currentItemId + ":" + maxStr + ":" + stepStr + ":" + bidder
         );
@@ -870,7 +846,6 @@ public class AuctionDetailController implements AutoCloseable {
 
     private void sendCancelAutoBid() {
         if (currentItemId == null || currentItemId.isBlank()) return;
-        // Server (AuctionCommandHandler) đọc parts[2] là username
         ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId + ":" + getLoggedInUsername());
     }
 

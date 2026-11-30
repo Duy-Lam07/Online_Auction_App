@@ -4,6 +4,7 @@ import com.auction.client.microservice.ServiceOperationException;
 import com.auction.client.session.UserSession;
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.model.users.User;
+import com.auction.common.util.ImageSyncUtil;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -34,7 +35,6 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
@@ -55,6 +55,7 @@ import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 public class MainController implements Initializable {
@@ -146,6 +147,8 @@ public class MainController implements Initializable {
     private final List<UserBidHistoryRow> allHistoryCache = new ArrayList<>();
     private final Set<Integer> shownAuctionResultDialogs = ConcurrentHashMap.newKeySet();
     private Consumer<String> notificationListener;
+    private final AtomicBoolean isWithdrawing = new AtomicBoolean(false);
+    private final AtomicBoolean isDepositing = new AtomicBoolean(false);
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -900,20 +903,13 @@ public class MainController implements Initializable {
     }
 
     private void updateBanner(AuctionSummary auction) {
+        if (auction == null) return;
         if (lblBannerProductName != null) lblBannerProductName.setText(auction.getItemName());
         if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText(formatter.format(auction.getCurrentHighestBid()) + " VNĐ");
 
-        String imagePath = auction.getImageUrl();
         if (imgBannerProduct != null) {
-            if (imagePath != null && !imagePath.isEmpty()) {
-                try {
-                    imgBannerProduct.setImage(new Image(imagePath));
-                } catch (Exception e) {
-                    imgBannerProduct.setImage(null);
-                }
-            } else {
-                imgBannerProduct.setImage(null);
-            }
+            imgBannerProduct.setImage(null);
+            ImageSyncUtil.loadIntoImageView(auction.getImageUrl(), imgBannerProduct);
         }
     }
 
@@ -1095,7 +1091,18 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleXacNhanChuyenKhoan(ActionEvent event) {
+        if (!isDepositing.compareAndSet(false, true)) {
+            return;
+        }
+
+        Button sourceButton = (event != null && event.getSource() instanceof Button btn) ? btn : null;
+        if (sourceButton != null) {
+            sourceButton.setDisable(true);
+        }
+
         if (amountToDeposit <= 0) {
+            isDepositing.set(false);
+            if (sourceButton != null) sourceButton.setDisable(false);
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Số tiền nạp không hợp lệ!");
             return;
         }
@@ -1112,28 +1119,43 @@ public class MainController implements Initializable {
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 Platform.runLater(() -> {
-                    if (res != null && res.isSuccess()) {
-                        User currentUser = getCurrentUser();
-                        long newBalance = getAvailableBalance() + depositVal;
-                        long unavailable = getUnavailableBalance();
+                    try {
+                        if (res != null && res.isSuccess()) {
+                            User currentUser = getCurrentUser();
+                            long newBalance = getAvailableBalance() + depositVal;
+                            long unavailable = getUnavailableBalance();
 
-                        if (currentUser != null) {
-                            currentUser.loadWallet(newBalance, unavailable);
+                            if (currentUser != null) {
+                                currentUser.loadWallet(newBalance, unavailable);
+                            }
+
+                            if (txtSoTienNap != null) txtSoTienNap.clear();
+                            amountToDeposit = 0;
+                            if (paneXacNhanNapTien != null) paneXacNhanNapTien.setVisible(false);
+                            updateWalletUI();
+                            showAlert(Alert.AlertType.INFORMATION, "Thành công",
+                                    "Nạp thành công " + formatter.format(depositVal) + " VNĐ vào tài khoản " + currentUsername + "!");
+                        } else {
+                            String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Không thể thực hiện nạp tiền!";
+                            showAlert(Alert.AlertType.ERROR, "Lỗi", msg);
                         }
-
-                        showAlert(Alert.AlertType.INFORMATION, "Thành công",
-                                "Nạp thành công " + formatter.format(depositVal) + " VNĐ vào tài khoản " + currentUsername + "!");
-                        if (txtSoTienNap != null) txtSoTienNap.clear();
-                        amountToDeposit = 0;
-                        updateWalletUI();
-                        if (paneXacNhanNapTien != null) paneXacNhanNapTien.setVisible(false);
-                    } else {
-                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Không thể thực hiện nạp tiền!";
-                        showAlert(Alert.AlertType.ERROR, "Lỗi", msg);
+                    } finally {
+                        isDepositing.set(false);
+                        if (sourceButton != null) sourceButton.setDisable(false);
                     }
                 });
             } catch (ServiceOperationException e) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                Platform.runLater(() -> {
+                    isDepositing.set(false);
+                    if (sourceButton != null) sourceButton.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    isDepositing.set(false);
+                    if (sourceButton != null) sourceButton.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Đã xảy ra lỗi khi nạp tiền: " + e.getMessage());
+                });
             }
         });
     }
@@ -1145,15 +1167,28 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleRutTien(ActionEvent event) {
+        if (!isWithdrawing.compareAndSet(false, true)) {
+            return;
+        }
+
+        Button sourceButton = (event != null && event.getSource() instanceof Button btn) ? btn : null;
+        if (sourceButton != null) {
+            sourceButton.setDisable(true);
+        }
+
         String input = txtSoTienRut != null ? txtSoTienRut.getText().trim() : "";
         long amount = Math.round(parseAmount(input));
 
         if (amount <= 0) {
+            isWithdrawing.set(false);
+            if (sourceButton != null) sourceButton.setDisable(false);
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng nhập số tiền rút hợp lệ!");
             return;
         }
 
         if (amount > getAvailableBalance()) {
+            isWithdrawing.set(false);
+            if (sourceButton != null) sourceButton.setDisable(false);
             showAlert(Alert.AlertType.ERROR, "Thất bại", "Số dư không đủ để thực hiện rút tiền!");
             return;
         }
@@ -1169,25 +1204,40 @@ public class MainController implements Initializable {
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 Platform.runLater(() -> {
-                    if (res != null && res.isSuccess()) {
-                        User currentUser = getCurrentUser();
-                        long newBalance = Math.max(0L, getAvailableBalance() - amount);
-                        long unavailable = getUnavailableBalance();
+                    try {
+                        if (res != null && res.isSuccess()) {
+                            User currentUser = getCurrentUser();
+                            long newBalance = Math.max(0L, getAvailableBalance() - amount);
+                            long unavailable = getUnavailableBalance();
 
-                        if (currentUser != null) {
-                            currentUser.loadWallet(newBalance, unavailable);
+                            if (currentUser != null) {
+                                currentUser.loadWallet(newBalance, unavailable);
+                            }
+
+                            if (txtSoTienRut != null) txtSoTienRut.clear();
+                            updateWalletUI();
+                            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Rút thành công " + formatter.format(amount) + " VNĐ!");
+                        } else {
+                            String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Số dư không đủ hoặc không thể rút tiền!";
+                            showAlert(Alert.AlertType.ERROR, "Thất bại", msg);
                         }
-
-                        showAlert(Alert.AlertType.INFORMATION, "Thành công", "Rút thành công " + formatter.format(amount) + " VNĐ!");
-                        if (txtSoTienRut != null) txtSoTienRut.clear();
-                        updateWalletUI();
-                    } else {
-                        String msg = (res != null && res.getMessage() != null) ? res.getMessage() : "Số dư không đủ hoặc không thể rút tiền!";
-                        showAlert(Alert.AlertType.ERROR, "Thất bại", msg);
+                    } finally {
+                        isWithdrawing.set(false);
+                        if (sourceButton != null) sourceButton.setDisable(false);
                     }
                 });
             } catch (ServiceOperationException e) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                Platform.runLater(() -> {
+                    isWithdrawing.set(false);
+                    if (sourceButton != null) sourceButton.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    isWithdrawing.set(false);
+                    if (sourceButton != null) sourceButton.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Đã xảy ra lỗi khi rút tiền: " + e.getMessage());
+                });
             }
         });
     }

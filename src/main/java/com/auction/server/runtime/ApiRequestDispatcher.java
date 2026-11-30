@@ -24,14 +24,19 @@ import com.auction.common.dto.UserProfileDTO;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -151,6 +156,7 @@ public class ApiRequestDispatcher {
             case "APPROVE_AUCTION"            -> approveAuction(request, handler);
             case "REJECT_AUCTION"             -> rejectAuction(request, handler);
             case "DELETE_AUCTION"             -> deleteAuction(request, handler);
+            case "GET_IMAGE"                  -> getImage(request, handler);
             default -> send(handler, request.getRequestId(), false,
                     "API action không được hỗ trợ: " + request.getAction(), null);
         }
@@ -180,15 +186,16 @@ public class ApiRequestDispatcher {
     private void createProduct(ApiRequest request, ClientHandler handler) {
         CreateProductPayload p = gson.fromJson(request.getData(), CreateProductPayload.class);
 
+        String finalImagePath = saveBase64ImageIfPresent(p.imageBase64, p.imageExt, p.imageUrl);
         String normalizedCategory = normalizeCategory(p.category);
 
         Item item = ItemFactory.createNewItem(normalizedCategory, p.name, p.description);
         item.setName(p.name);
         item.setDescription(p.description);
-        item.setImagePath(p.imageUrl);
-        item.setImageUrl(p.imageUrl);
+        item.setImagePath(finalImagePath);
+        item.setImageUrl(finalImagePath);
 
-        boolean saved = itemDAO.save(item, normalizedCategory, p.imageUrl, Integer.parseInt(p.sellerId));
+        boolean saved = itemDAO.save(item, normalizedCategory, finalImagePath, Integer.parseInt(p.sellerId));
         if (!saved) {
             send(handler, request.getRequestId(), false,
                     "Không thể lưu sản phẩm vào cơ sở dữ liệu.", null);
@@ -320,7 +327,7 @@ public class ApiRequestDispatcher {
     private void updateProduct(ApiRequest request, ClientHandler handler) {
         UpdateProductPayload p = gson.fromJson(request.getData(), UpdateProductPayload.class);
 
-        String imageUrl = p.imageUrl;
+        String imageUrl = saveBase64ImageIfPresent(p.imageBase64, p.imageExt, p.imageUrl);
         if (imageUrl == null) {
             Item existing = itemDAO.findById(p.itemId);
             if (existing != null) imageUrl = existing.getImageUrl();
@@ -356,6 +363,55 @@ public class ApiRequestDispatcher {
             if (itemDAO.deleteItem(id)) count++;
         }
         send(handler, request.getRequestId(), true, "OK", String.valueOf(count));
+    }
+
+    private String saveBase64ImageIfPresent(String base64Data, String ext, String fallbackPath) {
+        if (base64Data == null || base64Data.isBlank()) {
+            return fallbackPath;
+        }
+        try {
+            Path uploadDir = Paths.get("server_uploads");
+            Files.createDirectories(uploadDir);
+
+            String safeExt = (ext != null && ext.matches("^[a-zA-Z0-9]{2,5}$")) ? ext.toLowerCase() : "png";
+            String fileName = "item_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + "." + safeExt;
+            Path targetFile = uploadDir.resolve(fileName);
+
+            byte[] imageBytes = Base64.getDecoder().decode(base64Data);
+            Files.write(targetFile, imageBytes);
+
+            return "server_uploads/" + fileName;
+        } catch (Exception e) {
+            System.err.println("[Server] Lỗi lưu file ảnh upload: " + e.getMessage());
+            return fallbackPath;
+        }
+    }
+
+    private void getImage(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String imagePath = json.has("imagePath") && !json.get("imagePath").isJsonNull()
+                ? json.get("imagePath").getAsString() : "";
+
+        if (imagePath.isBlank() || imagePath.contains("..")) {
+            send(handler, request.getRequestId(), false, "Đường dẫn ảnh không hợp lệ.", null);
+            return;
+        }
+
+        try {
+            Path filePath = Paths.get(imagePath);
+            if (!Files.exists(filePath)) {
+                send(handler, request.getRequestId(), false, "Không tìm thấy file ảnh trên server.", null);
+                return;
+            }
+            byte[] bytes = Files.readAllBytes(filePath);
+            String base64 = Base64.getEncoder().encodeToString(bytes);
+
+            JsonObject data = new JsonObject();
+            data.addProperty("base64", base64);
+            send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
+        } catch (Exception e) {
+            send(handler, request.getRequestId(), false, "Lỗi đọc ảnh: " + e.getMessage(), null);
+        }
     }
 
     private void login(ApiRequest request, ClientHandler handler) {
@@ -519,12 +575,12 @@ public class ApiRequestDispatcher {
     private record DeleteItemsPayload(String sellerId, List<String> itemIds) {}
 
     private static class CreateProductPayload {
-        String sellerId, name, category, description, imageUrl, startTime, endTime;
+        String sellerId, name, category, description, imageUrl, imageBase64, imageExt, startTime, endTime;
         double startPrice, stepPrice;
     }
 
     private static class UpdateProductPayload {
-        String itemId, sellerId, name, category, description, imageUrl, startTime, endTime;
+        String itemId, sellerId, name, category, description, imageUrl, imageBase64, imageExt, startTime, endTime;
         double startPrice, stepPrice;
     }
 
