@@ -13,6 +13,7 @@ import com.auction.server.dao.ItemDAO;
 import com.auction.server.dao.TransactionDAO;
 import com.auction.server.dao.UserDAO;
 import com.auction.server.database.DatabaseConnection;
+import com.auction.server.engine.AutoBidManager;
 import com.auction.server.engine.ClientHandler;
 import com.auction.server.service.AuctionService;
 import com.auction.common.dto.AuctionSummary;
@@ -157,9 +158,36 @@ public class ApiRequestDispatcher {
             case "REJECT_AUCTION"             -> rejectAuction(request, handler);
             case "DELETE_AUCTION"             -> deleteAuction(request, handler);
             case "GET_IMAGE"                  -> getImage(request, handler);
+            case "GET_AUTOBID"                -> getAutoBid(request, handler);
             default -> send(handler, request.getRequestId(), false,
                     "API action không được hỗ trợ: " + request.getAction(), null);
         }
+    }
+
+    private void getAutoBid(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        int itemId = 0;
+        int bidderId = 0;
+        try {
+            if (json.has("itemId") && !json.get("itemId").isJsonNull()) {
+                itemId = Integer.parseInt(json.get("itemId").getAsString().trim());
+            }
+            if (json.has("bidderId") && !json.get("bidderId").isJsonNull()) {
+                bidderId = Integer.parseInt(json.get("bidderId").getAsString().trim());
+            }
+        } catch (NumberFormatException ignored) {
+        }
+
+        var cfg = AutoBidManager.getInstance().getAutoBidConfig(itemId, bidderId);
+        JsonObject data = new JsonObject();
+        if (cfg != null) {
+            data.addProperty("active", true);
+            data.addProperty("maxBid", cfg.maxBid());
+            data.addProperty("stepPrice", cfg.stepPrice());
+        } else {
+            data.addProperty("active", false);
+        }
+        send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
     }
 
     private void getMyProducts(ApiRequest request, ClientHandler handler) {
