@@ -12,7 +12,10 @@ public class Transaction implements Serializable {
     private String status;
     private String createdAt;
 
-    // Constructor rỗng (Bắt buộc phải có để thư viện Gson có thể parse JSON)
+    private String type;
+    private double amount;
+    private String description;
+
     public Transaction() {
     }
 
@@ -26,6 +29,20 @@ public class Transaction implements Serializable {
         this.finalPrice = finalPrice;
         this.status = status;
         this.createdAt = createdAt;
+        this.amount = finalPrice;
+    }
+
+    public static Transaction walletTx(int txId, String type, double amount, String description, String createdAt) {
+        Transaction tx = new Transaction();
+        tx.orderId = txId;
+        tx.type = type;
+        tx.amount = amount;
+        tx.finalPrice = amount;
+        tx.description = description;
+        tx.productName = description;
+        tx.status = "COMPLETED";
+        tx.createdAt = createdAt;
+        return tx;
     }
 
     public int getOrderId() { return orderId; }
@@ -51,4 +68,13 @@ public class Transaction implements Serializable {
 
     public String getCreatedAt() { return createdAt; }
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
+
+    public double getAmount() { return amount; }
+    public void setAmount(double amount) { this.amount = amount; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 }

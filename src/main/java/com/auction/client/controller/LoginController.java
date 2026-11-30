@@ -1,3 +1,4 @@
+// src/main/java/com/auction/client/controller/LoginController.java
 package com.auction.client.controller;
 
 import com.auction.client.microservice.ServiceOperationException;
@@ -196,7 +197,7 @@ public class LoginController {
                 payload.addProperty("role", role.toUpperCase());
                 payload.addProperty("email", email);
 
-                ApiRequest req = new ApiRequest("REGISTER", gson.toJson(payload));
+                ApiRequest req = new ApiRequest("REGISTER_BIDDER", gson.toJson(payload));
                 return ApiClient.getInstance().request(req);
             }
         };
@@ -208,9 +209,15 @@ public class LoginController {
                 showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đăng ký tài khoản thành công! Vui lòng đăng nhập.");
                 handleBackToLogin(event);
             } else {
-                String msg = (res != null && res.getMessage() != null && !res.getMessage().isBlank())
-                        ? res.getMessage()
-                        : "Tài khoản đã tồn tại hoặc không thể đăng ký!";
+                String rawMsg = res != null ? res.getMessage() : null;
+                String msg;
+                if ("DUPLICATE_USERNAME".equalsIgnoreCase(rawMsg)) {
+                    msg = "Tên đăng nhập đã tồn tại, vui lòng chọn tên khác!";
+                } else if (rawMsg != null && !rawMsg.isBlank()) {
+                    msg = rawMsg;
+                } else {
+                    msg = "Tài khoản đã tồn tại hoặc không thể đăng ký!";
+                }
                 showAlert(Alert.AlertType.ERROR, "Lỗi đăng ký", msg);
             }
         });
@@ -314,7 +321,7 @@ public class LoginController {
                     if (obj.has("password") && !obj.get("password").isJsonNull()) {
                         actualPassword = obj.get("password").getAsString();
                     }
-                    if (obj.has("role") && !obj.get("role").isJsonNull() && !"admin".equalsIgnoreCase(fallbackUsername)) {
+                    if (obj.has("role") && !obj.get("role").isJsonNull()) {
                         role = obj.get("role").getAsString();
                     }
                     if (obj.has("balance") && !obj.get("balance").isJsonNull()) {

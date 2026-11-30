@@ -4,6 +4,8 @@ import com.auction.common.model.items.Item;
 import com.auction.common.model.items.ItemFactory;
 import com.auction.server.database.DatabaseConnection;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,9 +20,15 @@ public class ItemDAO {
         int numericId;
         try {
             numericId = Integer.parseInt(item.getId());
+            if (numericId <= 0) {
+                numericId = generateNumericId();
+            }
         } catch (NumberFormatException e) {
-            numericId = (int) (System.currentTimeMillis() % 100000);
+            numericId = generateNumericId();
         }
+
+        String normalizedCategory = ItemFactory.normalizeCategory(category);
+        ItemFactory.enforceItemFields(item, item.getName(), item.getDescription(), normalizedCategory);
 
         String sql = """
                 INSERT INTO items (item_id, seller_id, name, description, category, image_path)
@@ -34,10 +42,14 @@ public class ItemDAO {
             pstmt.setInt(2, sellerId);
             pstmt.setString(3, item.getName());
             pstmt.setString(4, item.getDescription());
-            pstmt.setString(5, category);
+            pstmt.setString(5, normalizedCategory);
             setNullableString(pstmt, 6, imagePath);
 
-            return pstmt.executeUpdate() > 0;
+            boolean saved = pstmt.executeUpdate() > 0;
+            if (saved) {
+                assignItemId(item, String.valueOf(numericId));
+            }
+            return saved;
         } catch (SQLException e) {
             System.err.println("Can't save item: " + e.getMessage());
             System.err.println("SQL State: " + e.getSQLState() + ", Error code: " + e.getErrorCode());
@@ -95,6 +107,7 @@ public class ItemDAO {
             String imagePath,
             int sellerId
     ) {
+        String normalizedCategory = ItemFactory.normalizeCategory(category);
         String sql = """
                 UPDATE items
                 SET name = ?,
@@ -110,7 +123,7 @@ public class ItemDAO {
 
             pstmt.setString(1, name);
             pstmt.setString(2, description);
-            pstmt.setString(3, category);
+            pstmt.setString(3, normalizedCategory);
             setNullableString(pstmt, 4, imagePath);
             pstmt.setInt(5, Integer.parseInt(itemId));
             pstmt.setInt(6, sellerId);
@@ -176,10 +189,38 @@ public class ItemDAO {
         String category = rs.getString("category");
         String imagePath = rs.getString("image_path");
 
-        Item item = ItemFactory.createNewItem(id, name, description, category);
+        String normalizedCategory = ItemFactory.normalizeCategory(category);
+        Item item = ItemFactory.createNewItem(normalizedCategory, name, description);
+        ItemFactory.enforceItemFields(item, name, description, normalizedCategory);
+        assignItemId(item, id);
         item.setImagePath(imagePath);
         item.setImageUrl(imagePath);
         return item;
+    }
+
+    private int generateNumericId() {
+        return (int) (Math.abs(System.nanoTime()) % 1_000_000_000L) + 1;
+    }
+
+    private void assignItemId(Item item, String id) {
+        if (item == null || id == null) return;
+        try {
+            Method m = item.getClass().getMethod("setId", String.class);
+            m.invoke(item, id);
+            return;
+        } catch (Exception ignored) {
+        }
+        Class<?> cls = item.getClass();
+        while (cls != null) {
+            try {
+                Field f = cls.getDeclaredField("id");
+                f.setAccessible(true);
+                f.set(item, id);
+                return;
+            } catch (Exception ignored) {
+                cls = cls.getSuperclass();
+            }
+        }
     }
 
     private void setNullableString(PreparedStatement pstmt, int index, String value) throws SQLException {

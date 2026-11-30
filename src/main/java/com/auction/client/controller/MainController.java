@@ -180,8 +180,12 @@ public class MainController implements Initializable {
         return UserSession.getInstance().getCurrentUser();
     }
 
-    private int getCurrentUserId() {
-        return UserSession.getInstance().getUserId();
+    private String getCurrentUserIdString() {
+        User u = getCurrentUser();
+        if (u != null && u.getId() != null && !u.getId().isBlank()) {
+            return u.getId();
+        }
+        return String.valueOf(UserSession.getInstance().getUserId());
     }
 
     private String getCurrentRole() {
@@ -470,7 +474,8 @@ public class MainController implements Initializable {
                         else if (obj.has("activeAuction")) activeAuctions = obj.get("activeAuction").getAsLong();
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                System.err.println("[MainController] Lỗi GET_DASHBOARD_STATS: " + e.getMessage());
             }
 
             final int finalProducts = totalProducts;
@@ -620,7 +625,7 @@ public class MainController implements Initializable {
         }
     }
 
-    // ================= LOGIC QUẢN LÝ NGƯỜI DÙNG & ĐỔI MẬT KHẨU =================
+    // ================= LOGIC QUẢN LÝ NGƯỜI DÙNG & ĐỒNG BỘ VÍ =================
 
     private void fetchUserProfileFromServer() {
         User currentUser = getCurrentUser();
@@ -629,15 +634,16 @@ public class MainController implements Initializable {
         }
 
         CompletableFuture.runAsync(() -> {
-            try {
-                JsonObject payload = new JsonObject();
-                payload.addProperty("userId", getCurrentUserId());
-                payload.addProperty("username", currentUsername);
+            String userIdStr = getCurrentUserIdString();
+            JsonObject payload = new JsonObject();
+            payload.addProperty("userId", userIdStr);
+            payload.addProperty("username", currentUsername);
+            String payloadJson = gson.toJson(payload);
 
-                ApiRequest req = new ApiRequest("GET_USER_PROFILE", gson.toJson(payload));
-                ApiResponse res = ApiClient.getInstance().request(req);
-                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isBlank()) {
-                    JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+            try {
+                ApiResponse profileRes = ApiClient.getInstance().request(new ApiRequest("GET_PROFILE", payloadJson));
+                if (profileRes != null && profileRes.isSuccess() && profileRes.getData() != null && !profileRes.getData().isBlank()) {
+                    JsonObject obj = gson.fromJson(profileRes.getData(), JsonObject.class);
                     if (obj != null) {
                         if (obj.has("email") && !obj.get("email").isJsonNull()) {
                             cachedEmail = obj.get("email").getAsString();
@@ -647,34 +653,33 @@ public class MainController implements Initializable {
                         } else if (obj.has("display_name") && !obj.get("display_name").isJsonNull()) {
                             cachedDisplayName = obj.get("display_name").getAsString();
                         }
-
-                        long available = currentUser.getBalance();
-                        long unavailable = currentUser.getUnvailableBalance();
-                        if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
-                            available = Math.round(obj.get("balance").getAsDouble());
-                        } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
-                            available = Math.round(obj.get("availableBalance").getAsDouble());
-                        }
-                        if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
-                            unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
-                        } else if (obj.has("unavailable_balance") && !obj.get("unavailable_balance").isJsonNull()) {
-                            unavailable = Math.round(obj.get("unavailable_balance").getAsDouble());
-                        }
-                        currentUser.loadWallet(available, unavailable);
-
-                        final long finalAvailable = available;
-                        final long finalUnavailable = unavailable;
-                        Platform.runLater(() -> {
-                            updateUserInfo();
-                            updateBalanceLabels(finalAvailable, finalUnavailable);
-                            if (lblEmailDangKy != null) {
-                                lblEmailDangKy.setText(!cachedEmail.isEmpty() ? cachedEmail : "Chưa cập nhật");
-                            }
-                        });
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                System.err.println("[MainController] Lỗi GET_PROFILE: " + e.getMessage());
             }
+
+            try {
+                ApiResponse walletRes = ApiClient.getInstance().request(new ApiRequest("GET_WALLET", payloadJson));
+                if (walletRes != null && walletRes.isSuccess() && walletRes.getData() != null && !walletRes.getData().isBlank()) {
+                    WalletPayload wallet = gson.fromJson(walletRes.getData(), WalletPayload.class);
+                    if (wallet != null && wallet.availableBalance() >= 0) {
+                        currentUser.loadWallet(wallet.availableBalance(), wallet.unavailableBalance());
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("[MainController] Lỗi GET_WALLET: " + e.getMessage());
+            }
+
+            final long finalAvailable = currentUser.getBalance();
+            final long finalUnavailable = currentUser.getUnvailableBalance();
+            Platform.runLater(() -> {
+                updateUserInfo();
+                updateBalanceLabels(finalAvailable, finalUnavailable);
+                if (lblEmailDangKy != null) {
+                    lblEmailDangKy.setText(!cachedEmail.isEmpty() ? cachedEmail : "Chưa cập nhật");
+                }
+            });
         });
     }
 
@@ -723,7 +728,7 @@ public class MainController implements Initializable {
         CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", getCurrentUserId());
+                payload.addProperty("userId", getCurrentUserIdString());
                 payload.addProperty("username", currentUsername);
                 payload.addProperty("oldPassword", oldPass);
                 payload.addProperty("newPassword", newPass);
@@ -834,15 +839,31 @@ public class MainController implements Initializable {
                 ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
                 ApiResponse res = ApiClient.getInstance().request(req);
 
-                if (res != null && res.isSuccess() && res.getData() != null) {
+                if (res == null || !res.isSuccess()) {
+                    System.err.println("[MainController] GET_ALL_AUCTIONS thất bại: "
+                            + (res != null ? res.getMessage() : "response null"));
+                    return;
+                }
+
+                if (res.getData() != null) {
                     Type listType = new TypeToken<List<AuctionSummary>>() {}.getType();
                     List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
                     if (list == null) list = new ArrayList<>();
 
-                    List<AuctionSummary> fetchedList = new ArrayList<>(list);
+                    List<AuctionSummary> approvedList = new ArrayList<>();
+                    for (AuctionSummary a : list) {
+                        String st = a.getStatus() != null ? a.getStatus() : "";
+                        if ("PENDING".equalsIgnoreCase(st)
+                                || "REJECTED".equalsIgnoreCase(st)
+                                || "CANCELED".equalsIgnoreCase(st)) {
+                            continue;
+                        }
+                        approvedList.add(a);
+                    }
+
                     LocalDateTime now = LocalDateTime.now();
                     List<AuctionSummary> liveList = new ArrayList<>();
-                    for (AuctionSummary a : fetchedList) {
+                    for (AuctionSummary a : approvedList) {
                         LocalDateTime end = parseDateTime(a.getEndTime());
                         String st = a.getStatus() != null ? a.getStatus() : "";
                         boolean ended = "FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "Đã kết thúc".equalsIgnoreCase(st);
@@ -851,11 +872,11 @@ public class MainController implements Initializable {
                         }
                     }
 
-                    List<AuctionSummary> displayList = liveList.isEmpty() ? fetchedList : liveList;
+                    List<AuctionSummary> displayList = liveList.isEmpty() ? approvedList : liveList;
 
                     Platform.runLater(() -> {
                         allAuctionsCache.clear();
-                        allAuctionsCache.addAll(fetchedList);
+                        allAuctionsCache.addAll(approvedList);
 
                         ObservableList<AuctionSummary> obsList = FXCollections.observableArrayList(displayList);
                         tableLiveAuctions.setItems(obsList);
@@ -871,8 +892,9 @@ public class MainController implements Initializable {
                         }
                     });
                 }
-            } catch (ServiceOperationException e) {
-                System.err.println("Không tải được danh sách phiên đấu giá: " + e.getMessage());
+            } catch (Exception e) {
+                System.err.println("[MainController] Lỗi tải danh sách phiên đấu giá: " + e.getMessage());
+                e.printStackTrace();
             }
         });
     }
@@ -970,7 +992,7 @@ public class MainController implements Initializable {
             List<UserBidHistoryRow> fetchedRows = new ArrayList<>();
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", getCurrentUserId());
+                payload.addProperty("userId", getCurrentUserIdString());
                 payload.addProperty("username", currentUsername);
 
                 ApiRequest req = new ApiRequest("GET_USER_BID_HISTORY", gson.toJson(payload));
@@ -990,9 +1012,11 @@ public class MainController implements Initializable {
                             fetchedRows.add(new UserBidHistoryRow(itemName, userBid, finalPrice, result, endTime, seller));
                         }
                     }
+                } else if (res != null) {
+                    System.err.println("[MainController] GET_USER_BID_HISTORY: " + res.getMessage());
                 }
             } catch (Exception e) {
-                System.err.println("Không tải được lịch sử đấu giá: " + e.getMessage());
+                System.err.println("[MainController] Lỗi tải lịch sử đấu giá: " + e.getMessage());
             }
 
             Platform.runLater(() -> {
@@ -1080,7 +1104,7 @@ public class MainController implements Initializable {
         CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", getCurrentUserId());
+                payload.addProperty("userId", getCurrentUserIdString());
                 payload.addProperty("username", currentUsername);
                 payload.addProperty("amount", depositVal);
 
@@ -1092,23 +1116,6 @@ public class MainController implements Initializable {
                         User currentUser = getCurrentUser();
                         long newBalance = getAvailableBalance() + depositVal;
                         long unavailable = getUnavailableBalance();
-
-                        try {
-                            if (res.getData() != null && !res.getData().isEmpty()) {
-                                JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
-                                if (obj != null) {
-                                    if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
-                                        newBalance = Math.round(obj.get("balance").getAsDouble());
-                                    } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
-                                        newBalance = Math.round(obj.get("availableBalance").getAsDouble());
-                                    }
-                                    if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
-                                        unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
-                                    }
-                                }
-                            }
-                        } catch (Exception ignored) {
-                        }
 
                         if (currentUser != null) {
                             currentUser.loadWallet(newBalance, unavailable);
@@ -1154,7 +1161,7 @@ public class MainController implements Initializable {
         CompletableFuture.runAsync(() -> {
             try {
                 JsonObject payload = new JsonObject();
-                payload.addProperty("userId", getCurrentUserId());
+                payload.addProperty("userId", getCurrentUserIdString());
                 payload.addProperty("username", currentUsername);
                 payload.addProperty("amount", amount);
 
@@ -1166,23 +1173,6 @@ public class MainController implements Initializable {
                         User currentUser = getCurrentUser();
                         long newBalance = Math.max(0L, getAvailableBalance() - amount);
                         long unavailable = getUnavailableBalance();
-
-                        try {
-                            if (res.getData() != null && !res.getData().isEmpty()) {
-                                JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
-                                if (obj != null) {
-                                    if (obj.has("balance") && !obj.get("balance").isJsonNull()) {
-                                        newBalance = Math.round(obj.get("balance").getAsDouble());
-                                    } else if (obj.has("availableBalance") && !obj.get("availableBalance").isJsonNull()) {
-                                        newBalance = Math.round(obj.get("availableBalance").getAsDouble());
-                                    }
-                                    if (obj.has("unavailableBalance") && !obj.get("unavailableBalance").isJsonNull()) {
-                                        unavailable = Math.round(obj.get("unavailableBalance").getAsDouble());
-                                    }
-                                }
-                            }
-                        } catch (Exception ignored) {
-                        }
 
                         if (currentUser != null) {
                             currentUser.loadWallet(newBalance, unavailable);
@@ -1211,10 +1201,10 @@ public class MainController implements Initializable {
                 List<String> items = new ArrayList<>();
                 try {
                     JsonObject payload = new JsonObject();
-                    payload.addProperty("userId", getCurrentUserId());
+                    payload.addProperty("userId", getCurrentUserIdString());
                     payload.addProperty("username", currentUsername);
 
-                    ApiRequest req = new ApiRequest("GET_TRANSACTIONS", gson.toJson(payload));
+                    ApiRequest req = new ApiRequest("GET_TRANSACTION_HISTORY", gson.toJson(payload));
                     ApiResponse res = ApiClient.getInstance().request(req);
                     if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isEmpty()) {
                         JsonArray arr = gson.fromJson(res.getData(), JsonArray.class);
@@ -1224,17 +1214,52 @@ public class MainController implements Initializable {
                                     items.add(el.getAsString());
                                 } else if (el.isJsonObject()) {
                                     JsonObject obj = el.getAsJsonObject();
-                                    String time = getJsonString(obj, "createdAt", getJsonString(obj, "time", ""));
-                                    String type = getJsonString(obj, "type", "GIAO DỊCH");
-                                    double amt = getJsonDouble(obj, "amount", 0);
-                                    String prefix = type.toUpperCase().contains("DEPOSIT") || type.contains("Nạp") ? "[+] NẠP" : "[-] RÚT";
-                                    items.add(String.format("%s  |  %-8s  |  %15s VNĐ  |  %s",
-                                            time, prefix, formatter.format(amt), currentUsername));
+                                    String time = getJsonString(obj, "createdAt", getJsonString(obj, "timestamp", getJsonString(obj, "time", "")));
+                                    String type = getJsonString(obj, "type", "").toUpperCase();
+                                    String desc = getJsonString(obj, "description", getJsonString(obj, "productName", ""));
+                                    double amt = getJsonDouble(obj, "amount", getJsonDouble(obj, "finalPrice", 0));
+
+                                    String badge;
+                                    String amountText;
+                                    switch (type) {
+                                        case "DEPOSIT" -> {
+                                            badge = "[+] NẠP TIỀN";
+                                            amountText = "+" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "WITHDRAW" -> {
+                                            badge = "[-] RÚT TIỀN";
+                                            amountText = "-" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "AUCTION_WIN" -> {
+                                            badge = "[-] THẮNG ĐG";
+                                            amountText = "-" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "AUCTION_SOLD" -> {
+                                            badge = "[+] BÁN ĐG  ";
+                                            amountText = "+" + formatter.format(amt) + " VNĐ";
+                                        }
+                                        case "AUCTION_LOST" -> {
+                                            badge = "[=] THUA ĐG ";
+                                            amountText = "0 VNĐ";
+                                        }
+                                        default -> {
+                                            badge = "[•] GIAO DỊCH";
+                                            amountText = formatter.format(amt) + " VNĐ";
+                                        }
+                                    }
+
+                                    items.add(String.format("%s  |  %-12s  |  %18s  |  %s",
+                                            time, badge, amountText, desc));
                                 }
                             }
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    System.err.println("[MainController] Lỗi GET_TRANSACTION_HISTORY: " + e.getMessage());
+                }
+
+                if (items.isEmpty()) {
+                    items.add("Chưa có lịch sử giao dịch nào.");
                 }
 
                 Platform.runLater(() -> listLichSu.getItems().setAll(items));

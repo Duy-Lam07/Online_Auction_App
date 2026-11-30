@@ -1,6 +1,5 @@
+// src/main/java/com/auction/server/dao/UserDAO.java
 package com.auction.server.dao;
-
-
 
 import com.auction.common.dto.UserProfileDTO;
 import com.auction.common.model.users.Admin;
@@ -8,7 +7,6 @@ import com.auction.common.model.users.Bidder;
 import com.auction.common.model.users.Seller;
 import com.auction.common.model.users.User;
 import com.auction.server.database.DatabaseConnection;
-
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -20,6 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UserDAO {
     private static final AtomicBoolean WALLET_SCHEMA_CHECKED = new AtomicBoolean(false);
+    private static final AtomicBoolean WALLET_TX_SCHEMA_CHECKED = new AtomicBoolean(false);
+    private static final AtomicBoolean PROFILE_SCHEMA_CHECKED = new AtomicBoolean(false);
 
     private void ensureWalletSchema() {
         if (!WALLET_SCHEMA_CHECKED.compareAndSet(false, true)) {
@@ -34,6 +34,42 @@ public class UserDAO {
             if (e.getErrorCode() != 1060) {
                 System.err.println("Lỗi tạo cột unavailable_balance: " + e.getMessage());
             }
+        }
+    }
+
+    public void ensureWalletTransactionSchema() {
+        if (!WALLET_TX_SCHEMA_CHECKED.compareAndSet(false, true)) {
+            return;
+        }
+
+        String sql = """
+                CREATE TABLE IF NOT EXISTS wallet_transactions (
+                    tx_id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    tx_type VARCHAR(32) NOT NULL,
+                    amount BIGINT NOT NULL,
+                    description VARCHAR(255),
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Lỗi tạo bảng wallet_transactions: " + e.getMessage());
+        }
+    }
+
+    private void recordWalletTransaction(Connection conn, String userId, String type, long amount, String description) {
+        String sql = "INSERT INTO wallet_transactions (user_id, tx_type, amount, description) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, Integer.parseInt(userId));
+            ps.setString(2, type);
+            ps.setLong(3, amount);
+            ps.setString(4, description);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            System.err.println("Lỗi ghi lịch sử ví: " + e.getMessage());
         }
     }
 
@@ -67,18 +103,28 @@ public class UserDAO {
                 return user;
             }
         } catch (SQLException e) {
-            System.err.println("Lỗi kết nối database kho xác thực user: " + e.getMessage());
+            System.err.println("Lỗi kết nối database khi xác thực user: " + e.getMessage());
             throw new IllegalStateException("Không thể kết nối database", e);
         } catch (IllegalArgumentException e) {
-            System.err.println("Loi xac thuc user: " + e.getMessage());
+            System.err.println("Lỗi xác thực user: " + e.getMessage());
             return null;
         }
     }
 
     public void createBidder(String username, String password) throws SQLException {
+        createUser(username, password, "BIDDER", null);
+    }
+
+    public void createUser(String username, String password, String role, String email) throws SQLException {
+        ensureWalletSchema();
+        ensureProfileSchema();
+
+        String safeRole = "SELLER".equalsIgnoreCase(role) ? "SELLER" : "BIDDER";
+        String safeEmail = (email != null && !email.isBlank()) ? email.trim() : null;
+
         String sql = """
-                INSERT INTO users (username, password, role, balance, unavailable_balance)
-                VALUES (?, ?, 'BIDDER', 0, 0)
+                INSERT INTO users (username, password, role, email, balance, unavailable_balance)
+                VALUES (?, ?, ?, ?, 0, 0)
                 """;
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -86,6 +132,8 @@ public class UserDAO {
 
             pstmt.setString(1, username);
             pstmt.setString(2, password);
+            pstmt.setString(3, safeRole);
+            pstmt.setString(4, safeEmail);
             pstmt.executeUpdate();
         }
     }
@@ -106,7 +154,7 @@ public class UserDAO {
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("lỗi cập nhật user: " + e.getMessage());
+            System.err.println("Lỗi cập nhật user: " + e.getMessage());
             return false;
         }
     }
@@ -126,7 +174,7 @@ public class UserDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("lỗi đọc số dư user: " + e.getMessage());
+            System.err.println("Lỗi đọc số dư user: " + e.getMessage());
         }
 
         return -1;
@@ -152,7 +200,7 @@ public class UserDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println(" lỗi đọc ví điện tử user: " + e.getMessage());
+            System.err.println("Lỗi đọc ví điện tử user: " + e.getMessage());
         }
 
         return new WalletBalance(-1, -1);
@@ -160,6 +208,7 @@ public class UserDAO {
 
     public boolean deposit(String userId, long amount) {
         ensureWalletSchema();
+        ensureWalletTransactionSchema();
         if (amount <= 0) {
             return false;
         }
@@ -169,9 +218,61 @@ public class UserDAO {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setLong(1, amount);
             pstmt.setString(2, userId);
-            return pstmt.executeUpdate() > 0;
+            boolean updated = pstmt.executeUpdate() > 0;
+            if (updated) {
+                recordWalletTransaction(conn, userId, "DEPOSIT", amount, "Nạp tiền vào ví");
+            }
+            return updated;
         } catch (SQLException e) {
             System.err.println("Lỗi nạp tiền: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean withdraw(String userId, long amount) {
+        ensureWalletSchema();
+        ensureWalletTransactionSchema();
+        if (amount <= 0) {
+            return false;
+        }
+
+        String lockSql = "SELECT COALESCE(balance, 0) AS balance FROM users WHERE user_id = ? FOR UPDATE";
+        String updateSql = "UPDATE users SET balance = balance - ? WHERE user_id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            boolean oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement lockStmt = conn.prepareStatement(lockSql)) {
+                    lockStmt.setString(1, userId);
+                    try (ResultSet rs = lockStmt.executeQuery()) {
+                        if (!rs.next() || rs.getLong("balance") < amount) {
+                            conn.rollback();
+                            return false;
+                        }
+                    }
+                }
+
+                try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
+                    updateStmt.setLong(1, amount);
+                    updateStmt.setString(2, userId);
+                    if (updateStmt.executeUpdate() <= 0) {
+                        conn.rollback();
+                        return false;
+                    }
+                }
+
+                recordWalletTransaction(conn, userId, "WITHDRAW", amount, "Rút tiền khỏi ví");
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(oldAutoCommit);
+            }
+        } catch (SQLException e) {
+            System.err.println("Lỗi rút tiền: " + e.getMessage());
             return false;
         }
     }
@@ -196,8 +297,6 @@ public class UserDAO {
             boolean oldAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
             try {
-                //  Lock row của user bằng SELECT FOR UPDATE
-                // Khi lock đang active, các transaction khác đọc row này sẽ bị block cho đến khi transaction này commit/rollback
                 try (PreparedStatement lockStmt = conn.prepareStatement(lockSql)) {
                     lockStmt.setString(1, userId);
                     try (ResultSet rs = lockStmt.executeQuery()) {
@@ -208,13 +307,10 @@ public class UserDAO {
                         long currentBalance = rs.getLong("balance");
                         long currentUnavailable = rs.getLong("unavailable_balance");
 
-                        // Kiểm tra tổng số dư (balance + unavailable) đủ cho newLockedAmount
-
                         if (currentBalance + currentUnavailable < newLockedAmount) {
                             conn.rollback();
                             return false;
                         }
-                        // Kiểm tra balance khả dụng đủ cho additionalLock
                         if (currentBalance < additionalLock) {
                             conn.rollback();
                             return false;
@@ -222,7 +318,6 @@ public class UserDAO {
                     }
                 }
 
-                //  Thực hiện lock fund trong cùng transaction
                 try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
                     pstmt.setLong(1, additionalLock);
                     pstmt.setLong(2, additionalLock);
@@ -244,7 +339,7 @@ public class UserDAO {
                 conn.setAutoCommit(oldAutoCommit);
             }
         } catch (SQLException e) {
-            System.err.println(" Lỗi khóa tiền bid : " + e.getMessage());
+            System.err.println("Lỗi khóa tiền bid: " + e.getMessage());
             return false;
         }
     }
@@ -277,7 +372,6 @@ public class UserDAO {
     public int forceCompleteStuckOrder(String auctionId) {
         if (auctionId == null || auctionId.isBlank()) return 0;
 
-        //  Lấy order bị kẹt của phiên này (nếu có)
         String selectSql = """
                 SELECT o.order_id, o.winner_id, o.seller_id, o.final_price
                 FROM auction_orders o
@@ -286,20 +380,14 @@ public class UserDAO {
                 FOR UPDATE
                 """;
 
-        //  Deduct toàn bộ unavailable_balance của winner
         String deductSql = """
                 UPDATE users
                 SET unavailable_balance = GREATEST(unavailable_balance - ?, 0)
                 WHERE user_id = ?
                 """;
 
-        // Credit seller đủ finalPrice
         String creditSql = "UPDATE users SET balance = balance + ? WHERE user_id = ?";
-
-        //  Đánh dấu order hoàn thành
         String completeOrderSql = "UPDATE auction_orders SET status = 'COMPLETED' WHERE order_id = ?";
-
-        // Đánh dấu auction đã thanh toán
         String completeAuctionSql = "UPDATE auctions SET status = 'PAID' WHERE auction_id = ? AND status = 'FINISHED'";
 
         int fixed = 0;
@@ -316,26 +404,22 @@ public class UserDAO {
                 selectStmt.setInt(1, Integer.parseInt(auctionId));
                 try (ResultSet rs = selectStmt.executeQuery()) {
                     while (rs.next()) {
-                        int orderId    = rs.getInt("order_id");
-                        int winnerId   = rs.getInt("winner_id");
-                        int sellerId   = rs.getInt("seller_id");
+                        int orderId     = rs.getInt("order_id");
+                        int winnerId    = rs.getInt("winner_id");
+                        int sellerId    = rs.getInt("seller_id");
                         long finalPrice = Math.round(rs.getDouble("final_price"));
 
-                        // Deduct unavailable của winner (force, không check đủ tiền)
                         deductStmt.setLong(1, finalPrice);
                         deductStmt.setInt(2, winnerId);
                         deductStmt.executeUpdate();
 
-                        // Credit seller đủ tiền
                         creditStmt.setLong(1, finalPrice);
                         creditStmt.setInt(2, sellerId);
                         creditStmt.executeUpdate();
 
-                        // Hoàn thành order
                         orderStmt.setInt(1, orderId);
                         orderStmt.executeUpdate();
 
-                        // Đánh dấu auction PAID
                         auctionStmt.setInt(1, Integer.parseInt(auctionId));
                         auctionStmt.executeUpdate();
 
@@ -386,7 +470,7 @@ public class UserDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println(" Lỗi tìm bidder theo id: " + e.getMessage());
+            System.err.println("Lỗi tìm bidder theo id: " + e.getMessage());
         }
 
         return null;
@@ -406,7 +490,7 @@ public class UserDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println(" Lỗi tìm user theo username: " + e.getMessage());
+            System.err.println("Lỗi tìm user theo username: " + e.getMessage());
         }
 
         return null;
@@ -432,7 +516,7 @@ public class UserDAO {
                 list.add(user);
             }
         } catch (SQLException e) {
-            System.err.println("Lỗi lấy danh sách  user: " + e.getMessage());
+            System.err.println("Lỗi lấy danh sách user: " + e.getMessage());
         }
 
         return list;
@@ -513,12 +597,6 @@ public class UserDAO {
     }
 
     public record WalletBalance(long availableBalance, long unavailableBalance) {}
-
-    // PROFILE: đọc + ghi thông tin cá nhân người dùng
-
-
-    private static final AtomicBoolean PROFILE_SCHEMA_CHECKED =
-            new AtomicBoolean(false);
 
     private void ensureProfileSchema() {
         if (!PROFILE_SCHEMA_CHECKED.compareAndSet(false, true)) return;
