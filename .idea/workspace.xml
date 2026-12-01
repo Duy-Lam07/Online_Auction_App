@@ -5,12 +5,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="3ff77541-0ff3-4745-92d1-38c73c11c341" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/auction/common/util/ImageSyncUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/AuctionDetailController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/AuctionDetailController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/MainController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/MainController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/LoginController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/LoginController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/SceneNavigator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/SceneNavigator.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/SellerProductController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/client/controller/SellerProductController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/auction/server/runtime/ApiRequestDispatcher.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/auction/server/runtime/ApiRequestDispatcher.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/com/auction/view/auction_detail.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/auction_detail.fxml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/com/auction/view/login.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/login.fxml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/com/auction/view/seller_product.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/com/auction/view/seller_product.fxml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -130,7 +132,7 @@
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
     &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;ngocanh&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
     &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;D:/Online_Auction_App-main&quot;,

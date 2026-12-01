@@ -49,6 +49,7 @@ public class LoginController {
     @FXML private PasswordField passwordField;
     @FXML private Label errorLabel;
     @FXML private Button loginButton;
+    @FXML private Button registerButton;
 
     @FXML private TextField regUsernameField;
     @FXML private TextField regEmailField;
@@ -65,6 +66,7 @@ public class LoginController {
         showError("");
         if (loginPane != null) loginPane.setVisible(true);
         if (registerPane != null) registerPane.setVisible(false);
+        updateDefaultActionButtons(true);
 
         if (hostField != null) hostField.setPromptText(DEFAULT_SERVER_HOST);
         if (portField != null) portField.setPromptText(String.valueOf(DEFAULT_SERVER_PORT));
@@ -72,6 +74,19 @@ public class LoginController {
         if (roleComboBox != null) {
             roleComboBox.getItems().setAll("Bidder", "Seller");
         }
+
+        if (registerPane != null) {
+            SceneNavigator.bindEscapeAction(registerPane, () -> {
+                if (registerPane.isVisible()) {
+                    handleBackToLogin(null);
+                }
+            });
+        }
+    }
+
+    private void updateDefaultActionButtons(boolean isLoginActive) {
+        if (loginButton != null) loginButton.setDefaultButton(isLoginActive);
+        if (registerButton != null) registerButton.setDefaultButton(!isLoginActive);
     }
 
     @FXML
@@ -241,6 +256,7 @@ public class LoginController {
         showError("");
         if (loginPane != null) loginPane.setVisible(false);
         if (registerPane != null) registerPane.setVisible(true);
+        updateDefaultActionButtons(false);
     }
 
     @FXML
@@ -248,6 +264,7 @@ public class LoginController {
         showError("");
         if (registerPane != null) registerPane.setVisible(false);
         if (loginPane != null) loginPane.setVisible(true);
+        updateDefaultActionButtons(true);
     }
 
     private void startDaemonTask(Task<?> task) {

@@ -140,6 +140,14 @@ public class AuctionDetailController implements AutoCloseable {
         setupBidHistoryTable();
         setupPriceChart();
         showProductDetailPane();
+
+        SceneNavigator.bindEscapeAction(paneProductDetail, () -> {
+            if (paneBiddingRoom != null && paneBiddingRoom.isVisible()) {
+                handleLeaveRoom(null);
+            } else {
+                handleBack(null);
+            }
+        });
     }
 
     // ================= THÔNG TIN USER & SESSION =================
@@ -914,7 +922,9 @@ public class AuctionDetailController implements AutoCloseable {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/view/main.fxml"));
             Parent root = loader.load();
-            Scene scene = ((Node) event.getSource()).getScene();
+            Scene scene = (paneProductDetail != null && paneProductDetail.getScene() != null)
+                    ? paneProductDetail.getScene()
+                    : ((Node) event.getSource()).getScene();
             scene.setRoot(root);
             ((Stage) scene.getWindow()).setTitle("AuctionUET - Khách Hàng");
         } catch (Exception e) {

@@ -66,6 +66,11 @@ public class SellerProductController {
 
     @FXML private ImageView imgProductPreview;
 
+    @FXML private Button btnAddProduct;
+    @FXML private Button btnUpdateProduct;
+    @FXML private Button btnDeleteProduct;
+    @FXML private Button btnBackToMain;
+
     @FXML private TableView<AuctionSummary> tableProducts;
     @FXML private TableColumn<AuctionSummary, String> colProductName;
     @FXML private TableColumn<AuctionSummary, String> colStartingPrice;
@@ -77,6 +82,9 @@ public class SellerProductController {
     private String uploadedImagePath = "";
     private String uploadedImageBase64 = "";
     private String uploadedImageExt = "";
+    private boolean isAddingProduct = false;
+    private boolean isUpdatingProduct = false;
+    private boolean isDeletingProduct = false;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
     private final Gson gson = new Gson();
 
@@ -119,6 +127,7 @@ public class SellerProductController {
 
         updateCategoryButtonsUI();
         loadProductData();
+        SceneNavigator.bindEscapeAction(txtProductName, () -> handleBackToMain(null));
     }
 
     private String getCurrentUserIdString() {
@@ -186,8 +195,13 @@ public class SellerProductController {
 
     @FXML
     private void handleAddProduct(ActionEvent event) {
+        if (isAddingProduct) return;
+
         JsonObject payload = buildPayloadFromInput();
         if (payload == null) return;
+
+        isAddingProduct = true;
+        if (btnAddProduct != null) btnAddProduct.setDisable(true);
 
         CompletableFuture.runAsync(() -> {
             try {
@@ -195,6 +209,9 @@ public class SellerProductController {
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 Platform.runLater(() -> {
+                    isAddingProduct = false;
+                    if (btnAddProduct != null) btnAddProduct.setDisable(false);
+
                     if (res != null && res.isSuccess()) {
                         boolean pendingApproval = "PENDING_APPROVAL".equalsIgnoreCase(res.getMessage());
                         if (!pendingApproval && res.getData() != null && !res.getData().isBlank()) {
@@ -227,13 +244,19 @@ public class SellerProductController {
                     }
                 });
             } catch (Exception e) {
-                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+                Platform.runLater(() -> {
+                    isAddingProduct = false;
+                    if (btnAddProduct != null) btnAddProduct.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
             }
         });
     }
 
     @FXML
     private void handleUpdateProduct(ActionEvent event) {
+        if (isUpdatingProduct) return;
+
         AuctionSummary selected = tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null;
         if (selected == null) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm trong bảng để cập nhật!");
@@ -244,12 +267,18 @@ public class SellerProductController {
         if (payload == null) return;
         payload.addProperty("itemId", selected.getItemId());
 
+        isUpdatingProduct = true;
+        if (btnUpdateProduct != null) btnUpdateProduct.setDisable(true);
+
         CompletableFuture.runAsync(() -> {
             try {
                 ApiRequest req = new ApiRequest("UPDATE_PRODUCT", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 Platform.runLater(() -> {
+                    isUpdatingProduct = false;
+                    if (btnUpdateProduct != null) btnUpdateProduct.setDisable(false);
+
                     if (res != null && res.isSuccess()) {
                         loadProductData();
                         showAlert(Alert.AlertType.INFORMATION, "Thành công", "Cập nhật thông tin sản phẩm thành công!");
@@ -258,13 +287,19 @@ public class SellerProductController {
                     }
                 });
             } catch (Exception e) {
-                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+                Platform.runLater(() -> {
+                    isUpdatingProduct = false;
+                    if (btnUpdateProduct != null) btnUpdateProduct.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
             }
         });
     }
 
     @FXML
     private void handleDeleteProduct(ActionEvent event) {
+        if (isDeletingProduct) return;
+
         AuctionSummary selected = tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null;
         if (selected == null) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm cần xóa trong bảng!");
@@ -277,12 +312,18 @@ public class SellerProductController {
         itemIds.add(selected.getItemId());
         payload.add("itemIds", itemIds);
 
+        isDeletingProduct = true;
+        if (btnDeleteProduct != null) btnDeleteProduct.setDisable(true);
+
         CompletableFuture.runAsync(() -> {
             try {
                 ApiRequest req = new ApiRequest("DELETE_ITEMS", gson.toJson(payload));
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 Platform.runLater(() -> {
+                    isDeletingProduct = false;
+                    if (btnDeleteProduct != null) btnDeleteProduct.setDisable(false);
+
                     if (res != null && res.isSuccess()) {
                         clearForm();
                         loadProductData();
@@ -292,7 +333,11 @@ public class SellerProductController {
                     }
                 });
             } catch (Exception e) {
-                Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage()));
+                Platform.runLater(() -> {
+                    isDeletingProduct = false;
+                    if (btnDeleteProduct != null) btnDeleteProduct.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
             }
         });
     }
@@ -302,7 +347,9 @@ public class SellerProductController {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/view/main.fxml"));
             Parent root = loader.load();
-            Scene scene = ((Node) event.getSource()).getScene();
+            Scene scene = (txtProductName != null && txtProductName.getScene() != null)
+                    ? txtProductName.getScene()
+                    : ((Node) event.getSource()).getScene();
             scene.setRoot(root);
         } catch (Exception e) {
             e.printStackTrace();

@@ -142,12 +142,12 @@
                <padding>
                   <Insets top="6.0" />
                </padding>
-               <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAddProduct" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 16;" text="Thêm sản phẩm" HBox.hgrow="ALWAYS">
+               <Button fx:id="btnAddProduct" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAddProduct" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 16;" text="Thêm sản phẩm" HBox.hgrow="ALWAYS">
                   <font>
                      <Font name="System Bold" size="13.0" />
                   </font>
                </Button>
-               <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleUpdateProduct" style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 16;" text="Cập nhật" HBox.hgrow="ALWAYS">
+               <Button fx:id="btnUpdateProduct" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleUpdateProduct" style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 16;" text="Cập nhật" HBox.hgrow="ALWAYS">
                   <font>
                      <Font name="System Bold" size="13.0" />
                   </font>
@@ -177,12 +177,12 @@
             </TableView>
 
             <HBox alignment="CENTER_RIGHT" spacing="12.0">
-               <Button mnemonicParsing="false" onAction="#handleDeleteProduct" prefWidth="110.0" style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 18;" text="Xóa">
+               <Button fx:id="btnDeleteProduct" mnemonicParsing="false" onAction="#handleDeleteProduct" prefWidth="110.0" style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 18;" text="Xóa">
                   <font>
                      <Font name="System Bold" size="13.0" />
                   </font>
                </Button>
-               <Button mnemonicParsing="false" onAction="#handleBackToMain" style="-fx-background-color: #475569; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 20;" text="Quay lại màn hình chính">
+               <Button fx:id="btnBackToMain" mnemonicParsing="false" onAction="#handleBackToMain" style="-fx-background-color: #475569; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 10 20;" text="Quay lại màn hình chính">
                   <font>
                      <Font name="System Bold" size="13.0" />
                   </font>

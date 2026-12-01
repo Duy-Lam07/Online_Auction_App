@@ -198,7 +198,7 @@
                                         </Label>
                                         <HBox spacing="10.0">
                                             <children>
-                                                <TextField fx:id="txtGiaThuCong" promptText="Nhập số tiền..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" HBox.hgrow="ALWAYS" />
+                                                <TextField fx:id="txtGiaThuCong" onAction="#handlePlaceBid" promptText="Nhập số tiền..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" HBox.hgrow="ALWAYS" />
                                                 <Button fx:id="btnPlaceBid" mnemonicParsing="false" onAction="#handlePlaceBid" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand;" text="Place Bid">
                                                     <font>
                                                         <Font name="System Bold" size="12.0" />
