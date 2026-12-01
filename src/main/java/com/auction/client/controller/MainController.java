@@ -3,6 +3,7 @@ package com.auction.client.controller;
 import com.auction.client.microservice.ServiceOperationException;
 import com.auction.client.session.UserSession;
 import com.auction.common.dto.AuctionSummary;
+import com.auction.common.dto.UserProfileDTO;
 import com.auction.common.model.users.User;
 import com.auction.common.util.ImageSyncUtil;
 import com.auction.server.network.ApiClient;
@@ -130,6 +131,10 @@ public class MainController implements Initializable {
     @FXML private Label lblTenChuTaiKhoan;
     @FXML private Label lblEmailDangKy;
     @FXML private Label lblVaiTroTaiKhoan;
+    @FXML private Button btnHoiCapNhatEmail;
+    @FXML private VBox boxFormCapNhatEmail;
+    @FXML private TextField txtNewEmail;
+    @FXML private Button btnLuuEmail;
     @FXML private Button btnHoiDoiMatKhau;
     @FXML private VBox boxFormDoiMatKhau;
     @FXML private PasswordField txtOldPassword;
@@ -141,6 +146,7 @@ public class MainController implements Initializable {
     private String currentUsername;
     private String cachedDisplayName = "";
     private String cachedEmail = "";
+    private UserProfileDTO cachedProfile;
     private double amountToDeposit = 0;
 
     private final List<AuctionSummary> allAuctionsCache = new ArrayList<>();
@@ -149,6 +155,7 @@ public class MainController implements Initializable {
     private Consumer<String> notificationListener;
     private final AtomicBoolean isWithdrawing = new AtomicBoolean(false);
     private final AtomicBoolean isDepositing = new AtomicBoolean(false);
+    private final AtomicBoolean isUpdatingEmail = new AtomicBoolean(false);
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -161,6 +168,7 @@ public class MainController implements Initializable {
         bindVisibilityToManaged(paneSoDu);
         bindVisibilityToManaged(paneQuanLyNguoiDung);
         bindVisibilityToManaged(paneXacNhanNapTien);
+        bindVisibilityToManaged(boxFormCapNhatEmail);
         bindVisibilityToManaged(boxFormDoiMatKhau);
 
         updateUserInfo();
@@ -580,6 +588,7 @@ public class MainController implements Initializable {
         }
 
         fetchUserProfileFromServer();
+        resetEmailForm();
         resetPasswordForm();
         switchCenterPane(paneQuanLyNguoiDung);
     }
@@ -646,16 +655,11 @@ public class MainController implements Initializable {
             try {
                 ApiResponse profileRes = ApiClient.getInstance().request(new ApiRequest("GET_PROFILE", payloadJson));
                 if (profileRes != null && profileRes.isSuccess() && profileRes.getData() != null && !profileRes.getData().isBlank()) {
-                    JsonObject obj = gson.fromJson(profileRes.getData(), JsonObject.class);
-                    if (obj != null) {
-                        if (obj.has("email") && !obj.get("email").isJsonNull()) {
-                            cachedEmail = obj.get("email").getAsString();
-                        }
-                        if (obj.has("displayName") && !obj.get("displayName").isJsonNull()) {
-                            cachedDisplayName = obj.get("displayName").getAsString();
-                        } else if (obj.has("display_name") && !obj.get("display_name").isJsonNull()) {
-                            cachedDisplayName = obj.get("display_name").getAsString();
-                        }
+                    UserProfileDTO dto = gson.fromJson(profileRes.getData(), UserProfileDTO.class);
+                    if (dto != null) {
+                        cachedProfile = dto;
+                        cachedEmail = dto.getEmail() != null ? dto.getEmail().trim() : "";
+                        cachedDisplayName = dto.getDisplayName() != null ? dto.getDisplayName().trim() : "";
                     }
                 }
             } catch (Exception e) {
@@ -684,6 +688,105 @@ public class MainController implements Initializable {
                 }
             });
         });
+    }
+
+    @FXML
+    public void handleHienFormCapNhatEmail(ActionEvent event) {
+        if (boxFormCapNhatEmail != null) {
+            boolean willShow = !boxFormCapNhatEmail.isVisible();
+            boxFormCapNhatEmail.setVisible(willShow);
+            if (willShow && txtNewEmail != null) {
+                txtNewEmail.setText(cachedEmail);
+                txtNewEmail.requestFocus();
+                txtNewEmail.selectAll();
+            } else {
+                resetEmailForm();
+            }
+        }
+    }
+
+    @FXML
+    public void handleHuyCapNhatEmail(ActionEvent event) {
+        resetEmailForm();
+    }
+
+    @FXML
+    public void handleCapNhatEmail(ActionEvent event) {
+        if (!isUpdatingEmail.compareAndSet(false, true)) {
+            return;
+        }
+
+        String newEmail = txtNewEmail != null && txtNewEmail.getText() != null
+                ? txtNewEmail.getText().trim() : "";
+
+        if (newEmail.isEmpty()) {
+            isUpdatingEmail.set(false);
+            showAlert(Alert.AlertType.WARNING, "Thiếu thông tin", "Vui lòng nhập địa chỉ email!");
+            return;
+        }
+
+        if (!newEmail.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            isUpdatingEmail.set(false);
+            showAlert(Alert.AlertType.WARNING, "Email không hợp lệ", "Vui lòng nhập đúng định dạng email (ví dụ: user@vnu.edu.vn)!");
+            return;
+        }
+
+        if (btnLuuEmail != null) {
+            btnLuuEmail.setDisable(true);
+        }
+
+        UserProfileDTO dto = cachedProfile != null ? cachedProfile : new UserProfileDTO();
+        dto.setUserId(getCurrentUserIdString());
+        dto.setUsername(currentUsername);
+        if (dto.getDisplayName() == null || dto.getDisplayName().isBlank()) {
+            dto.setDisplayName(!cachedDisplayName.isBlank() ? cachedDisplayName : currentUsername);
+        }
+        dto.setEmail(newEmail);
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                ApiRequest req = new ApiRequest("UPDATE_PROFILE", gson.toJson(dto));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    try {
+                        if (res != null && res.isSuccess()) {
+                            cachedProfile = dto;
+                            cachedEmail = newEmail;
+                            if (lblEmailDangKy != null) {
+                                lblEmailDangKy.setText(newEmail);
+                            }
+                            resetEmailForm();
+                            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Cập nhật địa chỉ email thành công!");
+                        } else {
+                            String msg = (res != null && res.getMessage() != null && !res.getMessage().isBlank())
+                                    ? res.getMessage() : "Không thể cập nhật email!";
+                            showAlert(Alert.AlertType.ERROR, "Thất bại", msg);
+                        }
+                    } finally {
+                        isUpdatingEmail.set(false);
+                        if (btnLuuEmail != null) btnLuuEmail.setDisable(false);
+                    }
+                });
+            } catch (ServiceOperationException e) {
+                Platform.runLater(() -> {
+                    isUpdatingEmail.set(false);
+                    if (btnLuuEmail != null) btnLuuEmail.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    isUpdatingEmail.set(false);
+                    if (btnLuuEmail != null) btnLuuEmail.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể cập nhật email: " + e.getMessage());
+                });
+            }
+        });
+    }
+
+    private void resetEmailForm() {
+        if (txtNewEmail != null) txtNewEmail.clear();
+        if (boxFormCapNhatEmail != null) boxFormCapNhatEmail.setVisible(false);
     }
 
     @FXML

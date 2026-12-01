@@ -652,13 +652,18 @@ public class UserDAO {
 
     public boolean updateProfile(UserProfileDTO dto) {
         ensureProfileSchema();
-        if (dto == null) {
+        if (dto == null || dto.getUserId() == null || dto.getUserId().isBlank()) {
             return false;
         }
         String sql = """
             UPDATE users
-            SET display_name=?, gender=?, full_name=?, phone=?, email=?, address=?
-            WHERE user_id=?
+            SET display_name = COALESCE(?, display_name),
+                gender = COALESCE(?, gender),
+                full_name = COALESCE(?, full_name),
+                phone = COALESCE(?, phone),
+                email = COALESCE(?, email),
+                address = COALESCE(?, address)
+            WHERE user_id = ?
             """;
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

@@ -654,8 +654,14 @@ public class ApiRequestDispatcher {
     }
 
     private void getProfile(ApiRequest request, ClientHandler handler) {
-        String userId = jsonObject(request).get("userId").getAsString();
-        UserProfileDTO profile = userDAO.getProfile(userId);
+        JsonObject json = jsonObject(request);
+        String userId = json.has("userId") && !json.get("userId").isJsonNull()
+                ? json.get("userId").getAsString() : null;
+        if ((userId == null || userId.isBlank() || "-1".equals(userId))
+                && json.has("username") && !json.get("username").isJsonNull()) {
+            userId = userDAO.findUserIdByUsername(json.get("username").getAsString());
+        }
+        UserProfileDTO profile = userId != null ? userDAO.getProfile(userId) : null;
         if (profile == null) {
             send(handler, request.getRequestId(), false, "không tìm thấy profile.", null);
             return;
