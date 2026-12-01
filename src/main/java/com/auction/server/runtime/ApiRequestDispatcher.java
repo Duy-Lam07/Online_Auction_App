@@ -78,6 +78,7 @@ public class ApiRequestDispatcher {
         this.notifier = notifier;
         this.itemDAO = new ItemDAO();
         initApprovalSetting();
+        initImageStorageTable();
     }
 
     private void initApprovalSetting() {
@@ -100,6 +101,22 @@ public class ApiRequestDispatcher {
             }
         } catch (SQLException e) {
             System.err.println("Không tải được cấu hình phê duyệt từ DB, dùng mặc định true: " + e.getMessage());
+        }
+    }
+
+    private void initImageStorageTable() {
+        String createTableSql = """
+                CREATE TABLE IF NOT EXISTS item_images (
+                    image_path VARCHAR(255) PRIMARY KEY,
+                    image_base64 LONGTEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(createTableSql)) {
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Không khởi tạo được bảng item_images: " + e.getMessage());
         }
     }
 
@@ -403,16 +420,50 @@ public class ApiRequestDispatcher {
 
             String safeExt = (ext != null && ext.matches("^[a-zA-Z0-9]{2,5}$")) ? ext.toLowerCase() : "png";
             String fileName = "item_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + "." + safeExt;
+            String relativePath = "server_uploads/" + fileName;
             Path targetFile = uploadDir.resolve(fileName);
 
             byte[] imageBytes = Base64.getDecoder().decode(base64Data);
             Files.write(targetFile, imageBytes);
 
-            return "server_uploads/" + fileName;
+            saveImageToDatabase(relativePath, base64Data);
+            return relativePath;
         } catch (Exception e) {
             System.err.println("[Server] Lỗi lưu file ảnh upload: " + e.getMessage());
             return fallbackPath;
         }
+    }
+
+    private void saveImageToDatabase(String imagePath, String base64Data) {
+        String upsertSql = """
+                INSERT INTO item_images (image_path, image_base64)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE image_base64 = VALUES(image_base64)
+                """;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(upsertSql)) {
+            ps.setString(1, imagePath);
+            ps.setString(2, base64Data);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("[Server] Lỗi lưu ảnh vào DB: " + e.getMessage());
+        }
+    }
+
+    private String loadImageFromDatabase(String imagePath) {
+        String selectSql = "SELECT image_base64 FROM item_images WHERE image_path = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(selectSql)) {
+            ps.setString(1, imagePath);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("image_base64");
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[Server] Lỗi đọc ảnh từ DB: " + e.getMessage());
+        }
+        return null;
     }
 
     private void getImage(ApiRequest request, ClientHandler handler) {
@@ -426,13 +477,28 @@ public class ApiRequestDispatcher {
         }
 
         try {
+            String base64 = null;
             Path filePath = Paths.get(imagePath);
-            if (!Files.exists(filePath)) {
+            if (Files.exists(filePath)) {
+                byte[] bytes = Files.readAllBytes(filePath);
+                base64 = Base64.getEncoder().encodeToString(bytes);
+            } else {
+                base64 = loadImageFromDatabase(imagePath);
+                if (base64 != null && !base64.isBlank()) {
+                    try {
+                        if (filePath.getParent() != null) {
+                            Files.createDirectories(filePath.getParent());
+                        }
+                        Files.write(filePath, Base64.getDecoder().decode(base64));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
+            if (base64 == null || base64.isBlank()) {
                 send(handler, request.getRequestId(), false, "Không tìm thấy file ảnh trên server.", null);
                 return;
             }
-            byte[] bytes = Files.readAllBytes(filePath);
-            String base64 = Base64.getEncoder().encodeToString(bytes);
 
             JsonObject data = new JsonObject();
             data.addProperty("base64", base64);

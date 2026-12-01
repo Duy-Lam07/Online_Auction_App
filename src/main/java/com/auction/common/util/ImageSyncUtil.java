@@ -24,9 +24,6 @@ public class ImageSyncUtil {
     private static final Gson GSON = new Gson();
     private static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024; // Giới hạn 5MB
 
-    /**
-     * Đọc file ảnh từ máy local thành chuỗi Base64 để gửi lên Server.
-     */
     public static String encodeFileToBase64(File file) throws IOException {
         if (file == null || !file.exists()) {
             throw new IOException("File ảnh không tồn tại.");
@@ -48,9 +45,6 @@ public class ImageSyncUtil {
         return "png";
     }
 
-    /**
-     * Tải ảnh bất đồng bộ và gắn trực tiếp vào ImageView.
-     */
     public static void loadIntoImageView(String imagePath, ImageView imageView) {
         if (imageView == null) return;
         if (imagePath == null || imagePath.isBlank()) {
@@ -60,35 +54,33 @@ public class ImageSyncUtil {
         loadImageAsync(imagePath, imageView::setImage);
     }
 
-    /**
-     * Tải ảnh bất đồng bộ: hỗ trợ cả file local/URL trực tiếp và đường dẫn trên Server (server_uploads/...).
-     */
     public static void loadImageAsync(String imagePath, Consumer<Image> onLoaded) {
         if (imagePath == null || imagePath.isBlank()) {
             Platform.runLater(() -> onLoaded.accept(null));
             return;
         }
 
-        // 1. Kiểm tra cache trước
         Image cached = IMAGE_CACHE.get(imagePath);
-        if (cached != null) {
+        if (cached != null && !cached.isError()) {
             Platform.runLater(() -> onLoaded.accept(cached));
             return;
         }
 
-        // 2. Nếu là đường dẫn local preview (file:/) hoặc URL web (http://, https://)
         if (imagePath.startsWith("file:") || imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
             try {
-                Image img = new Image(imagePath, true);
-                IMAGE_CACHE.put(imagePath, img);
-                Platform.runLater(() -> onLoaded.accept(img));
+                Image img = new Image(imagePath, false);
+                if (!img.isError()) {
+                    IMAGE_CACHE.put(imagePath, img);
+                    Platform.runLater(() -> onLoaded.accept(img));
+                } else {
+                    Platform.runLater(() -> onLoaded.accept(null));
+                }
             } catch (Exception e) {
                 Platform.runLater(() -> onLoaded.accept(null));
             }
             return;
         }
 
-        // 3. Nếu là đường dẫn lưu trên Server (ví dụ: server_uploads/item_xxx.png) -> gọi GET_IMAGE
         CompletableFuture.runAsync(() -> {
             try {
                 JsonObject reqPayload = new JsonObject();
@@ -104,9 +96,11 @@ public class ImageSyncUtil {
                         String base64 = dataObj.get("base64").getAsString();
                         byte[] bytes = Base64.getDecoder().decode(base64);
                         Image img = new Image(new ByteArrayInputStream(bytes));
-                        IMAGE_CACHE.put(imagePath, img);
-                        Platform.runLater(() -> onLoaded.accept(img));
-                        return;
+                        if (!img.isError()) {
+                            IMAGE_CACHE.put(imagePath, img);
+                            Platform.runLater(() -> onLoaded.accept(img));
+                            return;
+                        }
                     }
                 }
             } catch (Exception e) {
