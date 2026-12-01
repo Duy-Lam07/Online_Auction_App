@@ -173,6 +173,7 @@ public class ApiRequestDispatcher {
             case "SET_APPROVAL_MODE"          -> setApprovalMode(request, handler);
             case "APPROVE_AUCTION"            -> approveAuction(request, handler);
             case "REJECT_AUCTION"             -> rejectAuction(request, handler);
+            case "CANCEL_AUCTION"             -> cancelAuction(request, handler);
             case "DELETE_AUCTION"             -> deleteAuction(request, handler);
             case "GET_IMAGE"                  -> getImage(request, handler);
             case "GET_AUTOBID"                -> getAutoBid(request, handler);
@@ -329,6 +330,42 @@ public class ApiRequestDispatcher {
         boolean ok = auctionDAO.rejectPendingAuction(auctionId, itemId);
         send(handler, request.getRequestId(), ok,
                 ok ? "OK" : "Không thể từ chối sản phẩm (có thể sản phẩm đã được xử lý trước đó).", null);
+    }
+
+    private void cancelAuction(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String auctionId = json.has("auctionId") && !json.get("auctionId").isJsonNull()
+                ? json.get("auctionId").getAsString().trim() : null;
+        String itemId = json.has("itemId") && !json.get("itemId").isJsonNull()
+                ? json.get("itemId").getAsString().trim() : null;
+
+        if ((auctionId == null || auctionId.isBlank()) && itemId != null && !itemId.isBlank()) {
+            try {
+                auctionId = auctionDAO.findAuctionIdByItemId(Integer.parseInt(itemId));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        if (auctionId == null || auctionId.isBlank()) {
+            send(handler, request.getRequestId(), false, "Không tìm thấy mã phiên đấu giá cần hủy.", null);
+            return;
+        }
+
+        try {
+            String leadingBidderId = auctionDAO.findById(auctionId)
+                    .map(a -> a.getLeadingBidder() != null ? a.getLeadingBidder().getId() : null)
+                    .orElse(null);
+
+            auctionService.cancelAuction(auctionId);
+
+            if (leadingBidderId != null && !leadingBidderId.isBlank()) {
+                notifier.notifyWalletChanged(leadingBidderId);
+            }
+
+            send(handler, request.getRequestId(), true, "OK", null);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            send(handler, request.getRequestId(), false, e.getMessage(), null);
+        }
     }
 
     private void deleteAuction(ApiRequest request, ClientHandler handler) {
