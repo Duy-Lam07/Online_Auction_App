@@ -294,6 +294,7 @@ public class AuctionDetailController implements AutoCloseable {
         wireSocketListener();
         joinAuctionRoomOnServer();
         loadBidHistoryAndDetailsFromServer();
+        loadAutoBidStateFromServer();
         refreshUserBalanceAsync();
         startCountdownTimer();
     }
@@ -575,6 +576,51 @@ public class AuctionDetailController implements AutoCloseable {
                     }
                 }
             });
+        });
+    }
+
+    private void loadAutoBidStateFromServer() {
+        if (currentAuction == null || isReadOnlyUser() || auctionEnded) return;
+        String itemId = currentItemId;
+        String auctionId = currentAuctionId;
+        String userId = getCurrentUserIdString();
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("itemId", itemId);
+                payload.addProperty("auctionId", auctionId);
+                payload.addProperty("bidderId", userId);
+                payload.addProperty("username", getLoggedInUsername());
+
+                ApiRequest req = new ApiRequest("GET_AUTOBID", gson.toJson(payload));
+                ApiResponse res = ApiClient.getInstance().request(req);
+                if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isBlank()) {
+                    JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
+                    if (obj != null && obj.has("active") && obj.get("active").getAsBoolean()) {
+                        double maxBid = obj.has("maxBid") ? obj.get("maxBid").getAsDouble() : 0;
+                        double stepPrice = obj.has("stepPrice") ? obj.get("stepPrice").getAsDouble() : 0;
+
+                        Platform.runLater(() -> {
+                            if (currentItemId == null || !currentItemId.equals(itemId) || maxBid <= 0) return;
+                            this.autoMaxPrice = maxBid;
+                            this.autoStepPrice = stepPrice;
+                            this.autoBidEnabled = true;
+                            updateAutoBidStatusUI(true);
+
+                            if (txtAutoMaxPrice != null) {
+                                txtAutoMaxPrice.setText(formatNumberForProtocol(maxBid));
+                            }
+                            if (txtAutoStepPrice != null && stepPrice > 0) {
+                                txtAutoStepPrice.setText(formatNumberForProtocol(stepPrice));
+                            }
+                            appendLog("Đã khôi phục cấu hình Auto-Bid: Trần " + formatter.format(maxBid)
+                                    + " VNĐ" + (stepPrice > 0 ? ", bước nâng " + formatter.format(stepPrice) + " VNĐ." : "."));
+                        });
+                    }
+                }
+            } catch (Exception ignored) {
+            }
         });
     }
 
@@ -897,9 +943,7 @@ public class AuctionDetailController implements AutoCloseable {
             ClientSocket.getInstance().removeMessageListener(socketListener);
             socketListener = null;
         }
-        if (autoBidEnabled && currentItemId != null && !currentItemId.isBlank()) {
-            sendCancelAutoBid();
-        }
+        // Không gửi CANCEL_AUTOBID khi rời màn hình hoặc thoát app để Server tiếp tục đấu giá tự động
         autoBidEnabled = false;
         autoMaxPrice = 0;
         autoStepPrice = 0;
