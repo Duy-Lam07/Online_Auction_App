@@ -9,6 +9,7 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
+import com.auction.common.dto.UserBidHistoryDTO;
 import com.auction.common.model.auctions.Auction;
 import com.auction.common.model.auctions.AuctionStatus;
 
@@ -64,6 +65,8 @@ public interface AuctionDAO {
     );
 
     List<BidHistoryPoint> findBidHistoryByAuctionId(String auctionId);
+
+    List<UserBidHistoryDTO> findUserBidHistory(String userId);
 
     void markAsPaid(String auctionId);
 
