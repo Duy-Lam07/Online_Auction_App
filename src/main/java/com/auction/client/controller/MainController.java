@@ -60,6 +60,7 @@ import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -153,7 +154,7 @@ public class MainController implements Initializable {
     private UserProfileDTO cachedProfile;
     private double amountToDeposit = 0;
 
-    private final List<AuctionSummary> allAuctionsCache = new ArrayList<>();
+    private final List<AuctionSummary> allAuctionsCache = new CopyOnWriteArrayList<>();
     private final List<UserBidHistoryRow> allHistoryCache = new ArrayList<>();
     private final Set<Integer> shownAuctionResultDialogs = ConcurrentHashMap.newKeySet();
     private Consumer<String> notificationListener;
@@ -288,14 +289,23 @@ public class MainController implements Initializable {
             }
 
             if (message.startsWith("USER_OUTBID:")) {
-                String[] parts = message.split(":");
+                String[] parts = message.split(":", 4);
                 if (parts.length >= 4) {
                     try {
+                        String itemId = parts[1];
                         double bidAmount = Double.parseDouble(parts[2]);
+                        String outbidderName = parts[3];
+                        String productName = allAuctionsCache.stream()
+                                .filter(a -> itemId.equals(String.valueOf(a.getItemId())))
+                                .map(AuctionSummary::getItemName)
+                                .findFirst()
+                                .orElse("sản phẩm #" + itemId);
+
                         showAlert(
                                 Alert.AlertType.INFORMATION,
                                 "Bị vượt giá!",
-                                parts[3] + " vừa đặt " + String.format("%,.0f đ", bidAmount)
+                                outbidderName + " vừa đặt " + String.format("%,.0f đ", bidAmount)
+                                        + " cho \"" + productName + "\"."
                         );
                     } catch (NumberFormatException ignored) {
                     }
@@ -459,14 +469,9 @@ public class MainController implements Initializable {
         if (isBidder()) {
             hideSidebarButton(btnDangSanPham);
         } else if (isSeller()) {
-            hideSidebarButton(btnLichSu);
-
+            // Seller vẫn có thể đấu giá sản phẩm của người khác nên giữ lại Lịch sử và Nạp/Rút tiền
             if (btnNapTien != null) {
-                btnNapTien.setText("💰 Ví & Rút tiền");
-            }
-            if (txtSoTienNap != null) {
-                txtSoTienNap.setDisable(true);
-                txtSoTienNap.setPromptText("Chỉ dành cho Bidder");
+                btnNapTien.setText("💰 Ví & Nạp/Rút");
             }
         }
     }
@@ -534,6 +539,7 @@ public class MainController implements Initializable {
                     String status = a.getStatus() != null ? a.getStatus() : "";
                     boolean notEnded = !"FINISHED".equalsIgnoreCase(status)
                             && !"CLOSED".equalsIgnoreCase(status)
+                            && !"PAID".equalsIgnoreCase(status)
                             && !"Đã kết thúc".equalsIgnoreCase(status);
                     return notEnded && (end == null || end.isAfter(now));
                 })
@@ -941,13 +947,8 @@ public class MainController implements Initializable {
                         return;
                     }
 
-                    if (isSeller()) {
-                        btn.setText("Xem phiên");
-                        btn.setStyle("-fx-background-color: #64748b; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
-                    } else {
-                        btn.setText("Đặt giá →");
-                        btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
-                    }
+                    btn.setText("Xem / Đặt giá →");
+                    btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
                     setGraphic(btn);
                 }
             });
@@ -985,6 +986,9 @@ public class MainController implements Initializable {
     private void loadLiveData() {
         if (tableLiveAuctions == null) return;
 
+        AuctionSummary previouslySelected = tableLiveAuctions.getSelectionModel().getSelectedItem();
+        String previousAuctionId = previouslySelected != null ? previouslySelected.getAuctionId() : null;
+
         CompletableFuture.runAsync(() -> {
             try {
                 ApiRequest req = new ApiRequest("GET_ALL_AUCTIONS", "{}");
@@ -1017,7 +1021,10 @@ public class MainController implements Initializable {
                     for (AuctionSummary a : approvedList) {
                         LocalDateTime end = parseDateTime(a.getEndTime());
                         String st = a.getStatus() != null ? a.getStatus() : "";
-                        boolean ended = "FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "Đã kết thúc".equalsIgnoreCase(st);
+                        boolean ended = "FINISHED".equalsIgnoreCase(st)
+                                || "CLOSED".equalsIgnoreCase(st)
+                                || "PAID".equalsIgnoreCase(st)
+                                || "Đã kết thúc".equalsIgnoreCase(st);
                         if (!ended && (end == null || end.isAfter(now))) {
                             liveList.add(a);
                         }
@@ -1034,8 +1041,17 @@ public class MainController implements Initializable {
                         tableLiveAuctions.refresh();
 
                         if (!obsList.isEmpty()) {
-                            tableLiveAuctions.getSelectionModel().selectFirst();
-                            updateBanner(obsList.get(0));
+                            AuctionSummary targetToSelect = obsList.get(0);
+                            if (previousAuctionId != null) {
+                                for (AuctionSummary item : obsList) {
+                                    if (previousAuctionId.equals(item.getAuctionId())) {
+                                        targetToSelect = item;
+                                        break;
+                                    }
+                                }
+                            }
+                            tableLiveAuctions.getSelectionModel().select(targetToSelect);
+                            updateBanner(targetToSelect);
                         } else {
                             if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có sản phẩm");
                             if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
@@ -1209,11 +1225,6 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleNapTien(ActionEvent event) {
-        if (isSeller()) {
-            showAlert(Alert.AlertType.WARNING, "Thông báo", "Tài khoản Seller chỉ nhận doanh thu bán hàng và rút tiền!");
-            return;
-        }
-
         String input = txtSoTienNap != null ? txtSoTienNap.getText().trim() : "";
         double amount = parseAmount(input);
 

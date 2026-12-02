@@ -48,6 +48,7 @@ import java.lang.reflect.Type;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -99,8 +100,7 @@ public class AuctionDetailController implements AutoCloseable {
     private String currentAuctionId;
     private String currentItemId;
     private LocalDateTime auctionStartTime;
-    private long secondsRemaining;
-    private boolean syncedWithServerTime = false;
+    private long targetEndTimeMillis;
     private String sellerUsername = "Hệ thống";
     private boolean auctionEnded = false;
 
@@ -165,14 +165,6 @@ public class AuctionDetailController implements AutoCloseable {
         return String.valueOf(UserSession.getInstance().getUserId());
     }
 
-    private String getCurrentRole() {
-        User currentUser = getCurrentUser();
-        if (currentUser != null && currentUser.getRoleDescription() != null) {
-            return currentUser.getRoleDescription().name();
-        }
-        return null;
-    }
-
     private String getLoggedInUsername() {
         User currentUser = getCurrentUser();
         if (currentUser != null && currentUser.getUsername() != null && !currentUser.getUsername().isBlank()) {
@@ -186,9 +178,22 @@ public class AuctionDetailController implements AutoCloseable {
         return currentUser != null ? currentUser.getBalance() : 0L;
     }
 
-    private boolean isSeller() {
-        String role = getCurrentRole();
-        return role != null && "SELLER".equalsIgnoreCase(role.trim());
+    private boolean isCurrentUserLeading() {
+        if (currentAuction == null) return false;
+        String leader = currentAuction.getLeadingBidderUsername();
+        return leader != null && !leader.isBlank() && leader.equalsIgnoreCase(getLoggedInUsername());
+    }
+
+    /**
+     * Sức mua thực tế cho phiên hiện tại:
+     * Nếu user đang dẫn đầu, số tiền đang tạm khóa ở phiên này sẽ được cộng vào phần nâng giá tiếp theo.
+     */
+    private long getEffectivePurchasingPower() {
+        long available = getAvailableBalance();
+        if (currentAuction != null && isCurrentUserLeading()) {
+            return available + Math.round(currentAuction.getCurrentHighestBid());
+        }
+        return available;
     }
 
     private boolean isOwnProduct() {
@@ -197,11 +202,16 @@ public class AuctionDetailController implements AutoCloseable {
     }
 
     private boolean isReadOnlyUser() {
-        return isSeller() || isOwnProduct();
+        return isOwnProduct();
     }
 
     private boolean isUpcoming() {
         return !auctionEnded && auctionStartTime != null && LocalDateTime.now().isBefore(auctionStartTime);
+    }
+
+    private long getSecondsRemaining() {
+        if (auctionEnded || targetEndTimeMillis <= 0) return 0;
+        return Math.max(0, (targetEndTimeMillis - System.currentTimeMillis()) / 1000L);
     }
 
     // ================= KHỞI TẠO GIAO DIỆN & DỮ LIỆU =================
@@ -246,7 +256,6 @@ public class AuctionDetailController implements AutoCloseable {
         this.autoBidEnabled = false;
         this.autoMaxPrice = 0;
         this.autoStepPrice = 0;
-        this.syncedWithServerTime = false;
         this.sellerUsername = "Hệ thống";
         updateAutoBidStatusUI(false);
 
@@ -254,13 +263,14 @@ public class AuctionDetailController implements AutoCloseable {
         if (auction == null) {
             this.currentAuctionId = null;
             this.currentItemId = null;
+            this.targetEndTimeMillis = 0;
             return;
         }
 
         this.currentAuctionId = auction.getAuctionId();
         this.currentItemId = auction.getItemId();
         this.auctionStartTime = parseDateTimeSafe(auction.getStartTime());
-        this.secondsRemaining = calculateRemainingSeconds(auction.getEndTime());
+        this.targetEndTimeMillis = calculateEndTimeMillis(auction.getEndTime());
 
         String st = auction.getStatus() != null ? auction.getStatus() : "";
         this.auctionEnded = "FINISHED".equalsIgnoreCase(st)
@@ -301,7 +311,7 @@ public class AuctionDetailController implements AutoCloseable {
             txtThongBao.clear();
             appendLog("Đã kết nối vào phòng đấu giá sản phẩm: " + auction.getItemName());
             if (isReadOnlyUser()) {
-                appendLog("Chế độ chỉ xem: Tài khoản Seller / Chủ sản phẩm không thể tham gia đặt giá.");
+                appendLog("Chế độ chỉ xem: Chủ sản phẩm không thể tham gia đặt giá.");
             }
         }
 
@@ -335,12 +345,12 @@ public class AuctionDetailController implements AutoCloseable {
                 if (message.startsWith("SYNC_TIME:") || message.startsWith("TIME_EXTENDED:")) {
                     String[] parts = message.split(":");
                     if (parts.length >= 3 && parts[1].equals(currentItemId)) {
-                        long newServerSeconds = Long.parseLong(parts[2]);
+                        long newServerSeconds = Math.max(0, Long.parseLong(parts[2]));
+                        long newTargetMillis = System.currentTimeMillis() + newServerSeconds * 1000L;
                         Platform.runLater(() -> {
-                            this.syncedWithServerTime = true;
-                            this.secondsRemaining = Math.max(0, newServerSeconds);
+                            this.targetEndTimeMillis = newTargetMillis;
                             if (message.startsWith("TIME_EXTENDED:")) {
-                                appendLog("⚡ Anti-Sniping: Phiên đấu giá đã được gia hạn thêm! Còn lại " + this.secondsRemaining + " giây.");
+                                appendLog("⚡ Anti-Sniping: Phiên đấu giá đã được gia hạn thêm! Còn lại " + newServerSeconds + " giây.");
                                 showAlert(Alert.AlertType.INFORMATION, "Thông báo", "Phiên đấu giá đã được gia hạn thêm!");
                             }
                         });
@@ -508,7 +518,7 @@ public class AuctionDetailController implements AutoCloseable {
     private void handleAuctionEndedUI(double finalPrice, String winnerUsername) {
         this.auctionEnded = true;
         this.autoBidEnabled = false;
-        this.secondsRemaining = 0;
+        this.targetEndTimeMillis = 0;
         updateAutoBidStatusUI(false);
 
         if (currentAuction != null) {
@@ -687,7 +697,7 @@ public class AuctionDetailController implements AutoCloseable {
     private void updateMinBidPrompt() {
         if (currentAuction == null || txtGiaThuCong == null) return;
         if (isReadOnlyUser() || auctionEnded) {
-            txtGiaThuCong.setPromptText("Seller chỉ xem diễn biến, không thể đặt giá");
+            txtGiaThuCong.setPromptText("Chủ sản phẩm chỉ xem diễn biến, không thể đặt giá");
         } else {
             double minNextBid = currentAuction.getCurrentHighestBid() + currentAuction.getStepPrice();
             txtGiaThuCong.setPromptText("Tối thiểu: " + formatter.format(minNextBid) + " VNĐ");
@@ -718,9 +728,6 @@ public class AuctionDetailController implements AutoCloseable {
 
         // TRẠNG THÁI 1: Phiên đấu giá chưa tới giờ bắt đầu
         if (auctionStartTime != null && now.isBefore(auctionStartTime)) {
-            if (!syncedWithServerTime) {
-                this.secondsRemaining = calculateRemainingSeconds(currentAuction.getEndTime());
-            }
             setBiddingControlsDisabled(true);
             long secsToStart = ChronoUnit.SECONDS.between(now, auctionStartTime);
             String text = String.format("BẮT ĐẦU SAU: %02d:%02d:%02d",
@@ -730,14 +737,14 @@ public class AuctionDetailController implements AutoCloseable {
             return;
         }
 
-        // TRẠNG THÁI 2: Phiên đấu giá đang diễn ra hợp lệ
-        if (secondsRemaining > 0) {
+        // TRẠNG THÁI 2: Phiên đấu giá đang diễn ra hợp lệ (tính theo mốc targetEndTimeMillis để chống trôi giờ)
+        long remaining = getSecondsRemaining();
+        if (remaining > 0) {
             setBiddingControlsDisabled(isReadOnlyUser());
             String text = String.format("%02d:%02d:%02d",
-                    secondsRemaining / 3600, (secondsRemaining % 3600) / 60, secondsRemaining % 60);
+                    remaining / 3600, (remaining % 3600) / 60, remaining % 60);
             setTimerLabels(text, "-fx-text-fill: #b91c1c; -fx-font-weight: bold;");
             if (lblStatus != null) lblStatus.setText("Đang diễn ra");
-            secondsRemaining--;
             return;
         }
 
@@ -780,12 +787,7 @@ public class AuctionDetailController implements AutoCloseable {
     public void handlePlaceBid(ActionEvent event) {
         if (currentAuction == null) return;
 
-        if (isSeller()) {
-            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Seller chỉ được bán hàng, không thể tham gia đặt giá!");
-            return;
-        }
-
-        if (auctionEnded || secondsRemaining <= 0) {
+        if (auctionEnded || getSecondsRemaining() <= 0) {
             showAlert(Alert.AlertType.WARNING, "Hết giờ", "Phiên đấu giá này đã hết thời gian đặt giá!");
             return;
         }
@@ -802,18 +804,22 @@ public class AuctionDetailController implements AutoCloseable {
         }
 
         double bidAmount = parseAmount(txtGiaThuCong != null ? txtGiaThuCong.getText() : "");
-        double minRequired = currentAuction.getCurrentHighestBid() + currentAuction.getStepPrice();
+        if (bidAmount <= 0 || bidAmount % 1 != 0) {
+            showAlert(Alert.AlertType.WARNING, "Giá không hợp lệ", "Vui lòng nhập số tiền nguyên dương hợp lệ!");
+            return;
+        }
 
+        double minRequired = currentAuction.getCurrentHighestBid() + currentAuction.getStepPrice();
         if (bidAmount < minRequired) {
             showAlert(Alert.AlertType.WARNING, "Giá đặt quá thấp",
                     "Giá đặt phải lớn hơn hoặc bằng giá hiện tại + bước giá (" + formatter.format(minRequired) + " VNĐ)!");
             return;
         }
 
-        long balance = getAvailableBalance();
-        if (balance < bidAmount) {
+        long effectiveBalance = getEffectivePurchasingPower();
+        if (effectiveBalance < bidAmount) {
             showAlert(Alert.AlertType.ERROR, "Số dư không đủ",
-                    "Số dư ví hiện tại của bạn (" + formatter.format(balance) + " VNĐ) không đủ để đặt mức giá này. Vui lòng nạp thêm tiền!");
+                    "Số dư ví hiện tại của bạn không đủ để đặt mức giá này. Vui lòng nạp thêm tiền!");
             return;
         }
 
@@ -835,8 +841,8 @@ public class AuctionDetailController implements AutoCloseable {
 
     @FXML
     private void handleToggleAutoBid(ActionEvent event) {
-        if (isSeller()) {
-            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Seller không thể sử dụng tính năng đặt giá tự động!");
+        if (isOwnProduct()) {
+            showAlert(Alert.AlertType.WARNING, "Không hợp lệ", "Bạn không thể tự đấu giá sản phẩm của mình!");
             return;
         }
 
@@ -855,12 +861,7 @@ public class AuctionDetailController implements AutoCloseable {
     public void handleActivateAutoBid(ActionEvent event) {
         if (currentAuction == null) return;
 
-        if (isSeller()) {
-            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Seller chỉ được bán hàng, không thể tham gia đặt giá!");
-            return;
-        }
-
-        if (auctionEnded || secondsRemaining <= 0) {
+        if (auctionEnded || getSecondsRemaining() <= 0) {
             showAlert(Alert.AlertType.WARNING, "Hết giờ", "Phiên đấu giá đã hết thời gian đặt giá!");
             return;
         }
@@ -880,20 +881,28 @@ public class AuctionDetailController implements AutoCloseable {
         double step = parseAmount(txtAutoStepPrice != null ? txtAutoStepPrice.getText() : "");
         if (step <= 0) step = currentAuction.getStepPrice();
 
-        double minRequired = currentAuction.getCurrentHighestBid() + step;
+        if (maxPrice <= 0 || maxPrice % 1 != 0 || step % 1 != 0) {
+            showAlert(Alert.AlertType.WARNING, "Dữ liệu không hợp lệ", "Ngưỡng tối đa và bước nâng phải là số nguyên dương!");
+            return;
+        }
+
         if (step < currentAuction.getStepPrice()) {
             showAlert(Alert.AlertType.WARNING, "Bước giá nhỏ",
                     "Bước giá tự động không được nhỏ hơn bước giá tối thiểu (" + formatter.format(currentAuction.getStepPrice()) + " VNĐ)!");
             return;
         }
+
+        double minRequired = isCurrentUserLeading()
+                ? currentAuction.getCurrentHighestBid() + 1
+                : currentAuction.getCurrentHighestBid() + step;
         if (maxPrice < minRequired) {
             showAlert(Alert.AlertType.WARNING, "Giá tối đa không đủ",
-                    "Giá tối đa phải từ " + formatter.format(minRequired) + " VNĐ trở lên!");
+                    "Giá tối đa phải lớn hơn mức giá dẫn đầu hiện tại!");
             return;
         }
 
-        long balance = getAvailableBalance();
-        if (balance < maxPrice) {
+        long effectiveBalance = getEffectivePurchasingPower();
+        if (effectiveBalance < maxPrice) {
             showAlert(Alert.AlertType.ERROR, "Số dư không đủ",
                     "Ví của bạn cần có tối thiểu " + formatter.format(maxPrice) + " VNĐ để kích hoạt mức trần này!");
             return;
@@ -969,7 +978,6 @@ public class AuctionDetailController implements AutoCloseable {
             ClientSocket.getInstance().removeMessageListener(socketListener);
             socketListener = null;
         }
-        // Không gửi CANCEL_AUTOBID khi rời màn hình hoặc thoát app để Server tiếp tục đấu giá tự động
         autoBidEnabled = false;
         autoMaxPrice = 0;
         autoStepPrice = 0;
@@ -981,10 +989,10 @@ public class AuctionDetailController implements AutoCloseable {
 
     // ================= HÀM HỖ TRỢ =================
 
-    private long calculateRemainingSeconds(String endTimeStr) {
+    private long calculateEndTimeMillis(String endTimeStr) {
         LocalDateTime endTime = parseDateTimeSafe(endTimeStr);
         if (endTime == null) return 0;
-        return Math.max(0, ChronoUnit.SECONDS.between(LocalDateTime.now(), endTime));
+        return endTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 
     private LocalDateTime parseDateTimeSafe(String text) {

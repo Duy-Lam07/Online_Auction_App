@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Base64;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -23,6 +24,7 @@ public class ImageSyncUtil {
     private static final Map<String, Image> IMAGE_CACHE = new ConcurrentHashMap<>();
     private static final Gson GSON = new Gson();
     private static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024; // Giới hạn 5MB
+    private static final String TARGET_PATH_KEY = "targetImagePath";
 
     public static String encodeFileToBase64(File file) throws IOException {
         if (file == null || !file.exists()) {
@@ -47,11 +49,19 @@ public class ImageSyncUtil {
 
     public static void loadIntoImageView(String imagePath, ImageView imageView) {
         if (imageView == null) return;
+        imageView.getProperties().put(TARGET_PATH_KEY, imagePath);
+
         if (imagePath == null || imagePath.isBlank()) {
             imageView.setImage(null);
             return;
         }
-        loadImageAsync(imagePath, imageView::setImage);
+
+        loadImageAsync(imagePath, img -> {
+            Object currentTarget = imageView.getProperties().get(TARGET_PATH_KEY);
+            if (Objects.equals(imagePath, currentTarget)) {
+                imageView.setImage(img);
+            }
+        });
     }
 
     public static void loadImageAsync(String imagePath, Consumer<Image> onLoaded) {

@@ -411,17 +411,20 @@ public class AuctionDAOImpl implements AuctionDAO {
 
     @Override
     public void finishExpiredAuctions() {
-        String sql = "UPDATE auctions " +
-                "SET status = 'FINISHED' " +
-                "WHERE end_time <= DATE_SUB(NOW(), INTERVAL 5 SECOND) " +
-                "  AND status IN ('OPEN', 'RUNNING')";
+        // Đồng bộ mốc NOW() với payWaitingOrders() và BackgroundSyncService để không bị trễ thanh toán
+        String sql = """
+                UPDATE auctions
+                SET status = 'FINISHED'
+                WHERE end_time <= NOW()
+                  AND status IN ('OPEN', 'RUNNING')
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             int rowsAffected = pstmt.executeUpdate();
             if (rowsAffected > 0) {
-                System.out.println("[WORKER] Đã đóng " + rowsAffected + " phiên đấu giá hết hạn (áp dụng buffer 5s).");
+                System.out.println("[WORKER] Đã đóng " + rowsAffected + " phiên đấu giá hết hạn.");
             }
         } catch (SQLException e) {
             System.err.println("Lỗi khi quét đóng phiên đấu giá hết hạn: " + e.getMessage());

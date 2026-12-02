@@ -1,6 +1,5 @@
 package com.auction.server.runtime;
 
-
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -59,12 +58,13 @@ public class BackgroundSyncService {
 
     private void finishExpiredAuctionsAndPayOrders() {
         try {
+            auctionDAO.startEligibleAuctions();
             auctionDAO.finishExpiredAuctions();
             notifier.notifyAuctionFinished(auctionDAO.findFinishedAuctionNotificationsPendingOrder());
             auctionDAO.createOrdersForFinishedAuctions();
             notifier.notifyPaymentCompleted(auctionDAO.payWaitingOrders());
         } catch (Exception e) {
-            System.out.println(" Lỗi khi hoàn tất auction đã hết hạn: " + e.getMessage());
+            System.out.println("Lỗi khi hoàn tất auction đã hết hạn: " + e.getMessage());
         }
     }
 
@@ -84,7 +84,6 @@ public class BackgroundSyncService {
             }
 
             if (System.currentTimeMillis() < session.getEndTimeMillis()) {
-                // Phiên chưa hết hạn theo session trong RAM => bỏ qua, không cần check DB
                 if (session.isDirty()) {
                     boolean isSynced = auctionDAO.syncBidFromSession(
                             session.getItemId(),
@@ -92,7 +91,6 @@ public class BackgroundSyncService {
                             session.getLeadingBidderId()
                     );
 
-                    // Chỉ khi DB xác nhận update thành công mới xóa cờ Dirty
                     if (isSynced) {
                         session.markClean();
                     }
@@ -101,9 +99,9 @@ public class BackgroundSyncService {
             }
 
             long endTimestamp = auctionDAO.findEndTime(session.getItemId());
-            if (endTimestamp > 0 && System.currentTimeMillis() > endTimestamp) {
-                // Flush dirty state lên DB trước khi close, tránh mất bid cuối cùng
-                if (session.isDirty()) {
+            // Nếu endTimestamp < 0 (DB đã chuyển sang FINISHED/CANCELLED trước đó) hoặc đã quá giờ kết thúc => đóng session trong RAM
+            if (endTimestamp < 0 || (endTimestamp > 0 && System.currentTimeMillis() > endTimestamp)) {
+                if (endTimestamp > 0 && session.isDirty()) {
                     auctionDAO.syncBidFromSession(
                             session.getItemId(),
                             session.getCurrentHighestBid(),
@@ -126,21 +124,20 @@ public class BackgroundSyncService {
             );
             if (synced) {
                 session.markClean();
-                System.out.println(" Đã đồng bộ item " + session.getItemId() + " lên database");
+                System.out.println("Đã đồng bộ item " + session.getItemId() + " lên database");
             }
         } catch (Exception e) {
-            System.out.println(" lỗi đồng bộ item lên database  " + session.getItemId());
+            System.out.println("Lỗi đồng bộ item lên database: " + session.getItemId());
         }
     }
 
-
     private void closeExpiredSession(AuctionSession session) {
-        // nếu session đã bị close
         if (!session.isRunning()) {
             return;
         }
 
         int itemId = session.getItemId();
+        String auctionId = auctionDAO.findAuctionIdByItemId(itemId);
 
         session.closeAuction();
 
@@ -152,31 +149,25 @@ public class BackgroundSyncService {
 
         finishExpiredAuctionsAndPayOrders();
 
-        // Sau khi payWaitingOrders chạy, kiểm tra xem order có bị kẹt WAITING_PAYMENT không.
-        // Nếu có => force complete để seller nhận tiền và winner không bị kẹt unavailable_balance.
-        forceCompleteStuckOrders(itemId, winnerId);
+        forceCompleteStuckOrders(auctionId, itemId, winnerId);
 
         autoBidManager.deactivateAllByAuction(itemId);
         sessionRegistry.remove(itemId);
 
-        // Notify wallet cho winner để client cập nhật số dư
         if (winnerId != null && !winnerId.isBlank()) {
             notifier.notifyWalletChanged(winnerId);
         }
     }
 
-
-    private void forceCompleteStuckOrders(int itemId, String winnerId) {
+    private void forceCompleteStuckOrders(String auctionId, int itemId, String winnerId) {
         try {
-            String auctionId = auctionDAO.findAuctionIdByItemId(itemId);
-            if (auctionId == null) return;
+            int fixed = (auctionId != null)
+                    ? userDAO.forceCompleteStuckOrder(auctionId)
+                    : userDAO.forceCompleteStuckOrderByItemId(itemId);
 
-            int fixed = userDAO.forceCompleteStuckOrder(auctionId);
             if (fixed > 0) {
                 System.err.println("[WARN] forceCompleteStuckOrder: đã xử lý " + fixed
-                        + " order bị kẹt cho auction " + auctionId
-                        + ". Kiểm tra lại logic wallet!");
-                // Notify lại để client cập nhật
+                        + " order bị kẹt cho item " + itemId + ".");
                 if (winnerId != null && !winnerId.isBlank()) {
                     notifier.notifyWalletChanged(winnerId);
                 }
@@ -205,7 +196,7 @@ public class BackgroundSyncService {
                 user.markClean();
             }
         } catch (Exception e) {
-            System.out.println(" Lỗi đồng bộ DB cho user " + user.getUsername());
+            System.out.println("Lỗi đồng bộ DB cho user " + user.getUsername());
         }
     }
 

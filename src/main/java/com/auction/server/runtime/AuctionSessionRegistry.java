@@ -1,11 +1,14 @@
 package com.auction.server.runtime;
 
+import com.auction.common.model.auctions.Auction;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionItemDAO;
 import com.auction.server.engine.AuctionSession;
 
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class AuctionSessionRegistry {
@@ -35,8 +38,31 @@ public class AuctionSessionRegistry {
     }
 
     private AuctionSession createSession(int itemId) {
-        // lấy giá hiện tại
-        double currentBid = auctionDAO.findCurrentBidByItemId(itemId);
+        double currentBid = -1;
+        String leadingBidderId = null;
+        String leadingBidderUsername = "NONE";
+        long endTimeMillis = -1;
+
+        try {
+            Optional<Auction> latestAuctionOpt = auctionDAO.findLatestByItemId(String.valueOf(itemId));
+            if (latestAuctionOpt.isPresent()) {
+                Auction latest = latestAuctionOpt.get();
+                currentBid = latest.getCurrentHighestBid();
+                if (latest.getLeadingBidder() != null) {
+                    leadingBidderId = latest.getLeadingBidder().getId();
+                    leadingBidderUsername = latest.getLeadingBidder().getUsername();
+                }
+                if (latest.getEndTime() != null) {
+                    endTimeMillis = latest.getEndTime().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Lỗi nạp chi tiết auction từ DB cho item " + itemId + ": " + e.getMessage());
+        }
+
+        if (currentBid < 0) {
+            currentBid = auctionDAO.findCurrentBidByItemId(itemId);
+        }
         if (currentBid < 0) {
             currentBid = auctionItemDAO.getCurrentBid(itemId);
         }
@@ -44,19 +70,27 @@ public class AuctionSessionRegistry {
             currentBid = 0;
         }
 
-        // lấy thời gian kết thúc của phiên đấu giá từ DB
-        long endTimeMillis = getEndTimeFromDB(itemId);
+        if (leadingBidderId == null || leadingBidderId.isBlank()) {
+            leadingBidderId = auctionDAO.findLeadingBidderId(itemId);
+        }
 
-        // Khởi tạo Session
-        return new AuctionSession("S" + itemId, itemId, currentBid, endTimeMillis);
+        if (endTimeMillis <= 0) {
+            endTimeMillis = getEndTimeFromDB(itemId);
+        }
+
+        AuctionSession session = new AuctionSession("S" + itemId, itemId, currentBid, endTimeMillis);
+        session.restoreLeadingBidder(leadingBidderId, leadingBidderUsername);
+        return session;
     }
-
 
     private long getEndTimeFromDB(int itemId) {
         try {
-            // Tùy thuộc vào thiết kế DB, gọi hàm DAO tương ứng.
-            java.sql.Timestamp endTime = auctionItemDAO.getEndTimeByItemId(itemId);
+            long daoEndTime = auctionDAO.findEndTime(itemId);
+            if (daoEndTime > 0) {
+                return daoEndTime;
+            }
 
+            java.sql.Timestamp endTime = auctionItemDAO.getEndTimeByItemId(itemId);
             if (endTime != null) {
                 return endTime.getTime();
             }
@@ -64,7 +98,6 @@ public class AuctionSessionRegistry {
             System.err.println("Lỗi khi lấy thời gian kết thúc cho item " + itemId + ": " + e.getMessage());
         }
 
-        // Nếu không có dữ liệu, mặc định cho phiên kết thúc sau 1 giờ tính từ lúc tạo
         return System.currentTimeMillis() + (60 * 60 * 1000L);
     }
 }
