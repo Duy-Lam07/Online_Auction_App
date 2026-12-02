@@ -16,6 +16,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -50,6 +53,7 @@ import java.net.URL;
 import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -153,6 +157,7 @@ public class MainController implements Initializable {
     private final List<UserBidHistoryRow> allHistoryCache = new ArrayList<>();
     private final Set<Integer> shownAuctionResultDialogs = ConcurrentHashMap.newKeySet();
     private Consumer<String> notificationListener;
+    private Timeline tableRefreshTimer;
     private final AtomicBoolean isWithdrawing = new AtomicBoolean(false);
     private final AtomicBoolean isDepositing = new AtomicBoolean(false);
     private final AtomicBoolean isUpdatingEmail = new AtomicBoolean(false);
@@ -176,6 +181,7 @@ public class MainController implements Initializable {
         setupHistoryTable();
         setupRolePermissions();
         registerNotificationListener();
+        startTableStatusTimer();
 
         loadLiveData();
         loadHistoryData();
@@ -183,6 +189,24 @@ public class MainController implements Initializable {
         updateSidebarStats();
 
         openDanhSachDauGiaTab();
+    }
+
+    private void startTableStatusTimer() {
+        stopTableStatusTimer();
+        tableRefreshTimer = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> {
+            if (tableLiveAuctions != null && paneDanhSachDauGia != null && paneDanhSachDauGia.isVisible()) {
+                tableLiveAuctions.refresh();
+            }
+        }));
+        tableRefreshTimer.setCycleCount(Animation.INDEFINITE);
+        tableRefreshTimer.play();
+    }
+
+    private void stopTableStatusTimer() {
+        if (tableRefreshTimer != null) {
+            tableRefreshTimer.stop();
+            tableRefreshTimer = null;
+        }
     }
 
     // ================= THÔNG TIN USER & SESSION =================
@@ -421,6 +445,7 @@ public class MainController implements Initializable {
     }
 
     private void unregisterNotificationListener() {
+        stopTableStatusTimer();
         if (notificationListener != null) {
             ClientSocket.getInstance().removeMessageListener(notificationListener);
             notificationListener = null;
@@ -875,13 +900,23 @@ public class MainController implements Initializable {
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(formatStatusDisplay(cell.getValue())));
 
         colRemainingTime.setCellValueFactory(cell -> {
+            AuctionSummary a = cell.getValue();
             LocalDateTime now = LocalDateTime.now();
-            LocalDateTime end = parseDateTime(cell.getValue().getEndTime());
-            String status = cell.getValue().getStatus() != null ? cell.getValue().getStatus() : "";
-            if ("FINISHED".equalsIgnoreCase(status) || "CLOSED".equalsIgnoreCase(status) || "Đã kết thúc".equalsIgnoreCase(status)) {
+            LocalDateTime start = parseDateTime(a.getStartTime());
+            LocalDateTime end = parseDateTime(a.getEndTime());
+            String status = a.getStatus() != null ? a.getStatus() : "";
+
+            if ("CANCELED".equalsIgnoreCase(status)) {
+                return new SimpleStringProperty("Đã hủy");
+            }
+            if ("FINISHED".equalsIgnoreCase(status) || "CLOSED".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status)
+                    || "Đã kết thúc".equalsIgnoreCase(status) || (end != null && !end.isAfter(now))) {
                 return new SimpleStringProperty("Hết giờ");
             }
-            if (end == null || now.isAfter(end)) return new SimpleStringProperty("Hết giờ");
+            if (start != null && now.isBefore(start)) {
+                Duration dStart = Duration.between(now, start);
+                return new SimpleStringProperty(String.format("Bắt đầu sau %02dh %02dm", dStart.toHours(), dStart.toMinutesPart()));
+            }
 
             Duration d = Duration.between(now, end);
             return new SimpleStringProperty(String.format("%02dh %02dm", d.toHours(), d.toMinutesPart()));
@@ -924,11 +959,21 @@ public class MainController implements Initializable {
     }
 
     private String formatStatusDisplay(AuctionSummary auction) {
-        String st = auction.getStatus();
-        if (st == null || st.isEmpty()) return "Đang diễn ra";
-        if ("OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st)) return "Đang diễn ra";
-        if ("FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st)) return "Đã kết thúc";
-        return st;
+        if (auction == null) return "Đang diễn ra";
+        String st = auction.getStatus() != null ? auction.getStatus() : "";
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime start = parseDateTime(auction.getStartTime());
+        LocalDateTime end = parseDateTime(auction.getEndTime());
+
+        if ("CANCELED".equalsIgnoreCase(st)) return "Đã hủy";
+        if ("FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st)
+                || "Đã kết thúc".equalsIgnoreCase(st) || (end != null && !end.isAfter(now))) {
+            return "Đã kết thúc";
+        }
+        if (start != null && now.isBefore(start)) {
+            return "Sắp diễn ra";
+        }
+        return "Đang diễn ra";
     }
 
     @FXML
@@ -1442,12 +1487,25 @@ public class MainController implements Initializable {
     }
 
     private LocalDateTime parseDateTime(String text) {
-        if (text == null || text.isEmpty()) return null;
+        if (text == null || text.isBlank()) return null;
+        String trimmed = text.trim();
         try {
-            return LocalDateTime.parse(text.trim().replace(" ", "T"));
-        } catch (Exception e) {
-            return null;
+            return LocalDateTime.parse(trimmed);
+        } catch (Exception ignored) {
         }
+        try {
+            return LocalDateTime.parse(trimmed.replace(" ", "T"));
+        } catch (Exception ignored) {
+        }
+        try {
+            return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        } catch (Exception ignored) {
+        }
+        try {
+            return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private String getJsonString(JsonObject obj, String key, String defaultVal) {

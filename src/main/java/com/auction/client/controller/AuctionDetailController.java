@@ -100,6 +100,7 @@ public class AuctionDetailController implements AutoCloseable {
     private String currentItemId;
     private LocalDateTime auctionStartTime;
     private long secondsRemaining;
+    private boolean syncedWithServerTime = false;
     private String sellerUsername = "Hệ thống";
     private boolean auctionEnded = false;
 
@@ -199,6 +200,10 @@ public class AuctionDetailController implements AutoCloseable {
         return isSeller() || isOwnProduct();
     }
 
+    private boolean isUpcoming() {
+        return !auctionEnded && auctionStartTime != null && LocalDateTime.now().isBefore(auctionStartTime);
+    }
+
     // ================= KHỞI TẠO GIAO DIỆN & DỮ LIỆU =================
 
     private void setupBidHistoryTable() {
@@ -241,6 +246,7 @@ public class AuctionDetailController implements AutoCloseable {
         this.autoBidEnabled = false;
         this.autoMaxPrice = 0;
         this.autoStepPrice = 0;
+        this.syncedWithServerTime = false;
         this.sellerUsername = "Hệ thống";
         updateAutoBidStatusUI(false);
 
@@ -262,7 +268,7 @@ public class AuctionDetailController implements AutoCloseable {
                 || "PAID".equalsIgnoreCase(st)
                 || "Đã kết thúc".equalsIgnoreCase(st);
 
-        boolean readOnlyMode = isReadOnlyUser() || auctionEnded;
+        boolean readOnlyMode = isReadOnlyUser() || auctionEnded || isUpcoming();
         setBiddingControlsDisabled(readOnlyMode);
         if (btnPlaceBid != null) {
             btnPlaceBid.setText(isReadOnlyUser() ? "Chỉ chế độ xem" : defaultPlaceBidText);
@@ -331,6 +337,7 @@ public class AuctionDetailController implements AutoCloseable {
                     if (parts.length >= 3 && parts[1].equals(currentItemId)) {
                         long newServerSeconds = Long.parseLong(parts[2]);
                         Platform.runLater(() -> {
+                            this.syncedWithServerTime = true;
                             this.secondsRemaining = Math.max(0, newServerSeconds);
                             if (message.startsWith("TIME_EXTENDED:")) {
                                 appendLog("⚡ Anti-Sniping: Phiên đấu giá đã được gia hạn thêm! Còn lại " + this.secondsRemaining + " giây.");
@@ -667,7 +674,13 @@ public class AuctionDetailController implements AutoCloseable {
         if (lblCurrentBid != null) lblCurrentBid.setText(priceText);
         if (lblRoomCurrentBid != null) lblRoomCurrentBid.setText(priceText);
         if (lblStatus != null) {
-            lblStatus.setText(auctionEnded ? "Đã kết thúc" : "Đang diễn ra");
+            if (auctionEnded) {
+                lblStatus.setText("Đã kết thúc");
+            } else if (isUpcoming()) {
+                lblStatus.setText("Sắp diễn ra");
+            } else {
+                lblStatus.setText("Đang diễn ra");
+            }
         }
     }
 
@@ -705,6 +718,9 @@ public class AuctionDetailController implements AutoCloseable {
 
         // TRẠNG THÁI 1: Phiên đấu giá chưa tới giờ bắt đầu
         if (auctionStartTime != null && now.isBefore(auctionStartTime)) {
+            if (!syncedWithServerTime) {
+                this.secondsRemaining = calculateRemainingSeconds(currentAuction.getEndTime());
+            }
             setBiddingControlsDisabled(true);
             long secsToStart = ChronoUnit.SECONDS.between(now, auctionStartTime);
             String text = String.format("BẮT ĐẦU SAU: %02d:%02d:%02d",
