@@ -1,16 +1,49 @@
 package com.auction.client.controller;
 
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBoxBase;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.net.URL;
 
 public class SceneNavigator {
+
+    public static void bindEscapeAction(Node nodeInScene, Runnable onEscape) {
+        if (nodeInScene == null || onEscape == null) return;
+
+        EventHandler<KeyEvent> escFilter = event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                Scene currentScene = nodeInScene.getScene();
+                if (currentScene == null) return;
+                if (currentScene.getFocusOwner() instanceof ComboBoxBase<?> cb && cb.isShowing()) {
+                    return;
+                }
+                event.consume();
+                onEscape.run();
+            }
+        };
+
+        if (nodeInScene.getScene() != null) {
+            nodeInScene.getScene().addEventFilter(KeyEvent.KEY_PRESSED, escFilter);
+        }
+
+        nodeInScene.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (oldScene != null) {
+                oldScene.removeEventFilter(KeyEvent.KEY_PRESSED, escFilter);
+            }
+            if (newScene != null) {
+                newScene.addEventFilter(KeyEvent.KEY_PRESSED, escFilter);
+            }
+        });
+    }
 
     // Dùng khi chuyển sang các màn hình chính (Main, Seller, Chi tiết đấu giá, Admin)
     public static void switchToFullScreen(Event event, String fxmlPath, String title) {

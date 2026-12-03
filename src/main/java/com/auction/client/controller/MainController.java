@@ -3,6 +3,7 @@ package com.auction.client.controller;
 import com.auction.client.microservice.ServiceOperationException;
 import com.auction.client.session.UserSession;
 import com.auction.common.dto.AuctionSummary;
+import com.auction.common.dto.UserProfileDTO;
 import com.auction.common.model.users.User;
 import com.auction.common.util.ImageSyncUtil;
 import com.auction.server.network.ApiClient;
@@ -15,6 +16,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -49,12 +53,14 @@ import java.net.URL;
 import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -130,6 +136,10 @@ public class MainController implements Initializable {
     @FXML private Label lblTenChuTaiKhoan;
     @FXML private Label lblEmailDangKy;
     @FXML private Label lblVaiTroTaiKhoan;
+    @FXML private Button btnHoiCapNhatEmail;
+    @FXML private VBox boxFormCapNhatEmail;
+    @FXML private TextField txtNewEmail;
+    @FXML private Button btnLuuEmail;
     @FXML private Button btnHoiDoiMatKhau;
     @FXML private VBox boxFormDoiMatKhau;
     @FXML private PasswordField txtOldPassword;
@@ -141,14 +151,17 @@ public class MainController implements Initializable {
     private String currentUsername;
     private String cachedDisplayName = "";
     private String cachedEmail = "";
+    private UserProfileDTO cachedProfile;
     private double amountToDeposit = 0;
 
-    private final List<AuctionSummary> allAuctionsCache = new ArrayList<>();
+    private final List<AuctionSummary> allAuctionsCache = new CopyOnWriteArrayList<>();
     private final List<UserBidHistoryRow> allHistoryCache = new ArrayList<>();
     private final Set<Integer> shownAuctionResultDialogs = ConcurrentHashMap.newKeySet();
     private Consumer<String> notificationListener;
+    private Timeline tableRefreshTimer;
     private final AtomicBoolean isWithdrawing = new AtomicBoolean(false);
     private final AtomicBoolean isDepositing = new AtomicBoolean(false);
+    private final AtomicBoolean isUpdatingEmail = new AtomicBoolean(false);
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -161,6 +174,7 @@ public class MainController implements Initializable {
         bindVisibilityToManaged(paneSoDu);
         bindVisibilityToManaged(paneQuanLyNguoiDung);
         bindVisibilityToManaged(paneXacNhanNapTien);
+        bindVisibilityToManaged(boxFormCapNhatEmail);
         bindVisibilityToManaged(boxFormDoiMatKhau);
 
         updateUserInfo();
@@ -168,6 +182,7 @@ public class MainController implements Initializable {
         setupHistoryTable();
         setupRolePermissions();
         registerNotificationListener();
+        startTableStatusTimer();
 
         loadLiveData();
         loadHistoryData();
@@ -175,6 +190,24 @@ public class MainController implements Initializable {
         updateSidebarStats();
 
         openDanhSachDauGiaTab();
+    }
+
+    private void startTableStatusTimer() {
+        stopTableStatusTimer();
+        tableRefreshTimer = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> {
+            if (tableLiveAuctions != null && paneDanhSachDauGia != null && paneDanhSachDauGia.isVisible()) {
+                tableLiveAuctions.refresh();
+            }
+        }));
+        tableRefreshTimer.setCycleCount(Animation.INDEFINITE);
+        tableRefreshTimer.play();
+    }
+
+    private void stopTableStatusTimer() {
+        if (tableRefreshTimer != null) {
+            tableRefreshTimer.stop();
+            tableRefreshTimer = null;
+        }
     }
 
     // ================= THÔNG TIN USER & SESSION =================
@@ -256,14 +289,23 @@ public class MainController implements Initializable {
             }
 
             if (message.startsWith("USER_OUTBID:")) {
-                String[] parts = message.split(":");
+                String[] parts = message.split(":", 4);
                 if (parts.length >= 4) {
                     try {
+                        String itemId = parts[1];
                         double bidAmount = Double.parseDouble(parts[2]);
+                        String outbidderName = parts[3];
+                        String productName = allAuctionsCache.stream()
+                                .filter(a -> itemId.equals(String.valueOf(a.getItemId())))
+                                .map(AuctionSummary::getItemName)
+                                .findFirst()
+                                .orElse("sản phẩm #" + itemId);
+
                         showAlert(
                                 Alert.AlertType.INFORMATION,
                                 "Bị vượt giá!",
-                                parts[3] + " vừa đặt " + String.format("%,.0f đ", bidAmount)
+                                outbidderName + " vừa đặt " + String.format("%,.0f đ", bidAmount)
+                                        + " cho \"" + productName + "\"."
                         );
                     } catch (NumberFormatException ignored) {
                     }
@@ -413,6 +455,7 @@ public class MainController implements Initializable {
     }
 
     private void unregisterNotificationListener() {
+        stopTableStatusTimer();
         if (notificationListener != null) {
             ClientSocket.getInstance().removeMessageListener(notificationListener);
             notificationListener = null;
@@ -426,14 +469,9 @@ public class MainController implements Initializable {
         if (isBidder()) {
             hideSidebarButton(btnDangSanPham);
         } else if (isSeller()) {
-            hideSidebarButton(btnLichSu);
-
+            // Seller vẫn có thể đấu giá sản phẩm của người khác nên giữ lại Lịch sử và Nạp/Rút tiền
             if (btnNapTien != null) {
-                btnNapTien.setText("💰 Ví & Rút tiền");
-            }
-            if (txtSoTienNap != null) {
-                txtSoTienNap.setDisable(true);
-                txtSoTienNap.setPromptText("Chỉ dành cho Bidder");
+                btnNapTien.setText("💰 Ví & Nạp/Rút");
             }
         }
     }
@@ -501,6 +539,7 @@ public class MainController implements Initializable {
                     String status = a.getStatus() != null ? a.getStatus() : "";
                     boolean notEnded = !"FINISHED".equalsIgnoreCase(status)
                             && !"CLOSED".equalsIgnoreCase(status)
+                            && !"PAID".equalsIgnoreCase(status)
                             && !"Đã kết thúc".equalsIgnoreCase(status);
                     return notEnded && (end == null || end.isAfter(now));
                 })
@@ -580,6 +619,7 @@ public class MainController implements Initializable {
         }
 
         fetchUserProfileFromServer();
+        resetEmailForm();
         resetPasswordForm();
         switchCenterPane(paneQuanLyNguoiDung);
     }
@@ -646,16 +686,11 @@ public class MainController implements Initializable {
             try {
                 ApiResponse profileRes = ApiClient.getInstance().request(new ApiRequest("GET_PROFILE", payloadJson));
                 if (profileRes != null && profileRes.isSuccess() && profileRes.getData() != null && !profileRes.getData().isBlank()) {
-                    JsonObject obj = gson.fromJson(profileRes.getData(), JsonObject.class);
-                    if (obj != null) {
-                        if (obj.has("email") && !obj.get("email").isJsonNull()) {
-                            cachedEmail = obj.get("email").getAsString();
-                        }
-                        if (obj.has("displayName") && !obj.get("displayName").isJsonNull()) {
-                            cachedDisplayName = obj.get("displayName").getAsString();
-                        } else if (obj.has("display_name") && !obj.get("display_name").isJsonNull()) {
-                            cachedDisplayName = obj.get("display_name").getAsString();
-                        }
+                    UserProfileDTO dto = gson.fromJson(profileRes.getData(), UserProfileDTO.class);
+                    if (dto != null) {
+                        cachedProfile = dto;
+                        cachedEmail = dto.getEmail() != null ? dto.getEmail().trim() : "";
+                        cachedDisplayName = dto.getDisplayName() != null ? dto.getDisplayName().trim() : "";
                     }
                 }
             } catch (Exception e) {
@@ -684,6 +719,105 @@ public class MainController implements Initializable {
                 }
             });
         });
+    }
+
+    @FXML
+    public void handleHienFormCapNhatEmail(ActionEvent event) {
+        if (boxFormCapNhatEmail != null) {
+            boolean willShow = !boxFormCapNhatEmail.isVisible();
+            boxFormCapNhatEmail.setVisible(willShow);
+            if (willShow && txtNewEmail != null) {
+                txtNewEmail.setText(cachedEmail);
+                txtNewEmail.requestFocus();
+                txtNewEmail.selectAll();
+            } else {
+                resetEmailForm();
+            }
+        }
+    }
+
+    @FXML
+    public void handleHuyCapNhatEmail(ActionEvent event) {
+        resetEmailForm();
+    }
+
+    @FXML
+    public void handleCapNhatEmail(ActionEvent event) {
+        if (!isUpdatingEmail.compareAndSet(false, true)) {
+            return;
+        }
+
+        String newEmail = txtNewEmail != null && txtNewEmail.getText() != null
+                ? txtNewEmail.getText().trim() : "";
+
+        if (newEmail.isEmpty()) {
+            isUpdatingEmail.set(false);
+            showAlert(Alert.AlertType.WARNING, "Thiếu thông tin", "Vui lòng nhập địa chỉ email!");
+            return;
+        }
+
+        if (!newEmail.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            isUpdatingEmail.set(false);
+            showAlert(Alert.AlertType.WARNING, "Email không hợp lệ", "Vui lòng nhập đúng định dạng email (ví dụ: user@vnu.edu.vn)!");
+            return;
+        }
+
+        if (btnLuuEmail != null) {
+            btnLuuEmail.setDisable(true);
+        }
+
+        UserProfileDTO dto = cachedProfile != null ? cachedProfile : new UserProfileDTO();
+        dto.setUserId(getCurrentUserIdString());
+        dto.setUsername(currentUsername);
+        if (dto.getDisplayName() == null || dto.getDisplayName().isBlank()) {
+            dto.setDisplayName(!cachedDisplayName.isBlank() ? cachedDisplayName : currentUsername);
+        }
+        dto.setEmail(newEmail);
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                ApiRequest req = new ApiRequest("UPDATE_PROFILE", gson.toJson(dto));
+                ApiResponse res = ApiClient.getInstance().request(req);
+
+                Platform.runLater(() -> {
+                    try {
+                        if (res != null && res.isSuccess()) {
+                            cachedProfile = dto;
+                            cachedEmail = newEmail;
+                            if (lblEmailDangKy != null) {
+                                lblEmailDangKy.setText(newEmail);
+                            }
+                            resetEmailForm();
+                            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Cập nhật địa chỉ email thành công!");
+                        } else {
+                            String msg = (res != null && res.getMessage() != null && !res.getMessage().isBlank())
+                                    ? res.getMessage() : "Không thể cập nhật email!";
+                            showAlert(Alert.AlertType.ERROR, "Thất bại", msg);
+                        }
+                    } finally {
+                        isUpdatingEmail.set(false);
+                        if (btnLuuEmail != null) btnLuuEmail.setDisable(false);
+                    }
+                });
+            } catch (ServiceOperationException e) {
+                Platform.runLater(() -> {
+                    isUpdatingEmail.set(false);
+                    if (btnLuuEmail != null) btnLuuEmail.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    isUpdatingEmail.set(false);
+                    if (btnLuuEmail != null) btnLuuEmail.setDisable(false);
+                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể cập nhật email: " + e.getMessage());
+                });
+            }
+        });
+    }
+
+    private void resetEmailForm() {
+        if (txtNewEmail != null) txtNewEmail.clear();
+        if (boxFormCapNhatEmail != null) boxFormCapNhatEmail.setVisible(false);
     }
 
     @FXML
@@ -772,13 +906,23 @@ public class MainController implements Initializable {
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(formatStatusDisplay(cell.getValue())));
 
         colRemainingTime.setCellValueFactory(cell -> {
+            AuctionSummary a = cell.getValue();
             LocalDateTime now = LocalDateTime.now();
-            LocalDateTime end = parseDateTime(cell.getValue().getEndTime());
-            String status = cell.getValue().getStatus() != null ? cell.getValue().getStatus() : "";
-            if ("FINISHED".equalsIgnoreCase(status) || "CLOSED".equalsIgnoreCase(status) || "Đã kết thúc".equalsIgnoreCase(status)) {
+            LocalDateTime start = parseDateTime(a.getStartTime());
+            LocalDateTime end = parseDateTime(a.getEndTime());
+            String status = a.getStatus() != null ? a.getStatus() : "";
+
+            if ("CANCELED".equalsIgnoreCase(status)) {
+                return new SimpleStringProperty("Đã hủy");
+            }
+            if ("FINISHED".equalsIgnoreCase(status) || "CLOSED".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status)
+                    || "Đã kết thúc".equalsIgnoreCase(status) || (end != null && !end.isAfter(now))) {
                 return new SimpleStringProperty("Hết giờ");
             }
-            if (end == null || now.isAfter(end)) return new SimpleStringProperty("Hết giờ");
+            if (start != null && now.isBefore(start)) {
+                Duration dStart = Duration.between(now, start);
+                return new SimpleStringProperty(String.format("Bắt đầu sau %02dh %02dm", dStart.toHours(), dStart.toMinutesPart()));
+            }
 
             Duration d = Duration.between(now, end);
             return new SimpleStringProperty(String.format("%02dh %02dm", d.toHours(), d.toMinutesPart()));
@@ -803,13 +947,8 @@ public class MainController implements Initializable {
                         return;
                     }
 
-                    if (isSeller()) {
-                        btn.setText("Xem phiên");
-                        btn.setStyle("-fx-background-color: #64748b; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
-                    } else {
-                        btn.setText("Đặt giá →");
-                        btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
-                    }
+                    btn.setText("Xem / Đặt giá →");
+                    btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
                     setGraphic(btn);
                 }
             });
@@ -821,11 +960,21 @@ public class MainController implements Initializable {
     }
 
     private String formatStatusDisplay(AuctionSummary auction) {
-        String st = auction.getStatus();
-        if (st == null || st.isEmpty()) return "Đang diễn ra";
-        if ("OPEN".equalsIgnoreCase(st) || "RUNNING".equalsIgnoreCase(st)) return "Đang diễn ra";
-        if ("FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st)) return "Đã kết thúc";
-        return st;
+        if (auction == null) return "Đang diễn ra";
+        String st = auction.getStatus() != null ? auction.getStatus() : "";
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime start = parseDateTime(auction.getStartTime());
+        LocalDateTime end = parseDateTime(auction.getEndTime());
+
+        if ("CANCELED".equalsIgnoreCase(st)) return "Đã hủy";
+        if ("FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st)
+                || "Đã kết thúc".equalsIgnoreCase(st) || (end != null && !end.isAfter(now))) {
+            return "Đã kết thúc";
+        }
+        if (start != null && now.isBefore(start)) {
+            return "Sắp diễn ra";
+        }
+        return "Đang diễn ra";
     }
 
     @FXML
@@ -836,6 +985,9 @@ public class MainController implements Initializable {
 
     private void loadLiveData() {
         if (tableLiveAuctions == null) return;
+
+        AuctionSummary previouslySelected = tableLiveAuctions.getSelectionModel().getSelectedItem();
+        String previousAuctionId = previouslySelected != null ? previouslySelected.getAuctionId() : null;
 
         CompletableFuture.runAsync(() -> {
             try {
@@ -869,7 +1021,10 @@ public class MainController implements Initializable {
                     for (AuctionSummary a : approvedList) {
                         LocalDateTime end = parseDateTime(a.getEndTime());
                         String st = a.getStatus() != null ? a.getStatus() : "";
-                        boolean ended = "FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "Đã kết thúc".equalsIgnoreCase(st);
+                        boolean ended = "FINISHED".equalsIgnoreCase(st)
+                                || "CLOSED".equalsIgnoreCase(st)
+                                || "PAID".equalsIgnoreCase(st)
+                                || "Đã kết thúc".equalsIgnoreCase(st);
                         if (!ended && (end == null || end.isAfter(now))) {
                             liveList.add(a);
                         }
@@ -886,8 +1041,17 @@ public class MainController implements Initializable {
                         tableLiveAuctions.refresh();
 
                         if (!obsList.isEmpty()) {
-                            tableLiveAuctions.getSelectionModel().selectFirst();
-                            updateBanner(obsList.get(0));
+                            AuctionSummary targetToSelect = obsList.get(0);
+                            if (previousAuctionId != null) {
+                                for (AuctionSummary item : obsList) {
+                                    if (previousAuctionId.equals(item.getAuctionId())) {
+                                        targetToSelect = item;
+                                        break;
+                                    }
+                                }
+                            }
+                            tableLiveAuctions.getSelectionModel().select(targetToSelect);
+                            updateBanner(targetToSelect);
                         } else {
                             if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có sản phẩm");
                             if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
@@ -1061,11 +1225,6 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleNapTien(ActionEvent event) {
-        if (isSeller()) {
-            showAlert(Alert.AlertType.WARNING, "Thông báo", "Tài khoản Seller chỉ nhận doanh thu bán hàng và rút tiền!");
-            return;
-        }
-
         String input = txtSoTienNap != null ? txtSoTienNap.getText().trim() : "";
         double amount = parseAmount(input);
 
@@ -1339,12 +1498,25 @@ public class MainController implements Initializable {
     }
 
     private LocalDateTime parseDateTime(String text) {
-        if (text == null || text.isEmpty()) return null;
+        if (text == null || text.isBlank()) return null;
+        String trimmed = text.trim();
         try {
-            return LocalDateTime.parse(text.trim().replace(" ", "T"));
-        } catch (Exception e) {
-            return null;
+            return LocalDateTime.parse(trimmed);
+        } catch (Exception ignored) {
         }
+        try {
+            return LocalDateTime.parse(trimmed.replace(" ", "T"));
+        } catch (Exception ignored) {
+        }
+        try {
+            return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        } catch (Exception ignored) {
+        }
+        try {
+            return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private String getJsonString(JsonObject obj, String key, String defaultVal) {

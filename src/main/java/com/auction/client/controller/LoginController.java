@@ -38,6 +38,7 @@ public class LoginController {
 
     private static final String DEFAULT_SERVER_HOST = "localhost";
     private static final int DEFAULT_SERVER_PORT = 8888;
+    private static final String EMAIL_REGEX = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
 
     @FXML private VBox loginPane;
     @FXML private VBox registerPane;
@@ -49,6 +50,7 @@ public class LoginController {
     @FXML private PasswordField passwordField;
     @FXML private Label errorLabel;
     @FXML private Button loginButton;
+    @FXML private Button registerButton;
 
     @FXML private TextField regUsernameField;
     @FXML private TextField regEmailField;
@@ -65,6 +67,7 @@ public class LoginController {
         showError("");
         if (loginPane != null) loginPane.setVisible(true);
         if (registerPane != null) registerPane.setVisible(false);
+        updateDefaultActionButtons(true);
 
         if (hostField != null) hostField.setPromptText(DEFAULT_SERVER_HOST);
         if (portField != null) portField.setPromptText(String.valueOf(DEFAULT_SERVER_PORT));
@@ -72,6 +75,19 @@ public class LoginController {
         if (roleComboBox != null) {
             roleComboBox.getItems().setAll("Bidder", "Seller");
         }
+
+        if (registerPane != null) {
+            SceneNavigator.bindEscapeAction(registerPane, () -> {
+                if (registerPane.isVisible()) {
+                    handleBackToLogin(null);
+                }
+            });
+        }
+    }
+
+    private void updateDefaultActionButtons(boolean isLoginActive) {
+        if (loginButton != null) loginButton.setDefaultButton(isLoginActive);
+        if (registerButton != null) registerButton.setDefaultButton(!isLoginActive);
     }
 
     @FXML
@@ -160,8 +176,12 @@ public class LoginController {
         String confirmPassword = regConfirmPasswordField != null ? regConfirmPasswordField.getText() : "";
         String role = roleComboBox != null ? roleComboBox.getValue() : null;
 
-        if (username.isEmpty() || password.isEmpty()) {
-            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng điền đầy đủ tên đăng nhập và mật khẩu!");
+        if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng điền đầy đủ tên đăng nhập, email và mật khẩu!");
+            return;
+        }
+        if (!email.matches(EMAIL_REGEX)) {
+            showAlert(Alert.AlertType.WARNING, "Email không hợp lệ", "Vui lòng nhập đúng định dạng email (ví dụ: tenban@vnu.edu.vn)!");
             return;
         }
         if (password.length() < 4) {
@@ -184,6 +204,8 @@ public class LoginController {
             return;
         }
 
+        setRegisterButtonDisabled(true);
+
         Task<ApiResponse> registerTask = new Task<>() {
             @Override
             protected ApiResponse call() throws Exception {
@@ -203,6 +225,7 @@ public class LoginController {
         };
 
         registerTask.setOnSucceeded(e -> {
+            setRegisterButtonDisabled(false);
             ApiResponse res = registerTask.getValue();
             if (res != null && res.isSuccess()) {
                 clearRegisterForm();
@@ -223,6 +246,7 @@ public class LoginController {
         });
 
         registerTask.setOnFailed(e -> {
+            setRegisterButtonDisabled(false);
             Throwable ex = registerTask.getException();
             if (ex instanceof ServiceOperationException) {
                 showAlert(Alert.AlertType.ERROR, "Lỗi hệ thống", ex.getMessage());
@@ -241,6 +265,7 @@ public class LoginController {
         showError("");
         if (loginPane != null) loginPane.setVisible(false);
         if (registerPane != null) registerPane.setVisible(true);
+        updateDefaultActionButtons(false);
     }
 
     @FXML
@@ -248,6 +273,7 @@ public class LoginController {
         showError("");
         if (registerPane != null) registerPane.setVisible(false);
         if (loginPane != null) loginPane.setVisible(true);
+        updateDefaultActionButtons(true);
     }
 
     private void startDaemonTask(Task<?> task) {
@@ -392,6 +418,12 @@ public class LoginController {
     private void setLoginButtonDisabled(boolean disabled) {
         if (loginButton != null) {
             loginButton.setDisable(disabled);
+        }
+    }
+
+    private void setRegisterButtonDisabled(boolean disabled) {
+        if (registerButton != null) {
+            registerButton.setDisable(disabled);
         }
     }
 

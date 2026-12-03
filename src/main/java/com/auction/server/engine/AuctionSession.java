@@ -37,6 +37,13 @@ public class AuctionSession {
         this.dirty = false;
     }
 
+    public synchronized void restoreLeadingBidder(String bidderId, String bidderUsername) {
+        if (bidderId != null && !bidderId.isBlank()) {
+            this.leadingBidderId = bidderId;
+            this.leadingBidderUsername = (bidderUsername == null || bidderUsername.isBlank()) ? "ANON" : bidderUsername;
+        }
+    }
+
     public String getSessionId() {
         return sessionId;
     }
@@ -103,10 +110,10 @@ public class AuctionSession {
 
         synchronized (this) {
             if (!running) {
-                throw new Exception("Bid Oer.");
+                throw new Exception("Phiên đấu giá đã kết thúc.");
             }
             if (bidAmount <= currentHighestBid) {
-                throw new Exception("Wrong Bid Value.");
+                throw new Exception("Giá đặt phải lớn hơn giá hiện tại.");
             }
 
             currentHighestBid = bidAmount;
@@ -181,12 +188,13 @@ public class AuctionSession {
 
         notifyObservers(snapshot, priceSnapshot, usernameSnapshot, idSnapshot);
     }
+
     public void broadcastMessage(String message) {
         List<AuctionObserver> snapshot;
-            synchronized (this) {
+        synchronized (this) {
             snapshot = new ArrayList<>(observers);
         }
-    
+
         for (AuctionObserver observer : snapshot) {
             observer.sendMessage(message);
         }

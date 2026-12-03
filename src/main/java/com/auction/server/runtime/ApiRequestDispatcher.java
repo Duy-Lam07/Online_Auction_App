@@ -20,6 +20,7 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
 import com.auction.common.dto.Transaction;
+import com.auction.common.dto.UserBidHistoryDTO;
 import com.auction.common.dto.UserDTO;
 import com.auction.common.dto.UserProfileDTO;
 import com.auction.server.network.ApiRequest;
@@ -44,6 +45,7 @@ import java.util.stream.Collectors;
 public class ApiRequestDispatcher {
     private static final java.time.format.DateTimeFormatter DT_FMT =
             java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+    private static final long MAX_ALLOWED_PRICE = 10_000_000_000_000L;
 
     private final Gson gson = new com.google.gson.GsonBuilder()
             .registerTypeAdapter(java.time.LocalDateTime.class,
@@ -156,6 +158,7 @@ public class ApiRequestDispatcher {
             case "GET_DASHBOARD_STATS"        -> getDashboardStats(request, handler);
             case "GET_TRANSACTION_HISTORY"    -> getTransactionHistory(request, handler);
             case "GET_BID_HISTORY"            -> getBidHistory(request, handler);
+            case "GET_USER_BID_HISTORY"       -> getUserBidHistory(request, handler);
             case "GET_ALL_USERS"              -> getAllUsers(request, handler);
             case "GET_PENDING_SELLER_REQUESTS"-> getPendingSellerRequests(request, handler);
             case "APPROVE_SELLER"             -> approveSeller(request, handler);
@@ -173,6 +176,7 @@ public class ApiRequestDispatcher {
             case "SET_APPROVAL_MODE"          -> setApprovalMode(request, handler);
             case "APPROVE_AUCTION"            -> approveAuction(request, handler);
             case "REJECT_AUCTION"             -> rejectAuction(request, handler);
+            case "CANCEL_AUCTION"             -> cancelAuction(request, handler);
             case "DELETE_AUCTION"             -> deleteAuction(request, handler);
             case "GET_IMAGE"                  -> getImage(request, handler);
             case "GET_AUTOBID"                -> getAutoBid(request, handler);
@@ -230,6 +234,42 @@ public class ApiRequestDispatcher {
 
     private void createProduct(ApiRequest request, ClientHandler handler) {
         CreateProductPayload p = gson.fromJson(request.getData(), CreateProductPayload.class);
+        if (p == null || p.sellerId == null || p.name == null || p.name.isBlank()) {
+            send(handler, request.getRequestId(), false, "Thiếu thông tin sản phẩm.", null);
+            return;
+        }
+
+        int sellerIdInt;
+        try {
+            sellerIdInt = Integer.parseInt(p.sellerId.trim());
+        } catch (NumberFormatException e) {
+            send(handler, request.getRequestId(), false, "Mã người bán không hợp lệ.", null);
+            return;
+        }
+
+        if (p.startPrice <= 0 || p.stepPrice <= 0
+                || p.startPrice > MAX_ALLOWED_PRICE || p.stepPrice > MAX_ALLOWED_PRICE) {
+            send(handler, request.getRequestId(), false,
+                    "Giá khởi điểm và bước giá phải lớn hơn 0 và không vượt quá 10.000 tỷ VNĐ.", null);
+            return;
+        }
+
+        LocalDateTime startTime;
+        LocalDateTime endTime;
+        try {
+            startTime = LocalDateTime.parse(p.startTime);
+            endTime = LocalDateTime.parse(p.endTime);
+        } catch (Exception e) {
+            send(handler, request.getRequestId(), false,
+                    "Định dạng thời gian bắt đầu hoặc kết thúc không hợp lệ.", null);
+            return;
+        }
+
+        if (!endTime.isAfter(startTime) || !endTime.isAfter(LocalDateTime.now())) {
+            send(handler, request.getRequestId(), false,
+                    "Thời gian kết thúc phải sau thời gian bắt đầu và lớn hơn hiện tại.", null);
+            return;
+        }
 
         String finalImagePath = saveBase64ImageIfPresent(p.imageBase64, p.imageExt, p.imageUrl);
         String normalizedCategory = normalizeCategory(p.category);
@@ -240,15 +280,13 @@ public class ApiRequestDispatcher {
         item.setImagePath(finalImagePath);
         item.setImageUrl(finalImagePath);
 
-        boolean saved = itemDAO.save(item, normalizedCategory, finalImagePath, Integer.parseInt(p.sellerId));
+        boolean saved = itemDAO.save(item, normalizedCategory, finalImagePath, sellerIdInt);
         if (!saved) {
             send(handler, request.getRequestId(), false,
                     "Không thể lưu sản phẩm vào cơ sở dữ liệu.", null);
             return;
         }
 
-        LocalDateTime startTime = LocalDateTime.parse(p.startTime);
-        LocalDateTime endTime = LocalDateTime.parse(p.endTime);
         boolean requireApproval = productApprovalEnabled.get();
 
         AuctionStatus initialStatus = requireApproval
@@ -331,6 +369,42 @@ public class ApiRequestDispatcher {
                 ok ? "OK" : "Không thể từ chối sản phẩm (có thể sản phẩm đã được xử lý trước đó).", null);
     }
 
+    private void cancelAuction(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String auctionId = json.has("auctionId") && !json.get("auctionId").isJsonNull()
+                ? json.get("auctionId").getAsString().trim() : null;
+        String itemId = json.has("itemId") && !json.get("itemId").isJsonNull()
+                ? json.get("itemId").getAsString().trim() : null;
+
+        if ((auctionId == null || auctionId.isBlank()) && itemId != null && !itemId.isBlank()) {
+            try {
+                auctionId = auctionDAO.findAuctionIdByItemId(Integer.parseInt(itemId));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        if (auctionId == null || auctionId.isBlank()) {
+            send(handler, request.getRequestId(), false, "Không tìm thấy mã phiên đấu giá cần hủy.", null);
+            return;
+        }
+
+        try {
+            String leadingBidderId = auctionDAO.findById(auctionId)
+                    .map(a -> a.getLeadingBidder() != null ? a.getLeadingBidder().getId() : null)
+                    .orElse(null);
+
+            auctionService.cancelAuction(auctionId);
+
+            if (leadingBidderId != null && !leadingBidderId.isBlank()) {
+                notifier.notifyWalletChanged(leadingBidderId);
+            }
+
+            send(handler, request.getRequestId(), true, "OK", null);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            send(handler, request.getRequestId(), false, e.getMessage(), null);
+        }
+    }
+
     private void deleteAuction(ApiRequest request, ClientHandler handler) {
         JsonObject json = jsonObject(request);
         String itemId = json.has("itemId") && !json.get("itemId").isJsonNull()
@@ -371,6 +445,48 @@ public class ApiRequestDispatcher {
 
     private void updateProduct(ApiRequest request, ClientHandler handler) {
         UpdateProductPayload p = gson.fromJson(request.getData(), UpdateProductPayload.class);
+        if (p == null || p.itemId == null || p.sellerId == null) {
+            send(handler, request.getRequestId(), false, "Dữ liệu cập nhật không hợp lệ.", null);
+            return;
+        }
+
+        int sellerIdInt;
+        try {
+            sellerIdInt = Integer.parseInt(p.sellerId.trim());
+        } catch (NumberFormatException e) {
+            send(handler, request.getRequestId(), false, "Mã người bán không hợp lệ.", null);
+            return;
+        }
+
+        if (!itemDAO.isOwnedBySeller(p.itemId, sellerIdInt)) {
+            send(handler, request.getRequestId(), false,
+                    "Bạn không có quyền chỉnh sửa sản phẩm này.", null);
+            return;
+        }
+
+        if (p.startPrice <= 0 || p.stepPrice <= 0
+                || p.startPrice > MAX_ALLOWED_PRICE || p.stepPrice > MAX_ALLOWED_PRICE) {
+            send(handler, request.getRequestId(), false,
+                    "Giá khởi điểm và bước giá phải lớn hơn 0 và không vượt quá 10.000 tỷ VNĐ.", null);
+            return;
+        }
+
+        LocalDateTime startTime;
+        LocalDateTime endTime;
+        try {
+            startTime = LocalDateTime.parse(p.startTime);
+            endTime = LocalDateTime.parse(p.endTime);
+        } catch (Exception e) {
+            send(handler, request.getRequestId(), false,
+                    "Định dạng thời gian bắt đầu hoặc kết thúc không hợp lệ.", null);
+            return;
+        }
+
+        if (!endTime.isAfter(startTime) || !endTime.isAfter(LocalDateTime.now())) {
+            send(handler, request.getRequestId(), false,
+                    "Thời gian kết thúc phải sau thời gian bắt đầu và lớn hơn hiện tại.", null);
+            return;
+        }
 
         String imageUrl = saveBase64ImageIfPresent(p.imageBase64, p.imageExt, p.imageUrl);
         if (imageUrl == null) {
@@ -379,8 +495,7 @@ public class ApiRequestDispatcher {
         }
 
         boolean auctionUpdated = auctionDAO.updateOpenAuctionByItemId(
-                p.itemId, p.startPrice, p.stepPrice,
-                LocalDateTime.parse(p.startTime), LocalDateTime.parse(p.endTime));
+                p.itemId, p.startPrice, p.stepPrice, startTime, endTime);
 
         if (!auctionUpdated) {
             send(handler, request.getRequestId(), false,
@@ -390,8 +505,7 @@ public class ApiRequestDispatcher {
 
         String normalizedCategory = normalizeCategory(p.category);
         boolean itemUpdated = itemDAO.updateItem(
-                p.itemId, p.name, p.description, normalizedCategory, imageUrl,
-                Integer.parseInt(p.sellerId));
+                p.itemId, p.name, p.description, normalizedCategory, imageUrl, sellerIdInt);
 
         if (!itemUpdated) {
             send(handler, request.getRequestId(), false, "Không thể cập nhật sản phẩm.", null);
@@ -403,10 +517,36 @@ public class ApiRequestDispatcher {
 
     private void deleteItems(ApiRequest request, ClientHandler handler) {
         DeleteItemsPayload p = gson.fromJson(request.getData(), DeleteItemsPayload.class);
+        if (p == null || p.sellerId == null || p.itemIds == null || p.itemIds.isEmpty()) {
+            send(handler, request.getRequestId(), false, "Danh sách sản phẩm cần xóa không hợp lệ.", null);
+            return;
+        }
+
+        int sellerIdInt;
+        try {
+            sellerIdInt = Integer.parseInt(p.sellerId.trim());
+        } catch (NumberFormatException e) {
+            send(handler, request.getRequestId(), false, "Mã người bán không hợp lệ.", null);
+            return;
+        }
+
         int count = 0;
         for (String id : p.itemIds) {
-            if (itemDAO.deleteItem(id)) count++;
+            if (id == null || id.isBlank()) continue;
+            if (!itemDAO.isOwnedBySeller(id, sellerIdInt)) continue;
+            if (auctionDAO.findOpenByItemId(id).isEmpty()) continue;
+
+            if (itemDAO.deleteItem(id)) {
+                count++;
+            }
         }
+
+        if (count == 0) {
+            send(handler, request.getRequestId(), false,
+                    "Không thể xóa sản phẩm (chỉ được xóa khi phiên đang OPEN hoặc PENDING).", "0");
+            return;
+        }
+
         send(handler, request.getRequestId(), true, "OK", String.valueOf(count));
     }
 
@@ -589,6 +729,23 @@ public class ApiRequestDispatcher {
                 gson.toJson(auctionDAO.findBidHistoryByAuctionId(auctionId)));
     }
 
+    private void getUserBidHistory(ApiRequest request, ClientHandler handler) {
+        JsonObject json = jsonObject(request);
+        String userId = json.has("userId") && !json.get("userId").isJsonNull()
+                ? json.get("userId").getAsString().trim() : null;
+
+        if ((userId == null || userId.isBlank() || "-1".equals(userId) || "0".equals(userId))
+                && json.has("username") && !json.get("username").isJsonNull()) {
+            userId = userDAO.findUserIdByUsername(json.get("username").getAsString());
+        }
+
+        List<UserBidHistoryDTO> history = (userId != null && !userId.isBlank())
+                ? auctionDAO.findUserBidHistory(userId)
+                : List.of();
+
+        send(handler, request.getRequestId(), true, "OK", gson.toJson(history));
+    }
+
     private void getAllUsers(ApiRequest request, ClientHandler handler) {
         List<UserDTO> dtos = userDAO.getAllUsers().stream().map(this::toUserDTO).toList();
         send(handler, request.getRequestId(), true, "OK", gson.toJson(dtos));
@@ -617,8 +774,14 @@ public class ApiRequestDispatcher {
     }
 
     private void getProfile(ApiRequest request, ClientHandler handler) {
-        String userId = jsonObject(request).get("userId").getAsString();
-        UserProfileDTO profile = userDAO.getProfile(userId);
+        JsonObject json = jsonObject(request);
+        String userId = json.has("userId") && !json.get("userId").isJsonNull()
+                ? json.get("userId").getAsString() : null;
+        if ((userId == null || userId.isBlank() || "-1".equals(userId))
+                && json.has("username") && !json.get("username").isJsonNull()) {
+            userId = userDAO.findUserIdByUsername(json.get("username").getAsString());
+        }
+        UserProfileDTO profile = userId != null ? userDAO.getProfile(userId) : null;
         if (profile == null) {
             send(handler, request.getRequestId(), false, "không tìm thấy profile.", null);
             return;

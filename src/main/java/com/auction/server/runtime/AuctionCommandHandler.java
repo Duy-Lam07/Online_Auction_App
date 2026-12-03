@@ -138,7 +138,7 @@ public class AuctionCommandHandler {
             return;
         }
 
-        String bidderUsername = parts.length >= 4 && !parts[3].isBlank() ? parts[3] : "Ẩm Danh";
+        String bidderUsername = parts.length >= 4 && !parts[3].isBlank() ? parts[3] : "Ẩn Danh";
         String bidderId = findUserId(bidderUsername, handler);
         if (bidderId == null) {
             return;
@@ -154,14 +154,14 @@ public class AuctionCommandHandler {
         }
 
         try {
-            AuctionSession session = sessionRegistry.get(itemId);
+            AuctionSession session = sessionRegistry.getOrCreate(itemId);
 
             if (session != null && !session.isRunning()) {
                 handler.sendMessage("ERROR:Phiên đấu giá đã kết thúc.");
                 return;
             }
 
-            String previousLeadingBidderId = session != null ? session.getLeadingBidderId() : null;
+            String sessionPrevLeaderId = session != null ? session.getLeadingBidderId() : null;
             AuctionService.BidResult result = auctionService.placeBid(auctionId, bidderId, price);
 
             if (session != null) {
@@ -175,7 +175,24 @@ public class AuctionCommandHandler {
                     auctionDAO.updateEndTime(auctionId, new java.sql.Timestamp(session.getEndTimeMillis()));
                 }
             }
+
+            String previousLeadingBidderId = result.getPreviousLeadingBidderId() != null
+                    ? result.getPreviousLeadingBidderId()
+                    : sessionPrevLeaderId;
+
             notifyBidWalletChanges(result.getLeadingBidderId(), previousLeadingBidderId);
+
+            if (previousLeadingBidderId != null
+                    && !previousLeadingBidderId.isBlank()
+                    && !previousLeadingBidderId.equals(result.getLeadingBidderId())) {
+                notifier.notifyUserOutbid(
+                        itemId,
+                        previousLeadingBidderId,
+                        result.getCurrentHighestBid(),
+                        result.getLeadingBidderUsername()
+                );
+            }
+
             handler.sendMessage("BID_OK:" + result.getCurrentHighestBid() + ":" + result.getLeadingBidderUsername());
 
             triggerAutoBidIfNeeded(itemId);
@@ -199,20 +216,9 @@ public class AuctionCommandHandler {
             return;
         }
 
-        AuctionSession session = sessionRegistry.get(itemId);
+        AuctionSession session = sessionRegistry.getOrCreate(itemId);
         if (session != null && !session.isRunning()) {
             handler.sendMessage("ERROR:Phiên đấu giá đã kết thúc, không thể bật Auto-Bid.");
-            return;
-        }
-
-        int bidderIdNumber = Integer.parseInt(bidderId);
-        long balance = userDAO.getLatestBalance(bidderId);
-        if (balance < 0) {
-            handler.sendMessage("ERROR: không đọc được số dư");
-            return;
-        }
-        if (maxBid > balance) {
-            handler.sendMessage("ERROR: ngưỡng AUTOBID không được vượt quá số dư hiện tại");
             return;
         }
 
@@ -225,9 +231,55 @@ public class AuctionCommandHandler {
             return;
         }
 
+        if (userDAO.isAuctionSeller(auctionId, bidderId)) {
+            handler.sendMessage("ERROR:Bạn không thể bật Auto-Bid cho sản phẩm của chính mình.");
+            return;
+        }
+
+        int bidderIdNumber = Integer.parseInt(bidderId);
+        long balance = userDAO.getLatestBalance(bidderId);
+        if (balance < 0) {
+            handler.sendMessage("ERROR:Không đọc được số dư tài khoản.");
+            return;
+        }
+
         double sessionStepPrice = auctionItemDAO.getStepPriceByItemId(itemId);
         if (!validateAutoBidStep(autoBidStep, maxBid, sessionStepPrice, handler)) {
             return;
+        }
+
+        double currentBid = session != null
+                ? session.getCurrentHighestBid()
+                : auctionDAO.findCurrentBidByItemId(itemId);
+        String currentLeaderId = session != null
+                ? session.getLeadingBidderId()
+                : auctionDAO.findLeadingBidderId(itemId);
+        if (currentLeaderId == null || currentLeaderId.isBlank()) {
+            currentLeaderId = auctionDAO.findLeadingBidderId(itemId);
+        }
+
+        // Nếu user đang dẫn đầu phiên này, khoản tiền tạm giữ được tính vào sức mua trần AutoBid
+        boolean isAlreadyLeading = bidderId.equals(currentLeaderId);
+        long effectiveBalance = isAlreadyLeading
+                ? balance + Math.round(currentBid)
+                : balance;
+
+        if (maxBid > effectiveBalance) {
+            handler.sendMessage("ERROR:Ngưỡng AUTOBID không được vượt quá số dư khả dụng hiện tại.");
+            return;
+        }
+
+        if (isAlreadyLeading) {
+            if (maxBid <= currentBid) {
+                handler.sendMessage("ERROR:Ngưỡng AUTOBID phải lớn hơn giá dẫn đầu hiện tại (" + String.format("%,.0f", currentBid) + ").");
+                return;
+            }
+        } else {
+            double minRequiredMax = currentBid + autoBidStep;
+            if (maxBid < minRequiredMax) {
+                handler.sendMessage("ERROR:Ngưỡng AUTOBID phải tối thiểu bằng giá hiện tại + bước nâng (" + String.format("%,.0f", minRequiredMax) + ").");
+                return;
+            }
         }
 
         boolean registered = autoBidManager.registerAutoBid(
@@ -242,7 +294,6 @@ public class AuctionCommandHandler {
             return;
         }
 
-        // Xác nhận kích hoạt thành công về Client ngay lập tức
         handler.sendMessage("AUTOBID_OK:" + maxBid + ":" + autoBidStep);
 
         placeImmediateAutoBidIfNeeded(
@@ -264,7 +315,7 @@ public class AuctionCommandHandler {
             ClientHandler handler
     ) {
         if (autoBidStep < sessionStepPrice) {
-            handler.sendMessage("ERROR:Bước giá AUTOBID phải >= bước giá phiên(" + String.format("%,.0f", sessionStepPrice) + ").");
+            handler.sendMessage("ERROR:Bước giá AUTOBID phải >= bước giá phiên (" + String.format("%,.0f", sessionStepPrice) + ").");
             return false;
         }
         if (autoBidStep >= maxBid) {
@@ -284,7 +335,7 @@ public class AuctionCommandHandler {
             long balance,
             ClientHandler handler
     ) {
-        AuctionSession session = sessionRegistry.get(itemId);
+        AuctionSession session = sessionRegistry.getOrCreate(itemId);
 
         String leadingBidderIdStr = session != null ? session.getLeadingBidderId() : null;
         if (leadingBidderIdStr != null) {
@@ -301,7 +352,7 @@ public class AuctionCommandHandler {
 
         try {
             double sessionStepPrice = auctionItemDAO.getStepPriceByItemId(itemId);
-            AuctionSession currentSession = sessionRegistry.get(itemId);
+            AuctionSession currentSession = sessionRegistry.getOrCreate(itemId);
             String currentLeadingIdStr = currentSession != null
                     ? currentSession.getLeadingBidderId()
                     : leadingBidderIdStr;
@@ -357,7 +408,7 @@ public class AuctionCommandHandler {
     }
 
     private void triggerAutoBidIfNeeded(int itemId) {
-        AuctionSession session = sessionRegistry.get(itemId);
+        AuctionSession session = sessionRegistry.getOrCreate(itemId);
         if (session == null || !session.isRunning() || session.getLeadingBidderId() == null) {
             return;
         }
@@ -367,7 +418,7 @@ public class AuctionCommandHandler {
         }
 
         try {
-            AuctionSession currentSession = sessionRegistry.get(itemId);
+            AuctionSession currentSession = sessionRegistry.getOrCreate(itemId);
             if (currentSession == null || !currentSession.isRunning()) return;
 
             String leadingIdStr = currentSession.getLeadingBidderId();
@@ -431,7 +482,7 @@ public class AuctionCommandHandler {
 
             notifyBidWalletChanges(String.valueOf(result.bidderId()), previousLeadingBidderId);
 
-            if (outbidUserId != null && !outbidUserId.isBlank()) {
+            if (outbidUserId != null && !outbidUserId.isBlank() && !outbidUserId.equals(String.valueOf(result.bidderId()))) {
                 notifier.notifyUserOutbid(itemId, outbidUserId, result.bidAmount(), result.bidderName());
             }
         } catch (Exception e) {

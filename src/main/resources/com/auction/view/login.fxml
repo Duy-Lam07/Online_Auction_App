@@ -105,7 +105,8 @@
                                         <HBox spacing="10.0">
                                             <children>
                                                 <TextField fx:id="hostField" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="localhost" HBox.hgrow="ALWAYS" />
-                                                <TextField fx:id="portField" prefWidth="80.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="8888" />                                            </children>
+                                                <TextField fx:id="portField" prefWidth="80.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="8888" />
+                                            </children>
                                         </HBox>
                                     </children>
                                 </VBox>
@@ -134,7 +135,7 @@
                             </children>
                         </VBox>
 
-                        <Button fx:id="loginButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng nhập">
+                        <Button fx:id="loginButton" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng nhập">
                             <font>
                                 <Font name="System Bold" size="14.0" />
                             </font>
@@ -240,7 +241,7 @@
                             </children>
                         </VBox>
 
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng ký">
+                        <Button fx:id="registerButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng ký">
                             <font>
                                 <Font name="System Bold" size="14.0" />
                             </font>

@@ -1,4 +1,3 @@
-// src/main/java/com/auction/server/dao/UserDAO.java
 package com.auction.server.dao;
 
 import com.auction.common.dto.UserProfileDTO;
@@ -140,7 +139,8 @@ public class UserDAO {
 
     public boolean updateUser(User user) {
         ensureWalletSchema();
-        String sql = "UPDATE users SET username = ?, password = ?, role = ?, balance = ?, unavailable_balance = ? WHERE user_id = ?";
+        // Không ghi đè balance và unavailable_balance từ RAM xuống DB để bảo toàn giao dịch ví trực tiếp dưới DB
+        String sql = "UPDATE users SET username = ?, password = ?, role = ? WHERE user_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -148,9 +148,7 @@ public class UserDAO {
             pstmt.setString(1, user.getUsername());
             pstmt.setString(2, user.getPassword());
             pstmt.setString(3, user.getRoleDescription().name());
-            pstmt.setLong(4, user.getBalance());
-            pstmt.setLong(5, user.getUnvailableBalance());
-            pstmt.setString(6, user.getId());
+            pstmt.setString(4, user.getId());
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -380,6 +378,28 @@ public class UserDAO {
                 FOR UPDATE
                 """;
 
+        try {
+            return executeForceComplete(selectSql, Integer.parseInt(auctionId.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public int forceCompleteStuckOrderByItemId(int itemId) {
+        if (itemId <= 0) return 0;
+
+        String selectSql = """
+                SELECT o.order_id, o.winner_id, o.seller_id, o.final_price
+                FROM auction_orders o
+                WHERE o.item_id = ?
+                  AND o.status = 'WAITING_PAYMENT'
+                FOR UPDATE
+                """;
+
+        return executeForceComplete(selectSql, itemId);
+    }
+
+    private int executeForceComplete(String selectSql, int paramId) {
         String deductSql = """
                 UPDATE users
                 SET unavailable_balance = GREATEST(unavailable_balance - ?, 0)
@@ -388,7 +408,12 @@ public class UserDAO {
 
         String creditSql = "UPDATE users SET balance = balance + ? WHERE user_id = ?";
         String completeOrderSql = "UPDATE auction_orders SET status = 'COMPLETED' WHERE order_id = ?";
-        String completeAuctionSql = "UPDATE auctions SET status = 'PAID' WHERE auction_id = ? AND status = 'FINISHED'";
+        String completeAuctionSql = """
+                UPDATE auctions a
+                JOIN auction_orders o ON a.auction_id = o.auction_id
+                SET a.status = 'PAID'
+                WHERE o.order_id = ? AND a.status = 'FINISHED'
+                """;
 
         int fixed = 0;
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -401,7 +426,7 @@ public class UserDAO {
                     PreparedStatement orderStmt   = conn.prepareStatement(completeOrderSql);
                     PreparedStatement auctionStmt = conn.prepareStatement(completeAuctionSql)
             ) {
-                selectStmt.setInt(1, Integer.parseInt(auctionId));
+                selectStmt.setInt(1, paramId);
                 try (ResultSet rs = selectStmt.executeQuery()) {
                     while (rs.next()) {
                         int orderId     = rs.getInt("order_id");
@@ -420,7 +445,7 @@ public class UserDAO {
                         orderStmt.setInt(1, orderId);
                         orderStmt.executeUpdate();
 
-                        auctionStmt.setInt(1, Integer.parseInt(auctionId));
+                        auctionStmt.setInt(1, orderId);
                         auctionStmt.executeUpdate();
 
                         fixed++;
@@ -443,14 +468,32 @@ public class UserDAO {
         return fixed;
     }
 
+    public boolean isAuctionSeller(String auctionId, String userId) {
+        if (auctionId == null || auctionId.isBlank() || userId == null || userId.isBlank()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM auctions WHERE auction_id = ? AND seller_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, Integer.parseInt(auctionId));
+            pstmt.setInt(2, Integer.parseInt(userId));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException | NumberFormatException e) {
+            return false;
+        }
+    }
+
     public Bidder findBidderById(String userId) {
         ensureWalletSchema();
+        // Cho phép cả BIDDER và SELLER tham gia đặt giá sản phẩm của người khác
         String sql = """
                 SELECT user_id, username, password,
                        COALESCE(balance, 0) AS balance,
                        COALESCE(unavailable_balance, 0) AS unavailable_balance
                 FROM users
-                WHERE user_id = ? AND role = 'BIDDER'
+                WHERE user_id = ? AND role IN ('BIDDER', 'SELLER')
                 """;
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -652,13 +695,18 @@ public class UserDAO {
 
     public boolean updateProfile(UserProfileDTO dto) {
         ensureProfileSchema();
-        if (dto == null) {
+        if (dto == null || dto.getUserId() == null || dto.getUserId().isBlank()) {
             return false;
         }
         String sql = """
             UPDATE users
-            SET display_name=?, gender=?, full_name=?, phone=?, email=?, address=?
-            WHERE user_id=?
+            SET display_name = COALESCE(?, display_name),
+                gender = COALESCE(?, gender),
+                full_name = COALESCE(?, full_name),
+                phone = COALESCE(?, phone),
+                email = COALESCE(?, email),
+                address = COALESCE(?, address)
+            WHERE user_id = ?
             """;
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

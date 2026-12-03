@@ -594,11 +594,17 @@
                                           <Font size="14.0" />
                                        </font>
                                     </Label>
-                                    <Label fx:id="lblEmailDangKy" text="user@uet.vnu.edu.vn" textFill="#2563eb" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                                       <font>
-                                          <Font name="System Bold" size="15.0" />
-                                       </font>
-                                    </Label>
+                                    <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                       <children>
+                                          <Label fx:id="lblEmailDangKy" text="user@uet.vnu.edu.vn" textFill="#2563eb">
+                                             <font>
+                                                <Font name="System Bold" size="15.0" />
+                                             </font>
+                                          </Label>
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnHoiCapNhatEmail" mnemonicParsing="false" onAction="#handleHienFormCapNhatEmail" style="-fx-background-color: #e0f2fe; -fx-text-fill: #0369a1; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 5 12; -fx-font-weight: bold;" text="Cập nhật email" />
+                                       </children>
+                                    </HBox>
 
                                     <Label text="Vai trò tài khoản:" textFill="#64748b" GridPane.rowIndex="2">
                                        <font>
@@ -612,6 +618,25 @@
                                     </Label>
                                  </children>
                               </GridPane>
+
+                              <!-- Form cập nhật email (ẩn mặc định, mở ra khi bấm Cập nhật email) -->
+                              <VBox fx:id="boxFormCapNhatEmail" spacing="10.0" visible="false">
+                                 <children>
+                                    <Separator />
+                                    <Label text="Nhập địa chỉ email mới:" textFill="#475569">
+                                       <font>
+                                          <Font name="System Bold" size="13.0" />
+                                       </font>
+                                    </Label>
+                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                       <children>
+                                          <TextField fx:id="txtNewEmail" onAction="#handleCapNhatEmail" prefHeight="36.0" promptText="Ví dụ: tenban@vnu.edu.vn" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" HBox.hgrow="ALWAYS" />
+                                          <Button mnemonicParsing="false" onAction="#handleHuyCapNhatEmail" style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 14; -fx-font-weight: bold;" text="Hủy" />
+                                          <Button fx:id="btnLuuEmail" mnemonicParsing="false" onAction="#handleCapNhatEmail" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 16; -fx-font-weight: bold;" text="Lưu email" />
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
                            </children>
                         </VBox>
 
