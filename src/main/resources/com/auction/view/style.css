@@ -1,0 +1,213 @@
+/* ==========================================================================
+1. SIDEBAR DỌC, THANH TIÊU ĐỀ & CÁC NÚT ĐIỀU HƯỚNG (HOME / MAIN / ADMIN)
+   ========================================================================== */
+.nav-btn,
+#btnTrangChu, #btnDanhSachDauGia, #btnDangSanPham, #btnLichSu, #btnNapTien, #btnQuanLyNguoiDung,
+#btnSanPham, #btnNguoiDung, #btnPhienDauGia, #btnPheDuyetSanPham {
+    -fx-background-radius: 8;
+    -fx-padding: 0 14;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.nav-btn:hover,
+#btnTrangChu:hover, #btnDanhSachDauGia:hover, #btnDangSanPham:hover, #btnLichSu:hover, #btnNapTien:hover, #btnQuanLyNguoiDung:hover,
+#btnSanPham:hover, #btnNguoiDung:hover, #btnPhienDauGia:hover, #btnPheDuyetSanPham:hover {
+    -fx-background-color: #293548;
+    -fx-text-fill: #ffffff;
+}
+
+.nav-btn:pressed,
+#btnTrangChu:pressed, #btnDanhSachDauGia:pressed, #btnDangSanPham:pressed, #btnLichSu:pressed, #btnNapTien:pressed, #btnQuanLyNguoiDung:pressed,
+#btnSanPham:pressed, #btnNguoiDung:pressed, #btnPhienDauGia:pressed, #btnPheDuyetSanPham:pressed {
+    -fx-background-color: #3b82f6;
+    -fx-text-fill: #ffffff;
+}
+
+.header-btn,
+#accButton, #btnUserProfile, #btnAdminPanel, #btnRefreshAll, #btnLogout {
+    -fx-background-radius: 6;
+    -fx-padding: 0 14;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+#accButton:hover, #btnUserProfile:hover, #btnRefreshAll:hover {
+    -fx-background-color: #475569;
+    -fx-text-fill: #ffffff;
+}
+
+#btnBrowseAuctions:hover, #btnAdminPanel:hover {
+    -fx-background-color: #1d4ed8;
+    -fx-text-fill: #ffffff;
+}
+
+#btnHowItWorks:hover {
+    -fx-background-color: #334155;
+    -fx-text-fill: #ffffff;
+}
+
+#btnLogout:hover {
+    -fx-background-color: #dc2626;
+    -fx-text-fill: #ffffff;
+}
+
+.admin-badge {
+    -fx-background-color: rgba(239, 68, 68, 0.18);
+    -fx-border-color: rgba(239, 68, 68, 0.45);
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-text-fill: #fca5a5;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 10;
+}
+
+.button:hover {
+    -fx-opacity: 0.94;
+}
+
+.button:pressed {
+    -fx-opacity: 0.82;
+}
+
+/* ==========================================================================
+2. Ô NHẬP LIỆU (TEXTFIELD & PASSWORDFIELD)
+   ========================================================================== */
+.text-field, .password-field {
+    -fx-padding: 6 12;
+    -fx-prompt-text-fill: #94a3b8;
+}
+
+.text-field:hover, .password-field:hover {
+    -fx-border-color: #94a3b8;
+}
+
+.text-field:focused, .password-field:focused {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #3b82f6;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.25), 8, 0, 0, 0);
+}
+
+/* ==========================================================================
+3. BẢNG DỮ LIỆU ĐẤU GIÁ, LỊCH SỬ & QUẢN TRỊ (TABLEVIEW)
+   ========================================================================== */
+.table-view {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 0;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8 8 0 0;
+    -fx-border-color: transparent transparent #e2e8f0 transparent;
+    -fx-border-width: 1;
+}
+
+.table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-size: 40px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-alignment: CENTER-LEFT;
+}
+
+.table-row-cell {
+    -fx-cell-size: 42px;
+    -fx-border-color: transparent transparent #f1f5f9 transparent;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #fafbfc;
+}
+
+.table-row-cell:even {
+    -fx-background-color: #ffffff;
+}
+
+.table-row-cell:filled:hover {
+    -fx-background-color: #eff6ff;
+}
+
+.table-row-cell:filled:selected {
+    -fx-background-color: #dbeafe;
+}
+
+.table-row-cell:filled:selected .text {
+    -fx-fill: #1e3a8a;
+    -fx-font-weight: bold;
+}
+
+/* ==========================================================================
+4. DANH SÁCH LỊCH SỬ GIAO DỊCH (LISTVIEW)
+   ========================================================================== */
+.list-view {
+    -fx-padding: 4;
+}
+
+.list-cell {
+    -fx-padding: 10 14;
+    -fx-border-color: transparent transparent #f1f5f9 transparent;
+    -fx-font-size: 13px;
+    -fx-text-fill: #334155;
+}
+
+.list-cell:odd {
+    -fx-background-color: #f8fafc;
+}
+
+.list-cell:even {
+    -fx-background-color: #ffffff;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: #eff6ff;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1e3a8a;
+}
+
+/* ==========================================================================
+5. COMBOBOX, DATEPICKER & THANH CUỘN MẢNH (SCROLLBAR)
+   ========================================================================== */
+.combo-box, .date-picker {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.combo-box:focused, .date-picker:focused {
+    -fx-border-color: #3b82f6;
+    -fx-background-color: #ffffff;
+}
+
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #cbd5e1;
+    -fx-background-radius: 6;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #94a3b8;
+}
+
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+}

@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<StackPane fx:id="rootHomePane" prefHeight="720.0" prefWidth="1200.0" style="-fx-background-color: #f1f5f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.HomeController">
+    <children>
+        <BorderPane style="-fx-background-color: #f1f5f9;">
+
+            <!-- ======================================================================= -->
+            <!-- 1. SIDEBAR DỌC BÊN TRÁI (ĐỒNG BỘ 100% VỚI MAIN.FXML)                    -->
+            <!-- ======================================================================= -->
+            <left>
+                <VBox maxWidth="235.0" minWidth="235.0" prefWidth="235.0" spacing="8.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+                    <padding>
+                        <Insets bottom="18.0" left="14.0" right="14.0" top="18.0" />
+                    </padding>
+                    <children>
+                        <!-- Brand Logo -->
+                        <HBox alignment="CENTER_LEFT" spacing="6.0">
+                            <padding>
+                                <Insets bottom="12.0" left="8.0" top="2.0" />
+                            </padding>
+                            <children>
+                                <Label text="🔨 THE CURATOR" textFill="#ffffff">
+                                    <font>
+                                        <Font name="System Bold" size="18.0" />
+                                    </font>
+                                </Label>
+                            </children>
+                        </HBox>
+
+                        <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU" textFill="#64748b">
+                            <padding>
+                                <Insets bottom="2.0" left="8.0" />
+                            </padding>
+                            <font>
+                                <Font name="System Bold" size="11.0" />
+                            </font>
+                        </Label>
+
+                        <!-- Nút Trang chủ (Đang active) -->
+                        <Button fx:id="btnTrangChu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleNavHome" prefHeight="40.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🏠  Trang chủ" />
+
+                        <Button fx:id="btnDanhSachDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleBrowseAuctions" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📋  Danh sách đấu giá" />
+
+                        <Button fx:id="btnDangSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleMenuPostProduct" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="➕  Đăng sản phẩm" />
+
+                        <Button fx:id="btnLichSu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleMenuHistory" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📊  Lịch sử đấu giá" />
+
+                        <Button fx:id="btnNapTien" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleOpenWallet" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="💰  Nạp tiền" />
+
+                        <Button fx:id="btnQuanLyNguoiDung" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleOpenProfile" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="👤  Quản lý người dùng" />
+
+                        <Region VBox.vgrow="ALWAYS" />
+
+                        <Separator opacity="0.2" />
+
+                        <VBox spacing="5.0">
+                            <padding>
+                                <Insets left="8.0" top="4.0" />
+                            </padding>
+                            <children>
+                                <Label text="● Hệ thống đang hoạt động" textFill="#4ade80">
+                                    <font>
+                                        <Font name="System Bold" size="12.0" />
+                                    </font>
+                                </Label>
+                                <Label text="Phiên bản Client-Server v1.0" textFill="#94a3b8">
+                                    <font>
+                                        <Font size="11.5" />
+                                    </font>
+                                </Label>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+            </left>
+
+            <!-- ======================================================================= -->
+            <!-- 2. KHUNG BÊN PHẢI: TOP HEADER + HERO BANNER + THỐNG KÊ 3 CỘT            -->
+            <!-- ======================================================================= -->
+            <center>
+                <BorderPane style="-fx-background-color: #f1f5f9;" BorderPane.alignment="CENTER">
+                    <!-- Thanh Header ngang trên cùng đồng bộ main.fxml -->
+                    <top>
+                        <HBox alignment="CENTER_LEFT" prefHeight="60.0" spacing="10.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+                            <padding>
+                                <Insets left="24.0" right="24.0" />
+                            </padding>
+                            <children>
+                                <Label text="Trang chủ hệ thống" textFill="#cbd5e1">
+                                    <font>
+                                        <Font name="System Bold" size="14.0" />
+                                    </font>
+                                </Label>
+
+                                <Region HBox.hgrow="ALWAYS" />
+
+                                <!-- Nút Quản trị: chỉ hiện khi tài khoản là ADMIN -->
+                                <Button fx:id="btnAdminPanel" managed="false" mnemonicParsing="false" onAction="#handleOpenAdmin" prefHeight="32.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="⚙ Quản trị" visible="false" />
+
+                                <Button fx:id="btnUserProfile" mnemonicParsing="false" onAction="#handleOpenProfile" prefHeight="32.0" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="ACC" />
+
+                                <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="32.0" style="-fx-background-color: #ef4444; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="Log out" />
+                            </children>
+                        </HBox>
+                    </top>
+
+                    <!-- Vùng nội dung chính -->
+                    <center>
+                        <VBox spacing="20.0" style="-fx-background-color: #f1f5f9;" BorderPane.alignment="CENTER">
+                            <padding>
+                                <Insets bottom="24.0" left="28.0" right="28.0" top="24.0" />
+                            </padding>
+                            <children>
+                                <VBox alignment="CENTER_LEFT" spacing="16.0" style="-fx-background-color: #0f172a; -fx-background-radius: 12; -fx-border-color: #1e293b; -fx-border-radius: 12;" VBox.vgrow="ALWAYS">
+                                    <padding>
+                                        <Insets bottom="36.0" left="44.0" right="44.0" top="36.0" />
+                                    </padding>
+                                    <children>
+                                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                            <children>
+                                                <Label style="-fx-background-color: #ef4444; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 4; -fx-padding: 4 10;" text="• SÀN ĐẤU GIÁ TRỰC TUYẾN" />
+                                                <Label text="THE CURATOR AUCTION HOUSE" textFill="#94a3b8">
+                                                    <font>
+                                                        <Font name="System Bold" size="12.0" />
+                                                    </font>
+                                                </Label>
+                                            </children>
+                                        </HBox>
+
+                                        <VBox spacing="2.0">
+                                            <children>
+                                                <Label text="Khám phá không gian" textFill="#ffffff">
+                                                    <font>
+                                                        <Font name="System Bold" size="38.0" />
+                                                    </font>
+                                                </Label>
+                                                <Label text="đấu giá minh bạch" textFill="#3b82f6">
+                                                    <font>
+                                                        <Font name="System Bold" size="38.0" />
+                                                    </font>
+                                                </Label>
+                                                <Label text="và đẳng cấp." textFill="#ffffff">
+                                                    <font>
+                                                        <Font name="System Bold" size="38.0" />
+                                                    </font>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+
+                                        <Label maxWidth="560.0" text="Nơi hội tụ những vật phẩm giá trị — đồng hồ, tác phẩm nghệ thuật, phương tiện và thiết bị công nghệ — cập nhật giá theo thời gian thực." textFill="#94a3b8" wrapText="true">
+                                            <font>
+                                                <Font size="14.0" />
+                                            </font>
+                                        </Label>
+
+                                        <HBox alignment="CENTER_LEFT" spacing="14.0">
+                                            <padding>
+                                                <Insets top="8.0" />
+                                            </padding>
+                                            <children>
+                                                <Button fx:id="btnBrowseAuctions" mnemonicParsing="false" onAction="#handleBrowseAuctions" prefHeight="42.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 24; -fx-cursor: hand;" text="Khám phá phiên đấu giá  →" />
+                                                <Button fx:id="btnHowItWorks" mnemonicParsing="false" onAction="#handleHowItWorks" prefHeight="42.0" style="-fx-background-color: #1e293b; -fx-text-fill: #e2e8f0; -fx-border-color: #334155; -fx-border-radius: 8; -fx-background-radius: 8; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 0 20; -fx-cursor: hand;" text="Cách thức hoạt động" />
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+
+                                <!-- Thẻ thống kê 3 cột nền trắng -->
+                                <HBox alignment="CENTER" prefHeight="116.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-background-radius: 12;">
+                                    <padding>
+                                        <Insets bottom="16.0" left="24.0" right="24.0" top="16.0" />
+                                    </padding>
+                                    <children>
+                                        <VBox alignment="CENTER" spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <HBox alignment="CENTER" spacing="2.0">
+                                                    <children>
+                                                        <Label fx:id="lblStatProducts" text="1,000" textFill="#0f172a">
+                                                            <font>
+                                                                <Font name="System Bold" size="30.0" />
+                                                            </font>
+                                                        </Label>
+                                                        <Label text="+" textFill="#2563eb">
+                                                            <font>
+                                                                <Font name="System Bold" size="30.0" />
+                                                            </font>
+                                                        </Label>
+                                                    </children>
+                                                </HBox>
+                                                <Label text="SẢN PHẨM NIÊM YẾT" textFill="#64748b">
+                                                    <font>
+                                                        <Font name="System Bold" size="11.5" />
+                                                    </font>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+
+                                        <Separator orientation="VERTICAL" />
+
+                                        <VBox alignment="CENTER" spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <HBox alignment="CENTER" spacing="2.0">
+                                                    <children>
+                                                        <Label fx:id="lblStatAuctions" text="100" textFill="#0f172a">
+                                                            <font>
+                                                                <Font name="System Bold" size="30.0" />
+                                                            </font>
+                                                        </Label>
+                                                        <Label text="+" textFill="#2563eb">
+                                                            <font>
+                                                                <Font name="System Bold" size="30.0" />
+                                                            </font>
+                                                        </Label>
+                                                    </children>
+                                                </HBox>
+                                                <Label text="PHIÊN ĐẤU GIÁ" textFill="#64748b">
+                                                    <font>
+                                                        <Font name="System Bold" size="11.5" />
+                                                    </font>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+
+                                        <Separator orientation="VERTICAL" />
+
+                                        <VBox alignment="CENTER" spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <HBox alignment="CENTER" spacing="2.0">
+                                                    <children>
+                                                        <Label fx:id="lblStatUsers" text="10,000" textFill="#0f172a">
+                                                            <font>
+                                                                <Font name="System Bold" size="30.0" />
+                                                            </font>
+                                                        </Label>
+                                                        <Label text="+" textFill="#2563eb">
+                                                            <font>
+                                                                <Font name="System Bold" size="30.0" />
+                                                            </font>
+                                                        </Label>
+                                                    </children>
+                                                </HBox>
+                                                <Label text="NGƯỜI DÙNG THAM GIA" textFill="#64748b">
+                                                    <font>
+                                                        <Font name="System Bold" size="11.5" />
+                                                    </font>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </center>
+                </BorderPane>
+            </center>
+        </BorderPane>
+
+        <!-- ======================================================================= -->
+        <!-- 3. POPUP HƯỚNG DẪN "CÁCH THỨC HOẠT ĐỘNG" (ẨN MẶC ĐỊNH)                  -->
+        <!-- ======================================================================= -->
+        <StackPane fx:id="paneHowItWorksOverlay" style="-fx-background-color: rgba(15, 23, 42, 0.6);" visible="false">
+            <children>
+                <VBox maxHeight="-Infinity" maxWidth="680.0" spacing="18.0" style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 26 30;">
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <VBox spacing="2.0">
+                                    <children>
+                                        <Label text="HƯỚNG DẪN SỬ DỤNG" textFill="#2563eb">
+                                            <font>
+                                                <Font name="System Bold" size="11.5" />
+                                            </font>
+                                        </Label>
+                                        <Label text="Quy trình tham gia đấu giá trực tuyến" textFill="#0f172a">
+                                            <font>
+                                                <Font name="System Bold" size="20.0" />
+                                            </font>
+                                        </Label>
+                                    </children>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button mnemonicParsing="false" onAction="#handleCloseHowItWorks" style="-fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12; -fx-cursor: hand;" text="✕ Đóng" />
+                            </children>
+                        </HBox>
+
+                        <Separator />
+
+                        <GridPane hgap="16.0" vgap="12.0">
+                            <columnConstraints>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="33.33" />
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="33.33" />
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="33.33" />
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints />
+                            </rowConstraints>
+                            <children>
+                                <VBox spacing="8.0" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 16;">
+                                    <children>
+                                        <Label text="01. Nạp tiền ví" textFill="#2563eb">
+                                            <font>
+                                                <Font name="System Bold" size="14.0" />
+                                            </font>
+                                        </Label>
+                                        <Label text="Nạp số dư khả dụng qua mã QR tại mục Nạp tiền để sẵn sàng đặt giá hoặc ký quỹ." textFill="#475569" wrapText="true" />
+                                    </children>
+                                </VBox>
+
+                                <VBox spacing="8.0" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 16;" GridPane.columnIndex="1">
+                                    <children>
+                                        <Label text="02. Đặt giá / Auto-Bid" textFill="#2563eb">
+                                            <font>
+                                                <Font name="System Bold" size="14.0" />
+                                            </font>
+                                        </Label>
+                                        <Label text="Chọn phiên đang diễn ra trong Danh sách đấu giá, đặt giá trực tiếp hoặc thiết lập mức giá trần tự động." textFill="#475569" wrapText="true" />
+                                    </children>
+                                </VBox>
+
+                                <VBox spacing="8.0" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 16;" GridPane.columnIndex="2">
+                                    <children>
+                                        <Label text="03. Chốt phiên công bằng" textFill="#16a34a">
+                                            <font>
+                                                <Font name="System Bold" size="14.0" />
+                                            </font>
+                                        </Label>
+                                        <Label text="Hệ thống Anti-Sniping tự gia hạn khi có lượt trả giá sát giờ, đảm bảo công bằng tuyệt đối." textFill="#475569" wrapText="true" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </GridPane>
+
+                        <HBox alignment="CENTER_RIGHT">
+                            <children>
+                                <Button mnemonicParsing="false" onAction="#handleBrowseAuctions" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 10 20; -fx-cursor: hand;" text="Vào sàn đấu giá ngay →" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </children>
+        </StackPane>
+    </children>
+</StackPane>

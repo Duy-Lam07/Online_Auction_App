@@ -1,4 +1,3 @@
-// src/main/java/com/auction/client/controller/LoginController.java
 package com.auction.client.controller;
 
 import com.auction.client.microservice.ServiceOperationException;
@@ -18,10 +17,6 @@ import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -29,10 +24,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
 
 import java.io.IOException;
-import java.net.URL;
 
 public class LoginController {
 
@@ -143,11 +136,13 @@ public class LoginController {
             User loggedInUser = buildUserFromResponse(res.getData(), username, password);
             UserSession.getInstance().setCurrentUser(loggedInUser);
 
-            if (loggedInUser instanceof Admin) {
-                loadStage(event, "/com/auction/view/dau-gia.fxml", "AuctionUET - Quản trị Admin", true);
-            } else {
-                loadStage(event, "/com/auction/view/main.fxml", "AuctionUET - Khách Hàng", true);
-            }
+            // Cả Admin, Seller và Bidder đều vào Trang chủ (home.fxml)
+            // Nếu là Admin, HomeController sẽ tự động hiện nút "Admin" ở góc trên bên phải
+            SceneNavigator.switchToFullScreen(
+                    event,
+                    SceneNavigator.VIEW_HOME,
+                    SceneNavigator.APP_NAME + " - Trang chủ"
+            );
         });
 
         loginTask.setOnFailed(e -> {
@@ -382,37 +377,6 @@ public class LoginController {
         if (regPasswordField != null) regPasswordField.clear();
         if (regConfirmPasswordField != null) regConfirmPasswordField.clear();
         if (roleComboBox != null) roleComboBox.getSelectionModel().clearSelection();
-    }
-
-    private void loadStage(ActionEvent event, String fxmlPath, String title, boolean maximized) {
-        try {
-            URL url = getClass().getResource(fxmlPath);
-            if (url == null) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi giao diện", "Không tìm thấy file FXML: " + fxmlPath);
-                return;
-            }
-
-            Parent root = FXMLLoader.load(url);
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setTitle(title);
-
-            if (maximized) {
-                stage.setResizable(true);
-                stage.setScene(new Scene(root));
-                stage.setMaximized(false);
-                stage.setMaximized(true);
-            } else {
-                stage.setMaximized(false);
-                stage.setResizable(true);
-                stage.setScene(new Scene(root, 900, 600));
-                stage.centerOnScreen();
-                stage.setResizable(false);
-            }
-            stage.show();
-        } catch (Exception e) {
-            e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Lỗi giao diện", "Lỗi không thể tải giao diện màn hình chính!");
-        }
     }
 
     private void setLoginButtonDisabled(boolean disabled) {
