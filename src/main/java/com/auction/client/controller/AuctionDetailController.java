@@ -103,6 +103,7 @@ public class AuctionDetailController implements AutoCloseable {
     private String defaultPlaceBidText = "Đặt giá";
 
     private boolean autoBidEnabled = false;
+    private boolean autoBidRequestInFlight = false;
     private double autoMaxPrice = 0;
     private double autoStepPrice = 0;
 
@@ -253,6 +254,7 @@ public class AuctionDetailController implements AutoCloseable {
         disposeAuctionResources();
 
         this.autoBidEnabled = false;
+        this.autoBidRequestInFlight = false;
         this.autoMaxPrice = 0;
         this.autoStepPrice = 0;
         this.sellerUsername = "Hệ thống";
@@ -376,6 +378,7 @@ public class AuctionDetailController implements AutoCloseable {
                     String[] parts = message.split(":", 3);
                     String errorMsg = parts[parts.length - 1];
                     Platform.runLater(() -> {
+                        autoBidRequestInFlight = false;
                         autoBidEnabled = false;
                         updateAutoBidStatusUI(false);
                         appendLog("⚠ Lỗi tự động đấu giá: " + errorMsg);
@@ -383,7 +386,10 @@ public class AuctionDetailController implements AutoCloseable {
                     showAlert(Alert.AlertType.ERROR, "Lỗi đặt giá tự động", errorMsg);
                 } else if (message.startsWith("ERROR:")) {
                     String errText = message.substring(message.indexOf(':') + 1);
-                    Platform.runLater(() -> appendLog("⚠ Server: " + errText));
+                    Platform.runLater(() -> {
+                        autoBidRequestInFlight = false;
+                        appendLog("⚠ Server: " + errText);
+                    });
                     showAlert(Alert.AlertType.ERROR, "Lỗi", errText);
                 } else if (message.startsWith("AUCTION_ENDED")) {
                     handleAuctionEndedMessage(message);
@@ -429,11 +435,19 @@ public class AuctionDetailController implements AutoCloseable {
                 appendLog(leaderUsername + " đã đặt giá mới: " + formatter.format(newPrice) + " VNĐ");
             }
 
-            String currentUser = getLoggedInUsername();
-            if (autoBidEnabled && autoMaxPrice > 0 && !currentUser.equalsIgnoreCase(leaderUsername) && newPrice >= autoMaxPrice) {
-                autoBidEnabled = false;
-                updateAutoBidStatusUI(false);
-                appendLog("Auto-Bid đã tự động tắt vì giá hiện tại đã chạm/vượt mức trần (" + formatter.format(autoMaxPrice) + " VNĐ).");
+            if (autoBidEnabled) {
+                double sessionStep = Math.max(1.0, currentAuction.getStepPrice());
+                boolean reachedCeilingAsLeader = getLoggedInUsername().equalsIgnoreCase(leaderUsername)
+                        && newPrice >= autoMaxPrice;
+                boolean outbidBeyondReach = !getLoggedInUsername().equalsIgnoreCase(leaderUsername)
+                        && (newPrice + sessionStep > autoMaxPrice);
+
+                if (reachedCeilingAsLeader || outbidBeyondReach) {
+                    autoBidEnabled = false;
+                    autoBidRequestInFlight = false;
+                    updateAutoBidStatusUI(false);
+                    appendLog("Auto-Bid đã tự động dừng do đã đạt ngưỡng tối đa (" + formatter.format(autoMaxPrice) + " VNĐ).");
+                }
             }
 
             refreshUserBalanceAsync();
@@ -462,6 +476,7 @@ public class AuctionDetailController implements AutoCloseable {
 
             double finalStep = step;
             Platform.runLater(() -> {
+                this.autoBidRequestInFlight = false;
                 this.autoMaxPrice = maxBid;
                 this.autoStepPrice = finalStep;
                 this.autoBidEnabled = true;
@@ -471,6 +486,7 @@ public class AuctionDetailController implements AutoCloseable {
             });
             showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã kích hoạt và lưu cấu hình tự động đấu giá!");
         } catch (NumberFormatException e) {
+            Platform.runLater(() -> this.autoBidRequestInFlight = false);
             System.err.println("Lỗi Parse AutoBid: Dữ liệu không hợp lệ -> " + message);
             showAlert(Alert.AlertType.ERROR, "Lỗi cấu hình", "Không thể xử lý dữ liệu phản hồi AutoBid từ hệ thống!");
         }
@@ -490,6 +506,7 @@ public class AuctionDetailController implements AutoCloseable {
 
         String finalReason = reason;
         Platform.runLater(() -> {
+            this.autoBidRequestInFlight = false;
             this.autoBidEnabled = false;
             this.autoStepPrice = 0;
             updateAutoBidStatusUI(false);
@@ -517,6 +534,7 @@ public class AuctionDetailController implements AutoCloseable {
     private void handleAuctionEndedUI(double finalPrice, String winnerUsername) {
         this.auctionEnded = true;
         this.autoBidEnabled = false;
+        this.autoBidRequestInFlight = false;
         this.targetEndTimeMillis = 0;
         updateAutoBidStatusUI(false);
 
@@ -630,6 +648,7 @@ public class AuctionDetailController implements AutoCloseable {
                             this.autoMaxPrice = maxBid;
                             this.autoStepPrice = stepPrice;
                             this.autoBidEnabled = true;
+                            this.autoBidRequestInFlight = false;
                             updateAutoBidStatusUI(true);
 
                             if (txtAutoMaxPrice != null) {
@@ -776,13 +795,20 @@ public class AuctionDetailController implements AutoCloseable {
         boolean effectiveDisabled = disabled || isReadOnlyUser();
         if (txtGiaThuCong != null) txtGiaThuCong.setDisable(effectiveDisabled);
         if (btnPlaceBid != null) btnPlaceBid.setDisable(effectiveDisabled);
-        if (txtAutoMaxPrice != null) txtAutoMaxPrice.setDisable(effectiveDisabled);
-        if (txtAutoStepPrice != null) txtAutoStepPrice.setDisable(effectiveDisabled);
+        if (txtAutoMaxPrice != null) txtAutoMaxPrice.setDisable(effectiveDisabled || autoBidEnabled);
+        if (txtAutoStepPrice != null) txtAutoStepPrice.setDisable(effectiveDisabled || autoBidEnabled);
         if (btnActivateAutoBid != null) btnActivateAutoBid.setDisable(effectiveDisabled);
         if (btnAutoBidStatus != null) btnAutoBidStatus.setDisable(effectiveDisabled);
     }
 
     private void updateAutoBidStatusUI(boolean active) {
+        boolean lockInputs = active || isReadOnlyUser() || auctionEnded || isUpcoming();
+        if (txtAutoMaxPrice != null) {
+            txtAutoMaxPrice.setDisable(lockInputs);
+        }
+        if (txtAutoStepPrice != null) {
+            txtAutoStepPrice.setDisable(lockInputs);
+        }
         if (btnAutoBidStatus != null) {
             btnAutoBidStatus.setText(active ? "Auto-Bid: BẬT" : "Auto-Bid: TẮT");
             btnAutoBidStatus.setStyle(active
@@ -810,6 +836,11 @@ public class AuctionDetailController implements AutoCloseable {
 
     @FXML
     public void handleJoinRoom(ActionEvent event) {
+        handleEnterRoom(event);
+    }
+
+    @FXML
+    public void handleJoinBiddingRoom(ActionEvent event) {
         handleEnterRoom(event);
     }
 
@@ -845,6 +876,10 @@ public class AuctionDetailController implements AutoCloseable {
 
     @FXML
     public void handlePlaceBid(ActionEvent event) {
+        if (getCurrentUser() == null) {
+            showAlert(Alert.AlertType.WARNING, "Chưa đăng nhập", "Vui lòng đăng nhập trước khi đặt giá!");
+            return;
+        }
         if (isAdmin()) {
             showAlert(Alert.AlertType.WARNING, "Không có quyền", "Quản trị viên (Admin) không được phép tham gia đấu giá!");
             return;
@@ -873,12 +908,18 @@ public class AuctionDetailController implements AutoCloseable {
             return;
         }
 
-        ClientSocket.getInstance().sendMessage("BID:" + currentItemId + ":" + formatNumberForProtocol(bidAmount));
+        ClientSocket.getInstance().sendMessage(
+                "BID:" + currentItemId + ":" + formatNumberForProtocol(bidAmount) + ":" + getLoggedInUsername()
+        );
         if (txtGiaThuCong != null) txtGiaThuCong.clear();
     }
 
     @FXML
-    public void handleActivateAutoBid(ActionEvent event) {
+    public void handleToggleAutoBid(ActionEvent event) {
+        if (getCurrentUser() == null) {
+            showAlert(Alert.AlertType.WARNING, "Chưa đăng nhập", "Vui lòng đăng nhập để sử dụng đấu giá tự động!");
+            return;
+        }
         if (isAdmin()) {
             showAlert(Alert.AlertType.WARNING, "Không có quyền", "Quản trị viên (Admin) không được phép sử dụng đấu giá tự động!");
             return;
@@ -891,9 +932,15 @@ public class AuctionDetailController implements AutoCloseable {
             showAlert(Alert.AlertType.WARNING, "Không thể thao tác", "Phiên đấu giá hiện không mở!");
             return;
         }
+        if (autoBidRequestInFlight) {
+            return;
+        }
+
+        String username = getLoggedInUsername();
 
         if (autoBidEnabled) {
-            ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId);
+            autoBidRequestInFlight = true;
+            ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId + ":" + username);
             return;
         }
 
@@ -903,15 +950,25 @@ public class AuctionDetailController implements AutoCloseable {
             stepPrice = currentAuction.getStepPrice();
         }
 
-        double minNextBid = currentAuction.getCurrentHighestBid() + currentAuction.getStepPrice();
-        if (maxPrice < minNextBid) {
-            showAlert(Alert.AlertType.WARNING, "Giá trần chưa hợp lệ",
-                    "Giá trần Auto-Bid phải từ " + formatter.format(minNextBid) + " VNĐ trở lên!");
-            return;
-        }
         if (stepPrice < currentAuction.getStepPrice()) {
             showAlert(Alert.AlertType.WARNING, "Bước nâng chưa hợp lệ",
                     "Bước nâng tối thiểu là " + formatter.format(currentAuction.getStepPrice()) + " VNĐ!");
+            return;
+        }
+        if (stepPrice >= maxPrice) {
+            showAlert(Alert.AlertType.WARNING, "Bước nâng chưa hợp lệ",
+                    "Bước nâng phải nhỏ hơn mức giá trần tối đa!");
+            return;
+        }
+
+        double currentBid = currentAuction.getCurrentHighestBid();
+        double minRequiredMax = isCurrentUserLeading()
+                ? currentBid + currentAuction.getStepPrice()
+                : currentBid + stepPrice;
+
+        if (maxPrice < minRequiredMax) {
+            showAlert(Alert.AlertType.WARNING, "Giá trần chưa hợp lệ",
+                    "Giá trần Auto-Bid phải từ " + formatter.format(minRequiredMax) + " VNĐ trở lên!");
             return;
         }
         if (maxPrice > getEffectivePurchasingPower()) {
@@ -920,21 +977,31 @@ public class AuctionDetailController implements AutoCloseable {
             return;
         }
 
+        autoBidRequestInFlight = true;
         ClientSocket.getInstance().sendMessage(
-                "AUTOBID:" + currentItemId + ":" + formatNumberForProtocol(maxPrice) + ":" + formatNumberForProtocol(stepPrice)
+                "AUTOBID:" + currentItemId + ":" + formatNumberForProtocol(maxPrice) + ":" + formatNumberForProtocol(stepPrice) + ":" + username
         );
     }
 
     @FXML
+    public void handleActivateAutoBid(ActionEvent event) {
+        handleToggleAutoBid(event);
+    }
+
+    @FXML
     public void handleCancelAutoBid(ActionEvent event) {
-        if (isAdmin() || currentItemId == null) return;
-        ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId);
+        if (getCurrentUser() == null || isAdmin() || isOwnProduct() || currentItemId == null || autoBidRequestInFlight) {
+            return;
+        }
+        autoBidRequestInFlight = true;
+        ClientSocket.getInstance().sendMessage("CANCEL_AUTOBID:" + currentItemId + ":" + getLoggedInUsername());
     }
 
     // ================= HÀM TIỆN ÍCH =================
 
     private void disposeAuctionResources() {
         stopCountdownTimer();
+        autoBidRequestInFlight = false;
         if (socketListener != null) {
             ClientSocket.getInstance().removeMessageListener(socketListener);
             socketListener = null;

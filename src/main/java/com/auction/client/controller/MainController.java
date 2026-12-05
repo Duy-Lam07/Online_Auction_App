@@ -349,6 +349,26 @@ public class MainController implements Initializable {
                 return;
             }
 
+            if (message.startsWith("AUTOBID_STOPPED:")) {
+                String[] parts = message.split(":", 3);
+                if (parts.length >= 3) {
+                    String itemId = parts[1];
+                    String reason = parts[2];
+                    String productName = allAuctionsCache.stream()
+                            .filter(a -> itemId.equals(String.valueOf(a.getItemId())))
+                            .map(AuctionSummary::getItemName)
+                            .findFirst()
+                            .orElse("sản phẩm #" + itemId);
+
+                    showAlert(
+                            Alert.AlertType.INFORMATION,
+                            "Auto-Bid đã dừng",
+                            "[" + productName + "] " + reason
+                    );
+                }
+                return;
+            }
+
             if (message.startsWith("AUCTION_FINISHED:")) {
                 handleAuctionFinishedNotification(message);
                 return;

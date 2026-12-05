@@ -1,6 +1,7 @@
 package com.auction.server.runtime;
 
 import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionItemDAO;
 import com.auction.server.engine.AuctionSession;
@@ -42,6 +43,7 @@ public class AuctionSessionRegistry {
         String leadingBidderId = null;
         String leadingBidderUsername = "NONE";
         long endTimeMillis = -1;
+        boolean alreadyEndedInDb = false;
 
         try {
             Optional<Auction> latestAuctionOpt = auctionDAO.findLatestByItemId(String.valueOf(itemId));
@@ -54,6 +56,13 @@ public class AuctionSessionRegistry {
                 }
                 if (latest.getEndTime() != null) {
                     endTimeMillis = latest.getEndTime().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                }
+                AuctionStatus status = latest.getStatus();
+                if (status != null
+                        && status != AuctionStatus.RUNNING
+                        && status != AuctionStatus.OPEN
+                        && status != AuctionStatus.PENDING) {
+                    alreadyEndedInDb = true;
                 }
             }
         } catch (Exception e) {
@@ -77,9 +86,13 @@ public class AuctionSessionRegistry {
         if (endTimeMillis <= 0) {
             endTimeMillis = getEndTimeFromDB(itemId);
         }
+        endTimeMillis = normalizeTimestampMillis(endTimeMillis);
 
         AuctionSession session = new AuctionSession("S" + itemId, itemId, currentBid, endTimeMillis);
         session.restoreLeadingBidder(leadingBidderId, leadingBidderUsername);
+        if (alreadyEndedInDb) {
+            session.markClosedFromDb();
+        }
         return session;
     }
 
@@ -87,7 +100,7 @@ public class AuctionSessionRegistry {
         try {
             long daoEndTime = auctionDAO.findEndTime(itemId);
             if (daoEndTime > 0) {
-                return daoEndTime;
+                return normalizeTimestampMillis(daoEndTime);
             }
 
             java.sql.Timestamp endTime = auctionItemDAO.getEndTimeByItemId(itemId);
@@ -99,5 +112,12 @@ public class AuctionSessionRegistry {
         }
 
         return System.currentTimeMillis() + (60 * 60 * 1000L);
+    }
+
+    private static long normalizeTimestampMillis(long timestamp) {
+        if (timestamp > 0 && timestamp < 10_000_000_000L) {
+            return timestamp * 1000L;
+        }
+        return timestamp;
     }
 }
