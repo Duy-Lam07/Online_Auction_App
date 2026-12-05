@@ -4,12 +4,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import com.auction.common.moder.auctions.Auction;
+
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.AuctionStatus;
+import com.auction.common.dto.UserBidHistoryDTO;
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
 
 public interface AuctionDAO {
     record PaymentNotification(
@@ -64,6 +66,8 @@ public interface AuctionDAO {
 
     List<BidHistoryPoint> findBidHistoryByAuctionId(String auctionId);
 
+    List<UserBidHistoryDTO> findUserBidHistory(String userId);
+
     void markAsPaid(String auctionId);
 
     boolean existsByItemId(String itemId);
@@ -92,6 +96,7 @@ public interface AuctionDAO {
             LocalDateTime startTime,
             LocalDateTime endTime
     );
+
     DashboardStatsDTO getDashboardStats();
 
     String findLeadingBidderId(int itemId);
@@ -106,4 +111,7 @@ public interface AuctionDAO {
 
     String getStartTimeByItemId(int itemId);
 
+    boolean approvePendingAuction(String auctionId, String itemId);
+
+    boolean rejectPendingAuction(String auctionId, String itemId);
 }

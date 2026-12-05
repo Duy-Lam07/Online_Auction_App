@@ -3,18 +3,20 @@ package com.auction.server.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+
 import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.DashboardStatsDTO;
-import com.auction.common.moder.auctions.AuctionStatus;
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
+import com.auction.common.model.users.Bidder;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionDAOImpl;
 import com.auction.server.dao.UserDAO;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.dto.DashboardStatsDTO;
+import com.auction.server.engine.AutoBidManager;
 
 public class AuctionService {
 
@@ -30,8 +32,8 @@ public class AuctionService {
 
     private final AuctionDAO auctionDAO;
     private final UserDAO userDAO;
+    private final ConcurrentHashMap<String, Object> auctionLocks = new ConcurrentHashMap<>();
 
-    // Private constructor cho singleton — chỉ getInstance() được phép gọi
     private AuctionService() {
         instance = this;
         this.auctionDAO = new AuctionDAOImpl();
@@ -39,7 +41,6 @@ public class AuctionService {
         startBackgroundStatusSync();
     }
 
-    // Public constructor với DI — reuse singleton nếu đã tồn tại
     public AuctionService(AuctionDAO auctionDAO, UserDAO userDAO) {
         this.auctionDAO = auctionDAO;
         this.userDAO = userDAO;
@@ -64,15 +65,19 @@ public class AuctionService {
         return instance;
     }
 
+    private Object getAuctionLock(String auctionId) {
+        return auctionLocks.computeIfAbsent(auctionId, k -> new Object());
+    }
+
     private void startBackgroundStatusSync() {
         if (disableBackgroundSync) {
             return;
         }
         STATUS_SCHEDULER.scheduleAtFixedRate(() -> {
             try {
-                refreshAllAuctionStatuses();
+                auctionDAO.startEligibleAuctions();
             } catch (Exception e) {
-                System.err.println("Lỗi quét trạng thái phiên đấu giá ngầm: " + e.getMessage());
+                System.err.println("Lỗi quét mở phiên đấu giá ngầm: " + e.getMessage());
             }
         }, 0, 30, TimeUnit.SECONDS);
     }
@@ -125,78 +130,89 @@ public class AuctionService {
         return auctionDAO.createAuction(auction, sellerId, stepPrice);
     }
 
-
     public BidResult placeBid(String auctionId, String bidderId, double amount) {
-        refreshAllAuctionStatuses();
-
-        //  Validate trước khi chạm DB
-        Auction auction = findAuctionOrThrow(auctionId);
-
-        boolean isRunning = auction.getStatus() == AuctionStatus.RUNNING;
-        boolean isTimeValid = LocalDateTime.now().isBefore(auction.getEndTime());
-
-        if (!isRunning || !isTimeValid) {
-            throw new IllegalStateException("Phiên đấu giá đã kết thúc hoặc chưa bắt đầu.");
+        if (auctionId == null || auctionId.isBlank()) {
+            throw new IllegalArgumentException("Mã phiên đấu giá không được null hoặc rỗng.");
+        }
+        if (bidderId == null || bidderId.isBlank()) {
+            throw new IllegalArgumentException("Mã bidder không được null hoặc rỗng.");
+        }
+        if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= 0 || amount % 1 != 0) {
+            throw new IllegalArgumentException("Giá đặt phải là số nguyên dương hợp lệ.");
         }
 
-        Bidder bidder = findBidderOrThrow(bidderId);
+        synchronized (getAuctionLock(auctionId)) {
+            auctionDAO.startEligibleAuctions();
 
-        String previousLeadingBidderId = auction.getLeadingBidder() != null
-                ? auction.getLeadingBidder().getId()
-                : null;
-        long previousHighestBid = Math.round(auction.getCurrentHighestBid());
+            Auction auction = findAuctionOrThrow(auctionId);
 
-        long previousLockedAmount = bidderId.equals(previousLeadingBidderId)
-                ? previousHighestBid
-                : 0;
-        long newLockedAmount = Math.round(amount);
-        long additionalLock = newLockedAmount - previousLockedAmount;
+            boolean isRunning = auction.getStatus() == AuctionStatus.RUNNING;
+            boolean isTimeValid = LocalDateTime.now().isBefore(auction.getEndTime());
 
-        // Đọc balance trước để fail-fast (tránh lock DB nếu rõ ràng không đủ tiền)
-        long freshBalance = userDAO.getLatestBalance(bidderId);
-        if (freshBalance < 0) {
-            throw new IllegalArgumentException("Không thể đọc số dư tài khoản.");
-        }
-        if (additionalLock > freshBalance) {
-            throw new IllegalArgumentException("Số dư không đủ để đặt giá");
-        }
-
-        LocalDateTime bidTime = LocalDateTime.now();
-
-        // Tạo bản sao trạng thái để kiểm tra mà không ảnh hưởng object gốc
-        auction.placeBid(bidder, amount, bidTime);
-
-        boolean locked = false;
-        try {
-            if (!userDAO.lockBidFunds(bidder.getId(), newLockedAmount, previousLockedAmount)) {
-                throw new IllegalArgumentException("Số dư không đủ để đặt giá (race condition detected).");
+            if (!isRunning || !isTimeValid) {
+                throw new IllegalStateException("Phiên đấu giá đã kết thúc hoặc chưa bắt đầu.");
             }
-            locked = true;
 
-            auctionDAO.saveBidTransaction(auctionId, bidder.getId(), amount, bidTime);
-            auctionDAO.updateCurrentBid(auctionId, auction.getCurrentHighestBid(), bidder.getId(), auction.getStatus());
-
-        } catch (RuntimeException e) {
-            // Nếu lock thành công nhưng ghi DB thất bại => release ngay để tránh fund bị kẹt
-            if (locked && additionalLock > 0) {
-                userDAO.releaseBidFunds(bidder.getId(), additionalLock);
+            if (userDAO.isAuctionSeller(auctionId, bidderId)) {
+                throw new IllegalArgumentException("Bạn không thể tự đặt giá cho sản phẩm của chính mình.");
             }
-            throw e;
-        }
 
-        // Release tiền của người dẫn đầu cũ (vừa bị vượt giá)
-        if (previousLeadingBidderId != null && !previousLeadingBidderId.equals(bidder.getId())) {
-            userDAO.releaseBidFunds(previousLeadingBidderId, previousHighestBid);
-        }
+            Bidder bidder = findBidderOrThrow(bidderId);
 
-        return new BidResult(
-                auctionId,
-                auction.getCurrentHighestBid(),
-                bidder.getId(),
-                bidder.getUsername(),
-                auction.getStatus(),
-                bidTime
-        );
+            String previousLeadingBidderId = auction.getLeadingBidder() != null
+                    ? auction.getLeadingBidder().getId()
+                    : null;
+            long previousHighestBid = Math.round(auction.getCurrentHighestBid());
+
+            long previousLockedAmount = bidderId.equals(previousLeadingBidderId)
+                    ? previousHighestBid
+                    : 0;
+            long newLockedAmount = Math.round(amount);
+            long additionalLock = newLockedAmount - previousLockedAmount;
+
+            long freshBalance = userDAO.getLatestBalance(bidderId);
+            if (freshBalance < 0) {
+                throw new IllegalArgumentException("Không thể đọc số dư tài khoản.");
+            }
+            if (additionalLock > freshBalance) {
+                throw new IllegalArgumentException("Số dư không đủ để đặt giá.");
+            }
+
+            LocalDateTime bidTime = LocalDateTime.now();
+
+            auction.placeBid(bidder, amount, bidTime);
+
+            boolean locked = false;
+            try {
+                if (!userDAO.lockBidFunds(bidder.getId(), newLockedAmount, previousLockedAmount)) {
+                    throw new IllegalArgumentException("Số dư không đủ để đặt giá.");
+                }
+                locked = true;
+
+                auctionDAO.saveBidTransaction(auctionId, bidder.getId(), amount, bidTime);
+                auctionDAO.updateCurrentBid(auctionId, auction.getCurrentHighestBid(), bidder.getId(), auction.getStatus());
+
+            } catch (RuntimeException e) {
+                if (locked && additionalLock > 0) {
+                    userDAO.releaseBidFunds(bidder.getId(), additionalLock);
+                }
+                throw e;
+            }
+
+            if (previousLeadingBidderId != null && !previousLeadingBidderId.equals(bidder.getId())) {
+                userDAO.releaseBidFunds(previousLeadingBidderId, previousHighestBid);
+            }
+
+            return new BidResult(
+                    auctionId,
+                    auction.getCurrentHighestBid(),
+                    bidder.getId(),
+                    bidder.getUsername(),
+                    previousLeadingBidderId,
+                    auction.getStatus(),
+                    bidTime
+            );
+        }
     }
 
     public void startAuction(String auctionId) {
@@ -210,6 +226,7 @@ public class AuctionService {
         Auction auction = findAuctionOrThrow(auctionId);
         auction.closeAuction(LocalDateTime.now(), true);
         auctionDAO.updateStatus(auctionId, auction.getStatus());
+        deactivateAutoBidsForAuction(auctionId);
         auctionDAO.createOrdersForFinishedAuctions();
         auctionDAO.payWaitingOrders();
     }
@@ -221,6 +238,7 @@ public class AuctionService {
 
         auction.cancelAuction();
         auctionDAO.updateStatus(auctionId, auction.getStatus());
+        deactivateAutoBidsForAuction(auctionId);
 
         if (leadingBidderId != null && lockedAmount > 0) {
             userDAO.releaseBidFunds(leadingBidderId, lockedAmount);
@@ -231,6 +249,17 @@ public class AuctionService {
         Auction auction = findAuctionOrThrow(auctionId);
         auction.markAsPaid();
         auctionDAO.markAsPaid(auctionId);
+    }
+
+    private void deactivateAutoBidsForAuction(String auctionId) {
+        try {
+            int numericAuctionId = Integer.parseInt(auctionId.trim());
+            int itemId = auctionDAO.findItemIdByAuctionId(numericAuctionId);
+            if (itemId > 0) {
+                AutoBidManager.getInstance().deactivateAllByAuction(itemId);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private Auction findAuctionOrThrow(String auctionId) {
@@ -247,11 +276,10 @@ public class AuctionService {
         }
         Bidder bidder = userDAO.findBidderById(bidderId);
         if (bidder == null) {
-            throw new IllegalArgumentException("Không tìm thấy người đấu giá: " + bidderId);
+            throw new IllegalArgumentException("Không tìm thấy người đấu giá hợp lệ: " + bidderId);
         }
         return bidder;
     }
-
 
     public Auction getFreshAuction(String auctionId) {
         return auctionDAO.findById(auctionId)
@@ -272,6 +300,7 @@ public class AuctionService {
         private final double currentHighestBid;
         private final String leadingBidderId;
         private final String leadingBidderUsername;
+        private final String previousLeadingBidderId;
         private final AuctionStatus status;
         private final LocalDateTime bidTime;
 
@@ -283,10 +312,23 @@ public class AuctionService {
                 AuctionStatus status,
                 LocalDateTime bidTime
         ) {
+            this(auctionId, currentHighestBid, leadingBidderId, leadingBidderUsername, null, status, bidTime);
+        }
+
+        public BidResult(
+                String auctionId,
+                double currentHighestBid,
+                String leadingBidderId,
+                String leadingBidderUsername,
+                String previousLeadingBidderId,
+                AuctionStatus status,
+                LocalDateTime bidTime
+        ) {
             this.auctionId = auctionId;
             this.currentHighestBid = currentHighestBid;
             this.leadingBidderId = leadingBidderId;
             this.leadingBidderUsername = leadingBidderUsername;
+            this.previousLeadingBidderId = previousLeadingBidderId;
             this.status = status;
             this.bidTime = bidTime;
         }
@@ -295,6 +337,7 @@ public class AuctionService {
         public double getCurrentHighestBid() { return currentHighestBid; }
         public String getLeadingBidderId() { return leadingBidderId; }
         public String getLeadingBidderUsername() { return leadingBidderUsername; }
+        public String getPreviousLeadingBidderId() { return previousLeadingBidderId; }
         public AuctionStatus getStatus() { return status; }
         public LocalDateTime getBidTime() { return bidTime; }
     }

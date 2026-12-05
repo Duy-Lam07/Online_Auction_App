@@ -1,7 +1,8 @@
 package com.auction.client.controller;
 
-import com.auction.client.controller.temp.UserSession;
 import com.auction.common.dto.AuctionSummary;
+import com.auction.common.model.users.User;
+import com.auction.client.session.UserSession;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -14,9 +15,7 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Priority;
@@ -29,13 +28,16 @@ import java.lang.reflect.Type;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public class AdminController {
 
     @FXML private VBox contentArea;
+    @FXML private Button btnTrangChu;
     @FXML private Button btnSanPham;
     @FXML private Button btnNguoiDung;
     @FXML private Button btnPhienDauGia;
+    @FXML private Button btnPheDuyetSanPham;
 
     @FXML private Label lblTongSanPham;
     @FXML private Label lblTongNguoiDung;
@@ -59,12 +61,44 @@ public class AdminController {
 
     @FXML
     public void initialize() {
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        boolean isAdmin = currentUser != null
+                && currentUser.getRoleDescription() != null
+                && "ADMIN".equalsIgnoreCase(currentUser.getRoleDescription().name());
+        if (!isAdmin) {
+            Platform.runLater(() -> {
+                if (contentArea != null && contentArea.getScene() != null
+                        && contentArea.getScene().getWindow() instanceof Stage stage) {
+                    SceneNavigator.switchToFullScreen(
+                            stage,
+                            SceneNavigator.VIEW_HOME,
+                            SceneNavigator.APP_NAME + " - Trang chủ",
+                            null
+                    );
+                }
+            });
+            return;
+        }
+
+        if (btnTrangChu != null) {
+            btnTrangChu.setOnAction(this::handleGoHome);
+        }
+
         updateSidebarStats();
         showNguoiDung();
     }
 
+    @FXML
+    public void handleGoHome(ActionEvent event) {
+        SceneNavigator.switchToFullScreen(
+                event,
+                SceneNavigator.VIEW_HOME,
+                SceneNavigator.APP_NAME + " - Trang chủ"
+        );
+    }
+
     public void updateSidebarStats() {
-        new Thread(() -> {
+        CompletableFuture.runAsync(() -> {
             int totalProducts = 0;
             long activeAuctions = 0;
             long totalUsers = 0;
@@ -114,9 +148,9 @@ public class AdminController {
             Platform.runLater(() -> {
                 if (lblTongSanPham != null) lblTongSanPham.setText("📦 Sản phẩm : " + finalProducts);
                 if (lblTongNguoiDung != null) lblTongNguoiDung.setText("👥 Người dùng : " + finalUsers);
-                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("🔨 Phiên đấu giá : " + finalActive);
+                if (lblTongPhienDauGia != null) lblTongPhienDauGia.setText("⚒  Phiên đấu giá : " + finalActive);
             });
-        }).start();
+        });
     }
 
     @FXML
@@ -146,30 +180,14 @@ public class AdminController {
     }
 
     @FXML
+    public void showPheDuyetSanPham() {
+        updateSidebarStats();
+        hienThiGiaoDien("/com/auction/view/pheduyetsanpham.fxml", btnPheDuyetSanPham);
+    }
+
+    @FXML
     public void handleLogOut(ActionEvent event) {
-        UserSession.clearSession();
-
-        try {
-            URL url = getClass().getResource("/com/auction/view/login.fxml");
-            if (url == null) return;
-
-            Parent root = FXMLLoader.load(url);
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-
-            stage.setFullScreen(false);
-            stage.setMaximized(false);
-            stage.setResizable(true);
-
-            stage.setScene(new Scene(root, 900, 600));
-            stage.setWidth(900);
-            stage.setHeight(600);
-            stage.setTitle("AuctionUET - Đăng nhập");
-            stage.centerOnScreen();
-            stage.setResizable(false);
-            stage.show();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        SceneNavigator.switchToLogin(event);
     }
 
     private void hienThiGiaoDien(String duongDan, Button nutDuocChon) {
@@ -194,6 +212,7 @@ public class AdminController {
             if (btnSanPham != null) btnSanPham.setStyle(STYLE_NORMAL);
             if (btnNguoiDung != null) btnNguoiDung.setStyle(STYLE_NORMAL);
             if (btnPhienDauGia != null) btnPhienDauGia.setStyle(STYLE_NORMAL);
+            if (btnPheDuyetSanPham != null) btnPheDuyetSanPham.setStyle(STYLE_NORMAL);
 
             if (nutDuocChon != null) {
                 nutDuocChon.setStyle(STYLE_SELECTED);

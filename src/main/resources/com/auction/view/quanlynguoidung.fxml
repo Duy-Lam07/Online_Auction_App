@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLyNguoiDungController">
+<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLyNguoiDungController">
    <children>
       <AnchorPane prefHeight="603.0" prefWidth="1127.0" style="-fx-background-color: #f4f6f9;">
          <children>
@@ -22,9 +22,7 @@
             </Label>
             <HBox layoutX="868.0" layoutY="29.0" prefHeight="36.0" prefWidth="305.0" spacing="15.0">
                <children>
-                  <!-- Đã thêm fx:id="txtSearch" -->
                   <TextField fx:id="txtSearch" onAction="#handleSearch" prefHeight="36.0" prefWidth="192.0" promptText="🔎 Tìm người dùng" style="-fx-background-color: #ffffff; -fx-background-radius: 6px; -fx-border-color: #e0e0e0; -fx-border-width: 1px; -fx-padding: 5px 10px 5px 10px; -fx-font-size: 13px; -fx-prompt-text-fill: #999999;" HBox.hgrow="ALWAYS" />
-                  <!-- Đã thêm fx:id="btnRefresh" -->
                   <Button fx:id="btnRefresh" minWidth="100.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="37.0" prefWidth="125.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="⟳ Refresh" HBox.hgrow="ALWAYS" />
                </children>
             </HBox>
@@ -37,7 +35,6 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <!-- Đã thêm fx:id="lblTotalUsers" -->
                         <Label fx:id="lblTotalUsers" text="0" textFill="#20d42d">
                            <font>
                               <Font name="System Bold" size="22.0" />
@@ -52,7 +49,6 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <!-- Đã thêm fx:id="lblBidderCount" -->
                         <Label fx:id="lblBidderCount" text="0" textFill="#20d42d">
                            <font>
                               <Font name="System Bold" size="22.0" />
@@ -67,7 +63,6 @@
                               <Font name="System Bold" size="12.0" />
                            </font>
                         </Label>
-                        <!-- Đã thêm fx:id="lblSellerCount" -->
                         <Label fx:id="lblSellerCount" text="0" textFill="#20d42d">
                            <font>
                               <Font name="System Bold" size="22.0" />
@@ -84,10 +79,8 @@
                         <Font name="System Bold" size="11.0" />
                      </font>
                   </Label>
-                  <!-- Đã thêm fx:id="tableUsers" -->
                   <TableView fx:id="tableUsers" prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
                      <columns>
-                        <!-- Đã thêm các fx:id cho từng cột -->
                         <TableColumn fx:id="colId" prefWidth="75.0" text="ID" />
                         <TableColumn fx:id="colUsername" prefWidth="204.53325653076172" text="Tên đăng nhập" />
                         <TableColumn fx:id="colEmail" prefWidth="184.26663208007812" text="Email" />

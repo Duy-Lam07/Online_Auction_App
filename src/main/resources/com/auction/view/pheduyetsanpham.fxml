@@ -12,19 +12,17 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="581.0" prefWidth="917.0" spacing="14.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.PheDuyetSanPhamController">
+<VBox prefHeight="581.0" prefWidth="917.0" spacing="14.0" style="-fx-background-color: #f4f6f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.PheDuyetSanPhamController">
     <padding>
         <Insets bottom="20.0" left="28.0" right="28.0" top="20.0" />
     </padding>
     <children>
-        <!-- Tiêu đề trang -->
         <Label text="Duyệt sản phẩm" textFill="#0284c7">
             <font>
                 <Font name="System Bold" size="22.0" />
             </font>
         </Label>
 
-        <!-- Thanh công tắc Bật/Tắt phê duyệt & nút Làm mới -->
         <HBox alignment="CENTER_LEFT" spacing="14.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
             <padding>
                 <Insets bottom="12.0" left="18.0" right="18.0" top="12.0" />
@@ -55,22 +53,19 @@
             </children>
         </HBox>
 
-        <!-- Dòng hiển thị tổng số sản phẩm -->
         <Label fx:id="lblProductCount" text="Có 0 sản phẩm." textFill="#64748b">
             <font>
                 <Font size="12.0" />
             </font>
         </Label>
 
-        <!-- Lưới thẻ sản phẩm cuộn dọc -->
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background-color: transparent; -fx-background: #f4f6f9; -fx-border-color: transparent;" VBox.vgrow="ALWAYS">
             <content>
-                <FlowPane fx:id="cardsContainer" hgap="18.0" vgap="18.0" style="-fx-background-color: #f4f6f9;">
+                <FlowPane fx:id="cardsContainer" hgap="18.0" style="-fx-background-color: #f4f6f9;" vgap="18.0">
                     <padding>
                         <Insets bottom="16.0" left="2.0" right="2.0" top="4.0" />
                     </padding>
                     <children>
-                        <!-- Thẻ mẫu để xem trước trên Scene Builder (sẽ tự xóa khi load dữ liệu thật) -->
                         <VBox prefWidth="262.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 16 18 16 18; -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.06), 10, 0, 0, 3);">
                             <children>
                                 <Label style="-fx-text-fill: #1e293b; -fx-font-size: 16px; -fx-font-weight: bold;" text="Sản phẩm mẫu" />

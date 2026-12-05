@@ -4,10 +4,11 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.moder.auctions.AuctionStatus;
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.users.Bidder;
+import com.auction.common.dto.UserBidHistoryDTO;
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
+import com.auction.common.model.items.Item;
+import com.auction.common.model.users.Bidder;
 import com.auction.server.database.DatabaseConnection;
 
 import java.sql.Connection;
@@ -15,14 +16,18 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class AuctionDAOImpl implements AuctionDAO {
+    private static final AtomicBoolean STATUS_SCHEMA_CHECKED = new AtomicBoolean(false);
+
     private final ItemDAO itemDAO;
     private final UserDAO userDAO;
 
@@ -35,6 +40,19 @@ public class AuctionDAOImpl implements AuctionDAO {
         this.userDAO = userDAO;
     }
 
+    private void ensureAuctionStatusSchema() {
+        if (!STATUS_SCHEMA_CHECKED.compareAndSet(false, true)) {
+            return;
+        }
+        String sql = "ALTER TABLE auctions MODIFY COLUMN status VARCHAR(30) NOT NULL DEFAULT 'OPEN'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Lưu ý schema auctions.status: " + e.getMessage());
+        }
+    }
+
     @Override
     public String createAuction(Auction auction, String sellerId) {
         return createAuction(auction, sellerId, 0);
@@ -44,15 +62,15 @@ public class AuctionDAOImpl implements AuctionDAO {
     public List<AuctionSummary> findAllAuctionSummaries() {
         List<AuctionSummary> result = new ArrayList<>();
         String sql = """
-        SELECT
-            a.auction_id, i.item_id, i.name, i.description, i.category, i.image_path,
-            a.starting_price, a.current_highest_bid, IFNULL(a.step_price, 0) AS step_price,
-            a.start_time, a.end_time, a.status, w.username AS winner_username
-        FROM auctions a
-        JOIN items i ON a.item_id = i.item_id
-        LEFT JOIN users w ON a.leading_bidder_id = w.user_id
-        ORDER BY a.end_time DESC
-        """;
+                SELECT
+                    a.auction_id, i.item_id, i.name, i.description, i.category, i.image_path,
+                    a.starting_price, a.current_highest_bid, IFNULL(a.step_price, 0) AS step_price,
+                    a.start_time, a.end_time, a.status, w.username AS winner_username
+                FROM auctions a
+                JOIN items i ON a.item_id = i.item_id
+                LEFT JOIN users w ON a.leading_bidder_id = w.user_id
+                ORDER BY a.end_time DESC
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
@@ -84,11 +102,12 @@ public class AuctionDAOImpl implements AuctionDAO {
 
     @Override
     public String createAuction(Auction auction, String sellerId, double stepPrice) {
+        ensureAuctionStatusSchema();
         System.out.println("[DEBUG] AuctionDAOImpl.createAuction received stepPrice: " + stepPrice);
         String sql = """
-            INSERT INTO auctions (item_id, seller_id, starting_price, step_price, current_highest_bid, leading_bidder_id, start_time, end_time, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """;
+                INSERT INTO auctions (item_id, seller_id, starting_price, step_price, current_highest_bid, leading_bidder_id, start_time, end_time, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
@@ -119,13 +138,13 @@ public class AuctionDAOImpl implements AuctionDAO {
     public List<AuctionSummary> getRecentSoldAuctions() {
         List<AuctionSummary> result = new ArrayList<>();
         String sql = """
-            SELECT i.name AS item_name, a.current_highest_bid, a.end_time
-            FROM auctions a
-            JOIN items i ON a.item_id = i.item_id
-            WHERE a.status = 'FINISHED' 
-            ORDER BY a.end_time DESC 
-            LIMIT 6
-            """;
+                SELECT i.name AS item_name, a.current_highest_bid, a.end_time
+                FROM auctions a
+                JOIN items i ON a.item_id = i.item_id
+                WHERE a.status = 'FINISHED'
+                ORDER BY a.end_time DESC
+                LIMIT 6
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
@@ -148,9 +167,10 @@ public class AuctionDAOImpl implements AuctionDAO {
     @Override
     public Optional<Auction> findById(String auctionId) {
         String sql = """
-            SELECT auction_id, item_id, seller_id, starting_price, IFNULL(step_price, 0) AS step_price, current_highest_bid, leading_bidder_id, start_time, end_time, status
-            FROM auctions WHERE auction_id = ?
-            """;
+                SELECT auction_id, item_id, seller_id, starting_price, IFNULL(step_price, 0) AS step_price,
+                       current_highest_bid, leading_bidder_id, start_time, end_time, status
+                FROM auctions WHERE auction_id = ?
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -184,9 +204,10 @@ public class AuctionDAOImpl implements AuctionDAO {
     @Override
     public Optional<Auction> findOpenByItemId(String itemId) {
         String sql = """
-            SELECT auction_id, item_id, seller_id, starting_price, IFNULL(step_price, 0) AS step_price, current_highest_bid, leading_bidder_id, start_time, end_time, status
-            FROM auctions WHERE item_id = ? AND status = 'OPEN'
-            """;
+                SELECT auction_id, item_id, seller_id, starting_price, IFNULL(step_price, 0) AS step_price,
+                       current_highest_bid, leading_bidder_id, start_time, end_time, status
+                FROM auctions WHERE item_id = ? AND status IN ('OPEN', 'PENDING')
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -212,16 +233,17 @@ public class AuctionDAOImpl implements AuctionDAO {
                 return Optional.of(auction);
             }
         } catch (SQLException | NumberFormatException e) {
-            throw new RuntimeException("Lỗi khi tìm auction OPEN theo item.", e);
+            throw new RuntimeException("Lỗi khi tìm auction OPEN/PENDING theo item.", e);
         }
     }
 
     @Override
     public Optional<Auction> findLatestByItemId(String itemId) {
         String sql = """
-            SELECT auction_id, item_id, seller_id, starting_price, IFNULL(step_price, 0) AS step_price, current_highest_bid, leading_bidder_id, start_time, end_time, status
-            FROM auctions WHERE item_id = ? ORDER BY auction_id DESC LIMIT 1
-            """;
+                SELECT auction_id, item_id, seller_id, starting_price, IFNULL(step_price, 0) AS step_price,
+                       current_highest_bid, leading_bidder_id, start_time, end_time, status
+                FROM auctions WHERE item_id = ? ORDER BY auction_id DESC LIMIT 1
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -257,13 +279,13 @@ public class AuctionDAOImpl implements AuctionDAO {
 
         String placeholders = String.join(",", Collections.nCopies(itemIds.size(), "?"));
         String sql = """
-            SELECT a.item_id, a.current_highest_bid, a.start_time, a.end_time, a.status
-            FROM auctions a
-            JOIN (
-                SELECT item_id, MAX(auction_id) AS latest_auction_id
-                FROM auctions WHERE item_id IN (%s) GROUP BY item_id
-            ) latest ON a.auction_id = latest.latest_auction_id
-            """.formatted(placeholders);
+                SELECT a.item_id, a.current_highest_bid, a.start_time, a.end_time, a.status
+                FROM auctions a
+                JOIN (
+                    SELECT item_id, MAX(auction_id) AS latest_auction_id
+                    FROM auctions WHERE item_id IN (%s) GROUP BY item_id
+                ) latest ON a.auction_id = latest.latest_auction_id
+                """.formatted(placeholders);
 
         Map<String, ProductAuctionInfo> result = new HashMap<>();
         try (Connection conn = DatabaseConnection.getConnection();
@@ -345,7 +367,6 @@ public class AuctionDAOImpl implements AuctionDAO {
         updateStatus(auctionId, AuctionStatus.PAID);
     }
 
-    // --- HÀM ĐÃ ĐƯỢC FIX LỖI THIẾU THAM SỐ VÀ JOIN BẢNG ---
     @Override
     public List<BidHistoryPoint> findBidHistoryByAuctionId(String auctionId) {
         List<BidHistoryPoint> result = new ArrayList<>();
@@ -379,6 +400,83 @@ public class AuctionDAOImpl implements AuctionDAO {
     }
 
     @Override
+    public List<UserBidHistoryDTO> findUserBidHistory(String userId) {
+        List<UserBidHistoryDTO> result = new ArrayList<>();
+        if (userId == null || userId.isBlank()) {
+            return result;
+        }
+
+        int bidderIdInt;
+        try {
+            bidderIdInt = Integer.parseInt(userId.trim());
+        } catch (NumberFormatException e) {
+            return result;
+        }
+
+        String sql = """
+                SELECT
+                    a.auction_id,
+                    i.name AS item_name,
+                    COALESCE(MAX(bt.amount), a.current_highest_bid) AS user_bid_amount,
+                    a.current_highest_bid AS final_price,
+                    a.leading_bidder_id,
+                    a.end_time,
+                    a.status,
+                    COALESCE(s.username, 'Hệ thống') AS seller_username
+                FROM auctions a
+                JOIN items i ON a.item_id = i.item_id
+                LEFT JOIN users s ON a.seller_id = s.user_id
+                LEFT JOIN bid_transactions bt ON bt.auction_id = a.auction_id AND bt.bidder_id = ?
+                WHERE bt.bidder_id IS NOT NULL OR a.leading_bidder_id = ?
+                GROUP BY a.auction_id, i.name, a.current_highest_bid, a.leading_bidder_id, a.end_time, a.status, s.username
+                ORDER BY a.end_time DESC
+                """;
+
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, bidderIdInt);
+            pstmt.setInt(2, bidderIdInt);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    int leadingId = rs.getInt("leading_bidder_id");
+                    boolean isLeading = !rs.wasNull() && leadingId == bidderIdInt;
+
+                    String status = rs.getString("status");
+                    java.sql.Timestamp endTs = rs.getTimestamp("end_time");
+                    boolean isExpired = endTs != null && !endTs.toLocalDateTime().isAfter(LocalDateTime.now());
+
+                    String resultText;
+                    if ("CANCELED".equalsIgnoreCase(status) || "REJECTED".equalsIgnoreCase(status)) {
+                        resultText = "Đã hủy";
+                    } else if ("FINISHED".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status) || isExpired) {
+                        resultText = isLeading ? "Đã thắng" : "Đã thua";
+                    } else {
+                        resultText = isLeading ? "Đang dẫn đầu" : "Bị vượt giá";
+                    }
+
+                    String endTimeStr = endTs != null ? endTs.toLocalDateTime().format(fmt) : "";
+
+                    result.add(new UserBidHistoryDTO(
+                            rs.getString("item_name"),
+                            rs.getDouble("user_bid_amount"),
+                            rs.getDouble("final_price"),
+                            resultText,
+                            endTimeStr,
+                            rs.getString("seller_username")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Lỗi khi lấy lịch sử tham gia đấu giá của user: " + e.getMessage());
+        }
+        return result;
+    }
+
+    @Override
     public boolean existsByItemId(String itemId) {
         String sql = "SELECT COUNT(*) FROM auctions WHERE item_id = ? AND status IN ('OPEN', 'RUNNING')";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -395,18 +493,19 @@ public class AuctionDAOImpl implements AuctionDAO {
 
     @Override
     public void finishExpiredAuctions() {
-        // Thêm INTERVAL 5 SECOND để tạo khoảng thở an toàn cho các phiên vừa được gia hạn
-        String sql = "UPDATE auctions " +
-                "SET status = 'FINISHED' " +
-                "WHERE end_time <= DATE_SUB(NOW(), INTERVAL 5 SECOND) " +
-                "  AND status IN ('OPEN', 'RUNNING')";
+        String sql = """
+                UPDATE auctions
+                SET status = 'FINISHED'
+                WHERE end_time <= NOW()
+                  AND status IN ('OPEN', 'RUNNING')
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             int rowsAffected = pstmt.executeUpdate();
             if (rowsAffected > 0) {
-                System.out.println("[WORKER] Đã đóng " + rowsAffected + " phiên đấu giá hết hạn (áp dụng buffer 5s).");
+                System.out.println("[WORKER] Đã đóng " + rowsAffected + " phiên đấu giá hết hạn.");
             }
         } catch (SQLException e) {
             System.err.println("Lỗi khi quét đóng phiên đấu giá hết hạn: " + e.getMessage());
@@ -417,13 +516,14 @@ public class AuctionDAOImpl implements AuctionDAO {
     public List<AuctionResultNotification> findFinishedAuctionNotificationsPendingOrder() {
         List<AuctionResultNotification> notifications = new ArrayList<>();
         String sql = """
-            SELECT a.auction_id, a.item_id, i.name AS item_name, a.seller_id, a.leading_bidder_id AS winner_id, a.current_highest_bid, u.username AS winner_username
-            FROM auctions a
-            JOIN items i ON a.item_id = i.item_id
-            JOIN users u ON a.leading_bidder_id = u.user_id
-            WHERE a.status = 'FINISHED' AND a.leading_bidder_id IS NOT NULL
-              AND NOT EXISTS (SELECT 1 FROM auction_orders o WHERE o.auction_id = a.auction_id)
-            """;
+                SELECT a.auction_id, a.item_id, i.name AS item_name, a.seller_id,
+                       a.leading_bidder_id AS winner_id, a.current_highest_bid, u.username AS winner_username
+                FROM auctions a
+                JOIN items i ON a.item_id = i.item_id
+                JOIN users u ON a.leading_bidder_id = u.user_id
+                WHERE a.status = 'FINISHED' AND a.leading_bidder_id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM auction_orders o WHERE o.auction_id = a.auction_id)
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
@@ -446,17 +546,17 @@ public class AuctionDAOImpl implements AuctionDAO {
     public List<AuctionSummary> findOpenAuctionSummaries() {
         List<AuctionSummary> result = new ArrayList<>();
         String sql = """
-        SELECT
-            a.auction_id, i.item_id, i.name, i.description, i.category, i.image_path,
-            a.starting_price, a.current_highest_bid, IFNULL(a.step_price, 0) AS step_price,
-            a.start_time, a.end_time, a.status, w.username AS winner_username,
-            (SELECT COUNT(*) FROM bid_transactions bt WHERE bt.auction_id = a.auction_id) AS bid_count
-        FROM auctions a
-        JOIN items i ON a.item_id = i.item_id
-        LEFT JOIN users w ON a.leading_bidder_id = w.user_id
-        WHERE a.status IN ('OPEN', 'RUNNING') AND a.end_time > NOW()
-        ORDER BY (bid_count > 5) DESC, a.end_time ASC
-        """;
+                SELECT
+                    a.auction_id, i.item_id, i.name, i.description, i.category, i.image_path,
+                    a.starting_price, a.current_highest_bid, IFNULL(a.step_price, 0) AS step_price,
+                    a.start_time, a.end_time, a.status, w.username AS winner_username,
+                    (SELECT COUNT(*) FROM bid_transactions bt WHERE bt.auction_id = a.auction_id) AS bid_count
+                FROM auctions a
+                JOIN items i ON a.item_id = i.item_id
+                LEFT JOIN users w ON a.leading_bidder_id = w.user_id
+                WHERE a.status IN ('OPEN', 'RUNNING') AND a.end_time > NOW()
+                ORDER BY (bid_count > 5) DESC, a.end_time ASC
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
@@ -483,12 +583,12 @@ public class AuctionDAOImpl implements AuctionDAO {
     @Override
     public void createOrdersForFinishedAuctions() {
         String sql = """
-            INSERT INTO auction_orders (auction_id, item_id, seller_id, winner_id, final_price, status)
-            SELECT a.auction_id, a.item_id, a.seller_id, a.leading_bidder_id, a.current_highest_bid, 'WAITING_PAYMENT'
-            FROM auctions a
-            WHERE a.status = 'FINISHED' AND a.leading_bidder_id IS NOT NULL
-              AND NOT EXISTS (SELECT 1 FROM auction_orders o WHERE o.auction_id = a.auction_id)
-            """;
+                INSERT INTO auction_orders (auction_id, item_id, seller_id, winner_id, final_price, status)
+                SELECT a.auction_id, a.item_id, a.seller_id, a.leading_bidder_id, a.current_highest_bid, 'WAITING_PAYMENT'
+                FROM auctions a
+                WHERE a.status = 'FINISHED' AND a.leading_bidder_id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM auction_orders o WHERE o.auction_id = a.auction_id)
+                """;
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -513,13 +613,13 @@ public class AuctionDAOImpl implements AuctionDAO {
         conn.setAutoCommit(false);
 
         String selectSql = """
-    SELECT o.order_id, o.auction_id, o.seller_id, o.winner_id, o.final_price 
-    FROM auction_orders o 
-    JOIN auctions a ON o.auction_id = a.auction_id 
-    WHERE o.status = 'WAITING_PAYMENT' 
-      AND a.end_time <= NOW() 
-    FOR UPDATE
-    """;
+                SELECT o.order_id, o.auction_id, o.seller_id, o.winner_id, o.final_price
+                FROM auction_orders o
+                JOIN auctions a ON o.auction_id = a.auction_id
+                WHERE o.status = 'WAITING_PAYMENT'
+                  AND a.end_time <= NOW()
+                FOR UPDATE
+                """;
         String deductWinnerSql = "UPDATE users SET unavailable_balance = GREATEST(unavailable_balance - ?, 0) WHERE user_id = ? AND unavailable_balance >= ?";
         String creditSellerSql = "UPDATE users SET balance = balance + ? WHERE user_id = ?";
         String updateOrderSql = "UPDATE auction_orders SET status = 'COMPLETED' WHERE order_id = ? AND status = 'WAITING_PAYMENT'";
@@ -605,8 +705,6 @@ public class AuctionDAOImpl implements AuctionDAO {
         }
         return -1;
     }
-
-
 
     @Override
     public long findEndTime(int itemId) {
@@ -708,7 +806,7 @@ public class AuctionDAOImpl implements AuctionDAO {
                     start_time = ?,
                     end_time = ?
                 WHERE item_id = ?
-                  AND status = 'OPEN'
+                  AND status IN ('OPEN', 'PENDING')
                 """;
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -723,7 +821,7 @@ public class AuctionDAOImpl implements AuctionDAO {
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException | NumberFormatException e) {
-            throw new RuntimeException("Lỗi khi cập nhật auction OPEN theo item.", e);
+            throw new RuntimeException("Lỗi khi cập nhật auction OPEN/PENDING theo item.", e);
         }
     }
 
@@ -765,11 +863,12 @@ public class AuctionDAOImpl implements AuctionDAO {
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
                     int bidderId = rs.getInt("leading_bidder_id");
-                    // Kiểm tra nếu trong DB là NULL thì trả về null chuẩn chỉ
                     return rs.wasNull() ? null : String.valueOf(bidderId);
                 }
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return null;
     }
 
@@ -782,7 +881,9 @@ public class AuctionDAOImpl implements AuctionDAO {
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) return rs.getLong("balance");
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return 0;
     }
 
@@ -792,7 +893,9 @@ public class AuctionDAOImpl implements AuctionDAO {
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     @Override
@@ -803,7 +906,9 @@ public class AuctionDAOImpl implements AuctionDAO {
             pstmt.setTimestamp(1, newEndTime);
             pstmt.setInt(2, Integer.parseInt(auctionId));
             pstmt.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     @Override
@@ -815,26 +920,24 @@ public class AuctionDAOImpl implements AuctionDAO {
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) return rs.getString("end_time");
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return null;
     }
 
     @Override
     public String getStartTimeByItemId(int itemId) {
-        // Thay đổi tên bảng hoặc tên cột nếu DB của bạn đặt khác nhé (ví dụ: start_date,...)
         String sql = "SELECT start_time FROM auctions WHERE item_id = ? ORDER BY auction_id DESC LIMIT 1";
-
-        // Đoạn này viết theo đúng cấu trúc Connection / Khung JDBC mà nhóm bạn đang xài:
-        try (Connection conn = DatabaseConnection.getConnection(); // Hoặc DBConnection.getConnection()
+        try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, itemId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    // Trả về chuỗi định dạng "yyyy-MM-dd HH:mm:ss" từ DB
                     java.sql.Timestamp startTime = rs.getTimestamp("start_time");
                     if (startTime != null) {
-                        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+                        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                         return startTime.toLocalDateTime().format(formatter);
                     }
                 }
@@ -845,4 +948,90 @@ public class AuctionDAOImpl implements AuctionDAO {
         return null;
     }
 
+    @Override
+    public boolean approvePendingAuction(String auctionId, String itemId) {
+        ensureAuctionStatusSchema();
+        String sql = """
+                UPDATE auctions
+                SET status = CASE WHEN start_time <= NOW() THEN 'RUNNING' ELSE 'OPEN' END
+                WHERE status = 'PENDING'
+                  AND ((? IS NOT NULL AND auction_id = ?) OR (? IS NOT NULL AND item_id = ?))
+                """;
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            Integer aId = parseNullableInt(auctionId);
+            Integer iId = parseNullableInt(itemId);
+            if (aId == null && iId == null) return false;
+
+            if (aId != null) {
+                pstmt.setInt(1, aId);
+                pstmt.setInt(2, aId);
+            } else {
+                pstmt.setNull(1, java.sql.Types.INTEGER);
+                pstmt.setNull(2, java.sql.Types.INTEGER);
+            }
+
+            if (iId != null) {
+                pstmt.setInt(3, iId);
+                pstmt.setInt(4, iId);
+            } else {
+                pstmt.setNull(3, java.sql.Types.INTEGER);
+                pstmt.setNull(4, java.sql.Types.INTEGER);
+            }
+
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi khi duyệt phiên đấu giá.", e);
+        }
+    }
+
+    @Override
+    public boolean rejectPendingAuction(String auctionId, String itemId) {
+        ensureAuctionStatusSchema();
+        String sql = """
+                UPDATE auctions
+                SET status = 'REJECTED'
+                WHERE status = 'PENDING'
+                  AND ((? IS NOT NULL AND auction_id = ?) OR (? IS NOT NULL AND item_id = ?))
+                """;
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            Integer aId = parseNullableInt(auctionId);
+            Integer iId = parseNullableInt(itemId);
+            if (aId == null && iId == null) return false;
+
+            if (aId != null) {
+                pstmt.setInt(1, aId);
+                pstmt.setInt(2, aId);
+            } else {
+                pstmt.setNull(1, java.sql.Types.INTEGER);
+                pstmt.setNull(2, java.sql.Types.INTEGER);
+            }
+
+            if (iId != null) {
+                pstmt.setInt(3, iId);
+                pstmt.setInt(4, iId);
+            } else {
+                pstmt.setNull(3, java.sql.Types.INTEGER);
+                pstmt.setNull(4, java.sql.Types.INTEGER);
+            }
+
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi khi từ chối phiên đấu giá.", e);
+        }
+    }
+
+    private Integer parseNullableInt(String val) {
+        if (val == null || val.isBlank() || "null".equalsIgnoreCase(val.trim())) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(val.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 }

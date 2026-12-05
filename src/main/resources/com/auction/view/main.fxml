@@ -16,755 +16,824 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="mainLayout" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.MainController">
+<BorderPane fx:id="mainLayout" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f1f5f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.MainController">
+
+   <!-- ======================================================================= -->
+   <!-- 1. SIDEBAR DỌC BÊN TRÁI (ĐỒNG BỘ 100% VỚI HOME.FXML)                    -->
+   <!-- ======================================================================= -->
    <left>
-      <VBox minHeight="0.0" prefWidth="242.0" spacing="10.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
-         <children>
-            <Label alignment="CENTER" prefHeight="22.0" prefWidth="204.0" style="-fx-text-fill: #8c95a3;" text="Menu">
-               <font>
-                  <Font name="System Bold" size="11.0" />
-               </font>
-            </Label>
-            <Button fx:id="btnDanhSachDauGia" alignment="CENTER" mnemonicParsing="false" onAction="#showDanhSachDauGia" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📋 Danh sách đấu giá" />
-            <Button fx:id="btnDangSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#handleDangSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🗂 Đăng sản phẩm" />
-            <Button fx:id="btnLichSu" alignment="CENTER" mnemonicParsing="false" onAction="#showLichSu" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📊 Lịch sử đấu giá" />
-            <Button fx:id="btnNapTien" alignment="CENTER" mnemonicParsing="false" onAction="#showNapTien" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="💰 Nạp tiền" />
-            <Button fx:id="btnQuanLyNguoiDung" alignment="CENTER" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👤 Quản lý người dùng" />
-            <Pane minHeight="0.0" prefHeight="10.0" prefWidth="189.0" VBox.vgrow="ALWAYS" />
-            <Separator opacity="0.41" prefWidth="200.0" />
-            <Label fx:id="lblTongSanPham" style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm : 0" />
-            <Label fx:id="lblTongNguoiDung" style="-fx-text-fill: #8c95a3;" text="👥 Người dùng : 0" />
-            <Label fx:id="lblTongPhienDauGia" style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá : 0" />
-         </children>
+      <VBox maxWidth="235.0" minHeight="0.0" minWidth="235.0" prefWidth="235.0" spacing="8.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <padding>
-            <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
+            <Insets bottom="18.0" left="14.0" right="14.0" top="18.0" />
          </padding>
-      </VBox>
-   </left>
-   <top>
-      <HBox prefHeight="65.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <children>
-            <HBox prefHeight="66.0" prefWidth="243.0">
+            <!-- Brand Logo -->
+            <HBox alignment="CENTER_LEFT" spacing="6.0">
+               <padding>
+                  <Insets bottom="12.0" left="8.0" top="2.0" />
+               </padding>
                <children>
-                  <Pane prefHeight="66.0" prefWidth="24.0" />
-                  <Label prefHeight="66.0" prefWidth="185.0" style="-fx-text-fill: #ffffff !important;" text="🔨THE CURATOR">
+                  <Label text="🔨 THE CURATOR" textFill="#ffffff">
                      <font>
-                        <Font name="System Bold" size="20.0" />
+                        <Font name="System Bold" size="18.0" />
                      </font>
                   </Label>
                </children>
             </HBox>
-            <Pane prefHeight="66.0" HBox.hgrow="ALWAYS" />
 
-            <Button fx:id="accButton" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="31.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" textFill="#617086" translateY="20.0">
-               <font>
-                  <Font size="14.0" />
-               </font>
+            <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU" textFill="#64748b">
                <padding>
-                  <Insets left="10.0" right="10.0" />
+                  <Insets bottom="2.0" left="8.0" />
                </padding>
-            </Button>
-
-            <Pane prefHeight="66.0" prefWidth="10.0" />
-
-            <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #E53943; -fx-text-fill: white; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="Log out" translateY="20.0">
                <font>
-                  <Font size="14.0" />
+                  <Font name="System Bold" size="11.0" />
                </font>
-            </Button>
-            <Pane prefHeight="66.0" prefWidth="22.0" />
-         </children>
-      </HBox>
-   </top>
-   <center>
-      <VBox fx:id="contentArea" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER">
-         <children>
-            <StackPane minHeight="0.0" minWidth="0.0" VBox.vgrow="ALWAYS">
+            </Label>
+
+            <Button fx:id="btnTrangChu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleGoHome" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🏠  Trang chủ" />
+
+            <!-- Tab Danh sách đấu giá đang active mặc định -->
+            <Button fx:id="btnDanhSachDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showDanhSachDauGia" prefHeight="40.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📋  Danh sách đấu giá" />
+
+            <Button fx:id="btnDangSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleDangSanPham" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="➕  Đăng sản phẩm" />
+
+            <Button fx:id="btnLichSu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showLichSu" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📊  Lịch sử đấu giá" />
+
+            <Button fx:id="btnNapTien" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showNapTien" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="💰  Nạp tiền" />
+
+            <Button fx:id="btnQuanLyNguoiDung" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="👤  Quản lý người dùng" />
+
+            <Region minHeight="0.0" VBox.vgrow="ALWAYS" />
+
+            <Separator opacity="0.2" />
+
+            <!-- Thống kê nhanh ở đáy Sidebar (giữ nguyên các fx:id của MainController) -->
+            <VBox spacing="5.0">
+               <padding>
+                  <Insets left="8.0" top="4.0" />
+               </padding>
                <children>
+                  <Label fx:id="lblTongSanPham" text="📦  Sản phẩm: 0" textFill="#94a3b8">
+                     <font>
+                        <Font size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblTongNguoiDung" text="👥  Người dùng: 0" textFill="#94a3b8">
+                     <font>
+                        <Font size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblTongPhienDauGia" text="🔨  Phiên đấu giá: 0" textFill="#94a3b8">
+                     <font>
+                        <Font size="12.0" />
+                     </font>
+                  </Label>
+               </children>
+            </VBox>
+         </children>
+      </VBox>
+   </left>
 
-                  <!-- ======================================================================= -->
-                  <!-- KHUNG 1: DANH SÁCH ĐẤU GIÁ                                              -->
-                  <!-- ======================================================================= -->
-                  <VBox fx:id="paneDanhSachDauGia" minHeight="0.0" spacing="15.0" style="-fx-background-color: #f4f6f9;">
-                     <padding>
-                        <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
-                     </padding>
+   <!-- ======================================================================= -->
+   <!-- 2. KHUNG BÊN PHẢI: TOP HEADER + NỘI DUNG CHÍNH                          -->
+   <!-- ======================================================================= -->
+   <center>
+      <BorderPane minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f1f5f9;" BorderPane.alignment="CENTER">
+         <!-- Top Header Bar đồng bộ chiều cao & căn lề với home.fxml -->
+         <top>
+            <HBox alignment="CENTER_LEFT" prefHeight="60.0" spacing="10.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+               <padding>
+                  <Insets left="24.0" right="24.0" />
+               </padding>
+               <children>
+                  <Label text="Sàn đấu giá trực tuyến" textFill="#cbd5e1">
+                     <font>
+                        <Font name="System Bold" size="14.0" />
+                     </font>
+                  </Label>
+
+                  <Region HBox.hgrow="ALWAYS" />
+
+                  <Button fx:id="accButton" mnemonicParsing="false" onAction="#showQuanLyNguoiDung" prefHeight="32.0" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 0 14;" text="ACC" />
+
+                  <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="32.0" style="-fx-background-color: #ef4444; -fx-text-fill: #ffffff; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 0 14;" text="Log out" />
+               </children>
+            </HBox>
+         </top>
+
+         <center>
+            <VBox fx:id="contentArea" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f1f5f9;" BorderPane.alignment="CENTER">
+               <children>
+                  <StackPane minHeight="0.0" minWidth="0.0" VBox.vgrow="ALWAYS">
                      <children>
-                        <HBox alignment="CENTER_LEFT" minHeight="170.0" prefHeight="190.0" style="-fx-background-color: #1b263b; -fx-background-radius: 10;">
-                           <children>
-                              <AnchorPane prefHeight="190.0" prefWidth="330.0" style="-fx-background-color: #111827; -fx-background-radius: 10 0 0 10;">
-                                 <children>
-                                    <ImageView fx:id="imgBannerProduct" fitHeight="190.0" fitWidth="330.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
-                                 </children>
-                              </AnchorPane>
 
-                              <VBox prefHeight="190.0" spacing="12.0" HBox.hgrow="ALWAYS">
-                                 <padding>
-                                    <Insets bottom="16.0" left="25.0" right="25.0" top="16.0" />
-                                 </padding>
-                                 <children>
-                                    <HBox alignment="CENTER_LEFT" spacing="15.0">
-                                       <children>
-                                          <Label style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-background-radius: 4; -fx-padding: 3 8;" text="● LIVE NOW">
-                                             <font>
-                                                <Font name="System Bold" size="11.0" />
-                                             </font>
-                                          </Label>
-                                          <Label text="Lot 001" textFill="#94a3b8" />
-                                       </children>
-                                    </HBox>
-
-                                    <Label fx:id="lblBannerProductName" text="Đang tải..." textFill="WHITE">
-                                       <font>
-                                          <Font name="System Bold" size="22.0" />
-                                       </font>
-                                    </Label>
-
-                                    <Region minHeight="0.0" prefHeight="5.0" VBox.vgrow="ALWAYS" />
-
-                                    <HBox alignment="CENTER_LEFT" prefHeight="45.0">
-                                       <children>
-                                          <VBox spacing="2.0">
-                                             <children>
-                                                <Label text="CURRENT BID" textFill="#94a3b8">
-                                                   <font>
-                                                      <Font size="10.0" />
-                                                   </font>
-                                                </Label>
-                                                <Label fx:id="lblBannerCurrentBid" text="--" textFill="#2ecc71">
-                                                   <font>
-                                                      <Font name="System Bold" size="18.0" />
-                                                   </font>
-                                                </Label>
-                                             </children>
-                                          </VBox>
-
-                                          <Region HBox.hgrow="ALWAYS" />
-
-                                          <Button mnemonicParsing="false" onAction="#handleOpenPlaceBid" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Place Bid →">
-                                             <font>
-                                                <Font name="System Bold" size="13.0" />
-                                             </font>
-                                             <padding>
-                                                <Insets bottom="10.0" left="20.0" right="20.0" top="10.0" />
-                                             </padding>
-                                          </Button>
-                                       </children>
-                                    </HBox>
-                                 </children>
-                              </VBox>
-                           </children>
-                        </HBox>
-
-                        <VBox minHeight="0.0" spacing="12.0" style="-fx-background-color: white; -fx-background-radius: 10;" VBox.vgrow="ALWAYS">
+                        <!-- ======================================================================= -->
+                        <!-- KHUNG 1: DANH SÁCH ĐẤU GIÁ                                              -->
+                        <!-- ======================================================================= -->
+                        <VBox fx:id="paneDanhSachDauGia" minHeight="0.0" spacing="15.0" style="-fx-background-color: #f1f5f9;">
                            <padding>
                               <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
                            </padding>
                            <children>
-                              <HBox alignment="CENTER_LEFT">
+                              <HBox alignment="CENTER_LEFT" minHeight="170.0" prefHeight="190.0" style="-fx-background-color: #1b263b; -fx-background-radius: 10;">
                                  <children>
-                                    <Label text="Phiên đấu giá đang diễn ra">
+                                    <AnchorPane prefHeight="190.0" prefWidth="330.0" style="-fx-background-color: #111827; -fx-background-radius: 10 0 0 10;">
+                                       <children>
+                                          <ImageView fx:id="imgBannerProduct" fitHeight="190.0" fitWidth="330.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
+                                       </children>
+                                    </AnchorPane>
+
+                                    <VBox prefHeight="190.0" spacing="12.0" HBox.hgrow="ALWAYS">
+                                       <padding>
+                                          <Insets bottom="16.0" left="25.0" right="25.0" top="16.0" />
+                                       </padding>
+                                       <children>
+                                          <HBox alignment="CENTER_LEFT" spacing="15.0">
+                                             <children>
+                                                <Label style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-background-radius: 4; -fx-padding: 3 8;" text="● LIVE NOW">
+                                                   <font>
+                                                      <Font name="System Bold" size="11.0" />
+                                                   </font>
+                                                </Label>
+                                                <Label text="Lot 001" textFill="#94a3b8" />
+                                             </children>
+                                          </HBox>
+
+                                          <Label fx:id="lblBannerProductName" text="Đang tải..." textFill="WHITE">
+                                             <font>
+                                                <Font name="System Bold" size="22.0" />
+                                             </font>
+                                          </Label>
+
+                                          <Region minHeight="0.0" prefHeight="5.0" VBox.vgrow="ALWAYS" />
+
+                                          <HBox alignment="CENTER_LEFT" prefHeight="45.0">
+                                             <children>
+                                                <VBox spacing="2.0">
+                                                   <children>
+                                                      <Label text="CURRENT BID" textFill="#94a3b8">
+                                                         <font>
+                                                            <Font size="10.0" />
+                                                         </font>
+                                                      </Label>
+                                                      <Label fx:id="lblBannerCurrentBid" text="--" textFill="#2ecc71">
+                                                         <font>
+                                                            <Font name="System Bold" size="18.0" />
+                                                         </font>
+                                                      </Label>
+                                                   </children>
+                                                </VBox>
+
+                                                <Region HBox.hgrow="ALWAYS" />
+
+                                                <Button mnemonicParsing="false" onAction="#handleOpenPlaceBid" style="-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Place Bid →">
+                                                   <font>
+                                                      <Font name="System Bold" size="13.0" />
+                                                   </font>
+                                                   <padding>
+                                                      <Insets bottom="10.0" left="20.0" right="20.0" top="10.0" />
+                                                   </padding>
+                                                </Button>
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+
+                              <VBox minHeight="0.0" spacing="12.0" style="-fx-background-color: white; -fx-background-radius: 10;" VBox.vgrow="ALWAYS">
+                                 <padding>
+                                    <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT">
+                                       <children>
+                                          <Label text="Phiên đấu giá đang diễn ra">
+                                             <font>
+                                                <Font name="System Bold" size="15.0" />
+                                             </font>
+                                          </Label>
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button mnemonicParsing="false" onAction="#handleRefresh" style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4; -fx-background-radius: 4; -fx-cursor: hand;" text="↻ Làm mới">
+                                             <font>
+                                                <Font size="12.0" />
+                                             </font>
+                                             <padding>
+                                                <Insets bottom="5.0" left="12.0" right="12.0" top="5.0" />
+                                             </padding>
+                                          </Button>
+                                       </children>
+                                    </HBox>
+
+                                    <TableView fx:id="tableLiveAuctions" minHeight="0.0" prefHeight="250.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                                       <columns>
+                                          <TableColumn fx:id="colProductName" prefWidth="180.0" text="Sản phẩm" />
+                                          <TableColumn fx:id="colCurrentPrice" prefWidth="150.0" text="Giá hiện tại" />
+                                          <TableColumn fx:id="colEndTime" prefWidth="160.0" text="Thời gian kết thúc" />
+                                          <TableColumn fx:id="colRemainingTime" prefWidth="130.0" text="Còn lại" />
+                                          <TableColumn fx:id="colStatus" prefWidth="140.0" text="Trạng thái" />
+                                          <TableColumn fx:id="colAction" prefWidth="150.0" text="Hành động" />
+                                       </columns>
+                                       <columnResizePolicy>
+                                          <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                       </columnResizePolicy>
+                                    </TableView>
+                                 </children>
+                              </VBox>
+                           </children>
+                        </VBox>
+
+                        <!-- ======================================================================= -->
+                        <!-- KHUNG 2: LỊCH SỬ ĐẤU GIÁ                                                -->
+                        <!-- ======================================================================= -->
+                        <VBox fx:id="paneLichSuDauGia" minHeight="0.0" spacing="20.0" style="-fx-background-color: #f1f5f9;" visible="false">
+                           <padding>
+                              <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                           </padding>
+                           <children>
+                              <HBox alignment="CENTER_LEFT" prefHeight="50.0">
+                                 <children>
+                                    <VBox spacing="3.5">
+                                       <children>
+                                          <Label text="Lịch sử đấu giá của bạn" textFill="#1e293b">
+                                             <font>
+                                                <Font name="System Bold" size="20.0" />
+                                             </font>
+                                          </Label>
+                                          <Label text="Tổng hợp các phiên bạn đã tham gia" textFill="#64748b">
+                                             <font>
+                                                <Font size="13.0" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </VBox>
+                                    <Region HBox.hgrow="ALWAYS" />
+                                    <HBox alignment="CENTER" spacing="10.0">
+                                       <children>
+                                          <TextField fx:id="searchHistoryField" prefHeight="35.0" prefWidth="200.0" promptText="🔍 Tìm sản phẩm..." style="-fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                                          <Button fx:id="btnRefreshHistory" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="35.0" prefWidth="95.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-cursor: hand;" text="🔄 Làm mới" />
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </HBox>
+
+                              <HBox spacing="15.0">
+                                 <children>
+                                    <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
+                                       <padding>
+                                          <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
+                                       </padding>
+                                       <children>
+                                          <Label text="TỔNG PHIÊN THAM GIA" textFill="#64748b">
+                                             <font>
+                                                <Font name="System Bold" size="11.0" />
+                                             </font>
+                                          </Label>
+                                          <Label fx:id="lblTongPhien" text="0" textFill="#2196F3">
+                                             <font>
+                                                <Font name="System Bold" size="24.0" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </VBox>
+
+                                    <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
+                                       <padding>
+                                          <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
+                                       </padding>
+                                       <children>
+                                          <Label text="ĐÃ THẮNG" textFill="#64748b">
+                                             <font>
+                                                <Font name="System Bold" size="11.0" />
+                                             </font>
+                                          </Label>
+                                          <Label fx:id="lblDaThang" text="0" textFill="#10b981">
+                                             <font>
+                                                <Font name="System Bold" size="24.0" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </VBox>
+
+                                    <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
+                                       <padding>
+                                          <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
+                                       </padding>
+                                       <children>
+                                          <Label text="ĐÃ THUA" textFill="#64748b">
+                                             <font>
+                                                <Font name="System Bold" size="11.0" />
+                                             </font>
+                                          </Label>
+                                          <Label fx:id="lblDaThua" text="0" textFill="#ef4444">
+                                             <font>
+                                                <Font name="System Bold" size="24.0" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </VBox>
+
+                                    <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
+                                       <padding>
+                                          <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
+                                       </padding>
+                                       <children>
+                                          <Label text="TỔNG TIỀN ĐÃ ĐẶT" textFill="#64748b">
+                                             <font>
+                                                <Font name="System Bold" size="11.0" />
+                                             </font>
+                                          </Label>
+                                          <Label fx:id="lblTongTien" text="0 VNĐ" textFill="#f59e0b">
+                                             <font>
+                                                <Font name="System Bold" size="24.0" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+
+                              <VBox minHeight="0.0" spacing="10.0" VBox.vgrow="ALWAYS">
+                                 <children>
+                                    <Label text="Chi tiết các phiên đã tham gia" textFill="#1e293b">
                                        <font>
                                           <Font name="System Bold" size="15.0" />
                                        </font>
                                     </Label>
-                                    <Region HBox.hgrow="ALWAYS" />
-                                    <Button mnemonicParsing="false" onAction="#handleRefresh" style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4; -fx-background-radius: 4; -fx-cursor: hand;" text="↻ Làm mới">
-                                       <font>
-                                          <Font size="12.0" />
-                                       </font>
-                                       <padding>
-                                          <Insets bottom="5.0" left="12.0" right="12.0" top="5.0" />
-                                       </padding>
-                                    </Button>
+                                    <TableView fx:id="tableLichSu" minHeight="0.0" prefHeight="250.0" style="-fx-background-radius: 8px;" VBox.vgrow="ALWAYS">
+                                       <columns>
+                                          <TableColumn fx:id="colSanPham" prefWidth="200.0" text="Sản phẩm" />
+                                          <TableColumn fx:id="colGiaBanDat" prefWidth="140.0" text="Giá bạn đặt" />
+                                          <TableColumn fx:id="colGiaCuoi" prefWidth="140.0" text="Giá cuối" />
+                                          <TableColumn fx:id="colKetQua" prefWidth="140.0" text="Kết quả" />
+                                          <TableColumn fx:id="colThoiGianKetThuc" prefWidth="160.0" text="Thời gian kết thúc" />
+                                          <TableColumn fx:id="colNguoiBan" prefWidth="130.0" text="Người bán" />
+                                       </columns>
+                                       <columnResizePolicy>
+                                          <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                       </columnResizePolicy>
+                                    </TableView>
                                  </children>
-                              </HBox>
-
-                              <TableView fx:id="tableLiveAuctions" minHeight="0.0" prefHeight="250.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS">
-                                 <columns>
-                                    <TableColumn fx:id="colProductName" prefWidth="180.0" text="Sản phẩm" />
-                                    <TableColumn fx:id="colCurrentPrice" prefWidth="150.0" text="Giá hiện tại" />
-                                    <TableColumn fx:id="colEndTime" prefWidth="160.0" text="Thời gian kết thúc" />
-                                    <TableColumn fx:id="colRemainingTime" prefWidth="130.0" text="Còn lại" />
-                                    <TableColumn fx:id="colStatus" prefWidth="140.0" text="Trạng thái" />
-                                    <TableColumn fx:id="colAction" prefWidth="150.0" text="Hành động" />
-                                 </columns>
-                                 <columnResizePolicy>
-                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-                                 </columnResizePolicy>
-                              </TableView>
+                              </VBox>
                            </children>
                         </VBox>
-                     </children>
-                  </VBox>
 
-                  <!-- ======================================================================= -->
-                  <!-- KHUNG 2: LỊCH SỬ ĐẤU GIÁ                                                -->
-                  <!-- ======================================================================= -->
-                  <VBox fx:id="paneLichSuDauGia" minHeight="0.0" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
-                     <padding>
-                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-                     </padding>
-                     <children>
-                        <HBox alignment="CENTER_LEFT" prefHeight="50.0">
+                        <!-- ======================================================================= -->
+                        <!-- KHUNG 3: VÍ TIỀN CỦA TÔI                                                -->
+                        <!-- ======================================================================= -->
+                        <VBox fx:id="paneSoDu" minHeight="0.0" style="-fx-background-color: #f1f5f9;" visible="false">
                            <children>
-                              <VBox spacing="3.5">
+                              <Label text="Chào mừng quay trở lại!">
+                                 <font>
+                                    <Font name="System Bold" size="20.0" />
+                                 </font>
+                                 <VBox.margin>
+                                    <Insets left="40.0" top="25.0" />
+                                 </VBox.margin>
+                              </Label>
+                              <HBox minHeight="0.0" style="-fx-background-color: #dce1f2; -fx-background-radius: 10px;" VBox.vgrow="ALWAYS">
+                                 <VBox.margin>
+                                    <Insets bottom="35.0" left="40.0" right="40.0" top="10.0" />
+                                 </VBox.margin>
                                  <children>
-                                    <Label text="Lịch sử đấu giá của bạn" textFill="#1e293b">
+                                    <VBox prefWidth="520.0" spacing="12.0" style="-fx-background-color: #EAF1F6;">
+                                       <children>
+                                          <Region prefHeight="15.0" />
+                                          <Label text="💰 VÍ TIỀN CỦA TÔI" textFill="#404753">
+                                             <font>
+                                                <Font name="System Bold" size="22.0" />
+                                             </font>
+                                             <VBox.margin>
+                                                <Insets left="120.0" top="10.0" />
+                                             </VBox.margin>
+                                          </Label>
+
+                                          <HBox spacing="12.0">
+                                             <VBox.margin>
+                                                <Insets left="40.0" top="10.0" />
+                                             </VBox.margin>
+                                             <children>
+                                                <Label prefWidth="145.0" text="Số dư khả dụng :" textFill="#404753">
+                                                   <font>
+                                                      <Font size="13.0" />
+                                                   </font>
+                                                   <HBox.margin>
+                                                      <Insets top="6.0" />
+                                                   </HBox.margin>
+                                                </Label>
+                                                <Label fx:id="lblSoDuKhaDung" prefWidth="175.0" text="0" textFill="#515151">
+                                                   <font>
+                                                      <Font name="System Bold" size="22.0" />
+                                                   </font>
+                                                </Label>
+                                                <Label text="VND">
+                                                   <font>
+                                                      <Font name="System Bold" size="22.0" />
+                                                   </font>
+                                                </Label>
+                                             </children>
+                                          </HBox>
+
+                                          <HBox spacing="12.0">
+                                             <VBox.margin>
+                                                <Insets left="40.0" />
+                                             </VBox.margin>
+                                             <children>
+                                                <Label prefWidth="145.0" text="Tổng tiền đang cọc :" textFill="#404753">
+                                                   <font>
+                                                      <Font size="13.0" />
+                                                   </font>
+                                                   <HBox.margin>
+                                                      <Insets top="6.0" />
+                                                   </HBox.margin>
+                                                </Label>
+                                                <Label prefWidth="175.0" text="0">
+                                                   <font>
+                                                      <Font name="System Bold" size="22.0" />
+                                                   </font>
+                                                </Label>
+                                                <Label text="VND">
+                                                   <font>
+                                                      <Font name="System Bold" size="22.0" />
+                                                   </font>
+                                                </Label>
+                                             </children>
+                                          </HBox>
+
+                                          <Separator opacity="0.17" style="-fx-background-color: #182126;">
+                                             <VBox.margin>
+                                                <Insets left="30.0" right="30.0" />
+                                             </VBox.margin>
+                                          </Separator>
+
+                                          <HBox spacing="12.0">
+                                             <VBox.margin>
+                                                <Insets left="40.0" />
+                                             </VBox.margin>
+                                             <children>
+                                                <Label prefWidth="145.0" text="Tổng số dư :" textFill="#404753">
+                                                   <font>
+                                                      <Font name="System Bold" size="14.0" />
+                                                   </font>
+                                                   <HBox.margin>
+                                                      <Insets top="6.0" />
+                                                   </HBox.margin>
+                                                </Label>
+                                                <Label fx:id="lblTongSoDu" prefWidth="175.0" text="0" textFill="#16d71d">
+                                                   <font>
+                                                      <Font name="System Bold" size="22.0" />
+                                                   </font>
+                                                </Label>
+                                                <Label text="VND">
+                                                   <font>
+                                                      <Font name="System Bold" size="22.0" />
+                                                   </font>
+                                                </Label>
+                                             </children>
+                                          </HBox>
+
+                                          <Label text="NẠP TIỀN">
+                                             <font>
+                                                <Font name="System Bold" size="17.0" />
+                                             </font>
+                                             <VBox.margin>
+                                                <Insets left="40.0" top="20.0" />
+                                             </VBox.margin>
+                                          </Label>
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <VBox.margin>
+                                                <Insets left="40.0" right="30.0" />
+                                             </VBox.margin>
+                                             <children>
+                                                <Label text="Số tiền :">
+                                                   <font>
+                                                      <Font size="13.0" />
+                                                   </font>
+                                                </Label>
+                                                <TextField fx:id="txtSoTienNap" prefHeight="34.0" promptText="Nhập số tiền muốn nạp" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" HBox.hgrow="ALWAYS" />
+                                                <Button mnemonicParsing="false" onAction="#handleNapTien" prefHeight="36.0" prefWidth="100.0" style="-fx-background-color: #274166; -fx-background-radius: 10PX; -fx-cursor: hand;" text="Nạp tiền" textFill="#eef2ff">
+                                                   <font>
+                                                      <Font name="System Bold" size="14.0" />
+                                                   </font>
+                                                </Button>
+                                             </children>
+                                          </HBox>
+
+                                          <Label text="RÚT TIỀN">
+                                             <font>
+                                                <Font name="System Bold" size="17.0" />
+                                             </font>
+                                             <VBox.margin>
+                                                <Insets left="40.0" top="12.0" />
+                                             </VBox.margin>
+                                          </Label>
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <VBox.margin>
+                                                <Insets left="40.0" right="30.0" />
+                                             </VBox.margin>
+                                             <children>
+                                                <Label text="Số tiền :">
+                                                   <font>
+                                                      <Font size="13.0" />
+                                                   </font>
+                                                </Label>
+                                                <TextField fx:id="txtSoTienRut" prefHeight="34.0" promptText="Nhập số tiền muốn rút" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" HBox.hgrow="ALWAYS" />
+                                                <Button mnemonicParsing="false" onAction="#handleRutTien" prefHeight="36.0" prefWidth="100.0" style="-fx-background-color: #ff2a2a; -fx-background-radius: 10PX; -fx-cursor: hand;" text="Rút tiền" textFill="WHITE">
+                                                   <font>
+                                                      <Font name="System Bold" size="14.0" />
+                                                   </font>
+                                                </Button>
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+
+                                    <VBox minHeight="0.0" style="-fx-background-color: #e6eaef;" HBox.hgrow="ALWAYS">
+                                       <children>
+                                          <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="LỊCH SỬ GIAO DỊCH" textFill="#404753">
+                                             <font>
+                                                <Font name="System Bold" size="22.0" />
+                                             </font>
+                                             <VBox.margin>
+                                                <Insets top="20.0" />
+                                             </VBox.margin>
+                                          </Label>
+                                          <ListView fx:id="listLichSu" minHeight="0.0" prefHeight="250.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;" VBox.vgrow="ALWAYS">
+                                             <VBox.margin>
+                                                <Insets bottom="20.0" left="20.0" right="20.0" top="15.0" />
+                                             </VBox.margin>
+                                          </ListView>
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+
+                        <!-- ======================================================================= -->
+                        <!-- KHUNG 4: QUẢN LÝ NGƯỜI DÙNG (THÔNG TIN & HỎI THAY ĐỔI MẬT KHẨU)         -->
+                        <!-- ======================================================================= -->
+                        <VBox fx:id="paneQuanLyNguoiDung" minHeight="0.0" spacing="20.0" style="-fx-background-color: #f1f5f9;" visible="false">
+                           <padding>
+                              <Insets bottom="25.0" left="40.0" right="40.0" top="25.0" />
+                           </padding>
+                           <children>
+                              <VBox spacing="4.0">
+                                 <children>
+                                    <Label text="Quản lý người dùng" textFill="#1e293b">
                                        <font>
-                                          <Font name="System Bold" size="20.0" />
+                                          <Font name="System Bold" size="22.0" />
                                        </font>
                                     </Label>
-                                    <Label text="Tổng hợp các phiên bạn đã tham gia" textFill="#64748b">
+                                    <Label text="Thông tin chủ tài khoản và cài đặt bảo mật đăng nhập" textFill="#64748b">
                                        <font>
                                           <Font size="13.0" />
                                        </font>
                                     </Label>
                                  </children>
                               </VBox>
-                              <Region HBox.hgrow="ALWAYS" />
-                              <HBox alignment="CENTER" spacing="10.0">
-                                 <children>
-                                    <TextField fx:id="searchHistoryField" prefHeight="35.0" prefWidth="200.0" promptText="🔍 Tìm sản phẩm..." style="-fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
-                                    <Button fx:id="btnRefreshHistory" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="35.0" prefWidth="95.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6px; -fx-cursor: hand;" text="🔄 Làm mới" />
-                                 </children>
-                              </HBox>
-                           </children>
-                        </HBox>
 
-                        <HBox spacing="15.0">
-                           <children>
-                              <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
+                              <!-- THẺ 1: THÔNG TIN CHỦ TÀI KHOẢN & EMAIL -->
+                              <VBox maxWidth="680.0" spacing="16.0" style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
                                  <padding>
-                                    <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
+                                    <Insets bottom="22.0" left="25.0" right="25.0" top="22.0" />
                                  </padding>
                                  <children>
-                                    <Label text="TỔNG PHIÊN THAM GIA" textFill="#64748b">
+                                    <Label text="👤 THÔNG TIN CHỦ TÀI KHOẢN" textFill="#1e293b">
                                        <font>
-                                          <Font name="System Bold" size="11.0" />
+                                          <Font name="System Bold" size="16.0" />
                                        </font>
                                     </Label>
-                                    <Label fx:id="lblTongPhien" text="0" textFill="#2196F3">
-                                       <font>
-                                          <Font name="System Bold" size="24.0" />
-                                       </font>
-                                    </Label>
-                                 </children>
-                              </VBox>
-
-                              <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
-                                 <padding>
-                                    <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
-                                 </padding>
-                                 <children>
-                                    <Label text="ĐÃ THẮNG" textFill="#64748b">
-                                       <font>
-                                          <Font name="System Bold" size="11.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblDaThang" text="0" textFill="#10b981">
-                                       <font>
-                                          <Font name="System Bold" size="24.0" />
-                                       </font>
-                                    </Label>
-                                 </children>
-                              </VBox>
-
-                              <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
-                                 <padding>
-                                    <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
-                                 </padding>
-                                 <children>
-                                    <Label text="ĐÃ THUA" textFill="#64748b">
-                                       <font>
-                                          <Font name="System Bold" size="11.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblDaThua" text="0" textFill="#ef4444">
-                                       <font>
-                                          <Font name="System Bold" size="24.0" />
-                                       </font>
-                                    </Label>
-                                 </children>
-                              </VBox>
-
-                              <VBox prefHeight="80.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8px;" HBox.hgrow="ALWAYS">
-                                 <padding>
-                                    <Insets bottom="12.0" left="15.0" right="15.0" top="12.0" />
-                                 </padding>
-                                 <children>
-                                    <Label text="TỔNG TIỀN ĐÃ ĐẶT" textFill="#64748b">
-                                       <font>
-                                          <Font name="System Bold" size="11.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblTongTien" text="0 VNĐ" textFill="#f59e0b">
-                                       <font>
-                                          <Font name="System Bold" size="24.0" />
-                                       </font>
-                                    </Label>
-                                 </children>
-                              </VBox>
-                           </children>
-                        </HBox>
-
-                        <VBox minHeight="0.0" spacing="10.0" VBox.vgrow="ALWAYS">
-                           <children>
-                              <Label text="Chi tiết các phiên đã tham gia" textFill="#1e293b">
-                                 <font>
-                                    <Font name="System Bold" size="15.0" />
-                                 </font>
-                              </Label>
-                              <TableView fx:id="tableLichSu" minHeight="0.0" prefHeight="250.0" style="-fx-background-radius: 8px;" VBox.vgrow="ALWAYS">
-                                 <columns>
-                                    <TableColumn fx:id="colSanPham" prefWidth="200.0" text="Sản phẩm" />
-                                    <TableColumn fx:id="colGiaBanDat" prefWidth="140.0" text="Giá bạn đặt" />
-                                    <TableColumn fx:id="colGiaCuoi" prefWidth="140.0" text="Giá cuối" />
-                                    <TableColumn fx:id="colKetQua" prefWidth="140.0" text="Kết quả" />
-                                    <TableColumn fx:id="colThoiGianKetThuc" prefWidth="160.0" text="Thời gian kết thúc" />
-                                    <TableColumn fx:id="colNguoiBan" prefWidth="130.0" text="Người bán" />
-                                 </columns>
-                                 <columnResizePolicy>
-                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-                                 </columnResizePolicy>
-                              </TableView>
-                           </children>
-                        </VBox>
-                     </children>
-                  </VBox>
-
-                  <!-- ======================================================================= -->
-                  <!-- KHUNG 3: VÍ TIỀN CỦA TÔI                                                -->
-                  <!-- ======================================================================= -->
-                  <VBox fx:id="paneSoDu" minHeight="0.0" style="-fx-background-color: #f4f6f9;" visible="false">
-                     <children>
-                        <Label text="Chào mừng quay trở lại!">
-                           <font>
-                              <Font name="System Bold" size="20.0" />
-                           </font>
-                           <VBox.margin>
-                              <Insets left="40.0" top="25.0" />
-                           </VBox.margin>
-                        </Label>
-                        <HBox minHeight="0.0" style="-fx-background-color: #dce1f2; -fx-background-radius: 10px;" VBox.vgrow="ALWAYS">
-                           <VBox.margin>
-                              <Insets bottom="35.0" left="40.0" right="40.0" top="10.0" />
-                           </VBox.margin>
-                           <children>
-                              <VBox prefWidth="520.0" spacing="12.0" style="-fx-background-color: #EAF1F6;">
-                                 <children>
-                                    <Pane prefHeight="15.0" />
-                                    <Label text="💰 VÍ TIỀN CỦA TÔI" textFill="#404753">
-                                       <font>
-                                          <Font name="System Bold" size="22.0" />
-                                       </font>
-                                       <VBox.margin>
-                                          <Insets left="120.0" top="10.0" />
-                                       </VBox.margin>
-                                    </Label>
-
-                                    <HBox spacing="12.0">
-                                       <VBox.margin>
-                                          <Insets left="40.0" top="10.0" />
-                                       </VBox.margin>
-                                       <children>
-                                          <Label prefWidth="145.0" text="Số dư khả dụng :" textFill="#404753">
-                                             <font>
-                                                <Font size="13.0" />
-                                             </font>
-                                             <HBox.margin>
-                                                <Insets top="6.0" />
-                                             </HBox.margin>
-                                          </Label>
-                                          <Label fx:id="lblSoDuKhaDung" prefWidth="175.0" text="0" textFill="#515151">
-                                             <font>
-                                                <Font name="System Bold" size="22.0" />
-                                             </font>
-                                          </Label>
-                                          <Label text="VND">
-                                             <font>
-                                                <Font name="System Bold" size="22.0" />
-                                             </font>
-                                          </Label>
-                                       </children>
-                                    </HBox>
-
-                                    <HBox spacing="12.0">
-                                       <VBox.margin>
-                                          <Insets left="40.0" />
-                                       </VBox.margin>
-                                       <children>
-                                          <Label prefWidth="145.0" text="Tổng tiền đang cọc :" textFill="#404753">
-                                             <font>
-                                                <Font size="13.0" />
-                                             </font>
-                                             <HBox.margin>
-                                                <Insets top="6.0" />
-                                             </HBox.margin>
-                                          </Label>
-                                          <Label prefWidth="175.0" text="0">
-                                             <font>
-                                                <Font name="System Bold" size="22.0" />
-                                             </font>
-                                          </Label>
-                                          <Label text="VND">
-                                             <font>
-                                                <Font name="System Bold" size="22.0" />
-                                             </font>
-                                          </Label>
-                                       </children>
-                                    </HBox>
-
-                                    <Separator opacity="0.17" style="-fx-background-color: #182126;">
-                                       <VBox.margin>
-                                          <Insets left="30.0" right="30.0" />
-                                       </VBox.margin>
-                                    </Separator>
-
-                                    <HBox spacing="12.0">
-                                       <VBox.margin>
-                                          <Insets left="40.0" />
-                                       </VBox.margin>
-                                       <children>
-                                          <Label prefWidth="145.0" text="Tổng số dư :" textFill="#404753">
-                                             <font>
-                                                <Font name="System Bold" size="14.0" />
-                                             </font>
-                                             <HBox.margin>
-                                                <Insets top="6.0" />
-                                             </HBox.margin>
-                                          </Label>
-                                          <Label fx:id="lblTongSoDu" prefWidth="175.0" text="0" textFill="#16d71d">
-                                             <font>
-                                                <Font name="System Bold" size="22.0" />
-                                             </font>
-                                          </Label>
-                                          <Label text="VND">
-                                             <font>
-                                                <Font name="System Bold" size="22.0" />
-                                             </font>
-                                          </Label>
-                                       </children>
-                                    </HBox>
-
-                                    <Label text="NẠP TIỀN">
-                                       <font>
-                                          <Font name="System Bold" size="17.0" />
-                                       </font>
-                                       <VBox.margin>
-                                          <Insets left="40.0" top="20.0" />
-                                       </VBox.margin>
-                                    </Label>
-                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
-                                       <VBox.margin>
-                                          <Insets left="40.0" right="30.0" />
-                                       </VBox.margin>
-                                       <children>
-                                          <Label text="Số tiền :">
-                                             <font>
-                                                <Font size="13.0" />
-                                             </font>
-                                          </Label>
-                                          <TextField fx:id="txtSoTienNap" prefHeight="34.0" promptText="Nhập số tiền muốn nạp" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" HBox.hgrow="ALWAYS" />
-                                          <Button mnemonicParsing="false" onAction="#handleNapTien" prefHeight="36.0" prefWidth="100.0" style="-fx-background-color: #274166; -fx-background-radius: 10PX; -fx-cursor: hand;" text="Nạp tiền" textFill="#eef2ff">
-                                             <font>
-                                                <Font name="System Bold" size="14.0" />
-                                             </font>
-                                          </Button>
-                                       </children>
-                                    </HBox>
-
-                                    <Label text="RÚT TIỀN">
-                                       <font>
-                                          <Font name="System Bold" size="17.0" />
-                                       </font>
-                                       <VBox.margin>
-                                          <Insets left="40.0" top="12.0" />
-                                       </VBox.margin>
-                                    </Label>
-                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
-                                       <VBox.margin>
-                                          <Insets left="40.0" right="30.0" />
-                                       </VBox.margin>
-                                       <children>
-                                          <Label text="Số tiền :">
-                                             <font>
-                                                <Font size="13.0" />
-                                             </font>
-                                          </Label>
-                                          <TextField fx:id="txtSoTienRut" prefHeight="34.0" promptText="Nhập số tiền muốn rút" style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-background-radius: 10px;" HBox.hgrow="ALWAYS" />
-                                          <Button mnemonicParsing="false" onAction="#handleRutTien" prefHeight="36.0" prefWidth="100.0" style="-fx-background-color: #ff2a2a; -fx-background-radius: 10PX; -fx-cursor: hand;" text="Rút tiền" textFill="WHITE">
-                                             <font>
-                                                <Font name="System Bold" size="14.0" />
-                                             </font>
-                                          </Button>
-                                       </children>
-                                    </HBox>
-                                 </children>
-                              </VBox>
-
-                              <VBox minHeight="0.0" style="-fx-background-color: #e6eaef;" HBox.hgrow="ALWAYS">
-                                 <children>
-                                    <Label alignment="CENTER" maxWidth="1.7976931348623157E308" text="LỊCH SỬ GIAO DỊCH" textFill="#404753">
-                                       <font>
-                                          <Font name="System Bold" size="22.0" />
-                                       </font>
-                                       <VBox.margin>
-                                          <Insets top="20.0" />
-                                       </VBox.margin>
-                                    </Label>
-                                    <ListView fx:id="listLichSu" minHeight="0.0" prefHeight="250.0" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 6px;" VBox.vgrow="ALWAYS">
-                                       <VBox.margin>
-                                          <Insets bottom="20.0" left="20.0" right="20.0" top="15.0" />
-                                       </VBox.margin>
-                                    </ListView>
-                                 </children>
-                              </VBox>
-                           </children>
-                        </HBox>
-                     </children>
-                  </VBox>
-
-                  <!-- ======================================================================= -->
-                  <!-- KHUNG 4: QUẢN LÝ NGƯỜI DÙNG (THÔNG TIN & HỎI THAY ĐỔI MẬT KHẨU)         -->
-                  <!-- ======================================================================= -->
-                  <VBox fx:id="paneQuanLyNguoiDung" minHeight="0.0" spacing="20.0" style="-fx-background-color: #f4f6f9;" visible="false">
-                     <padding>
-                        <Insets bottom="25.0" left="40.0" right="40.0" top="25.0" />
-                     </padding>
-                     <children>
-                        <VBox spacing="4.0">
-                           <children>
-                              <Label text="Quản lý người dùng" textFill="#1e293b">
-                                 <font>
-                                    <Font name="System Bold" size="22.0" />
-                                 </font>
-                              </Label>
-                              <Label text="Thông tin chủ tài khoản và cài đặt bảo mật đăng nhập" textFill="#64748b">
-                                 <font>
-                                    <Font size="13.0" />
-                                 </font>
-                              </Label>
-                           </children>
-                        </VBox>
-
-                        <!-- THẺ 1: THÔNG TIN CHỦ TÀI KHOẢN & EMAIL -->
-                        <VBox maxWidth="680.0" spacing="16.0" style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
-                           <padding>
-                              <Insets bottom="22.0" left="25.0" right="25.0" top="22.0" />
-                           </padding>
-                           <children>
-                              <Label text="👤 THÔNG TIN CHỦ TÀI KHOẢN" textFill="#1e293b">
-                                 <font>
-                                    <Font name="System Bold" size="16.0" />
-                                 </font>
-                              </Label>
-                              <Separator />
-                              <GridPane hgap="16.0" vgap="14.0">
-                                 <columnConstraints>
-                                    <ColumnConstraints minWidth="180.0" prefWidth="190.0" />
-                                    <ColumnConstraints hgrow="ALWAYS" />
-                                 </columnConstraints>
-                                 <rowConstraints>
-                                    <RowConstraints />
-                                    <RowConstraints />
-                                    <RowConstraints />
-                                 </rowConstraints>
-                                 <children>
-                                    <Label text="Tên chủ tài khoản:" textFill="#64748b">
-                                       <font>
-                                          <Font size="14.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblTenChuTaiKhoan" text="user" textFill="#0f172a" GridPane.columnIndex="1">
-                                       <font>
-                                          <Font name="System Bold" size="15.0" />
-                                       </font>
-                                    </Label>
-
-                                    <Label text="Địa chỉ email đã đăng ký:" textFill="#64748b" GridPane.rowIndex="1">
-                                       <font>
-                                          <Font size="14.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblEmailDangKy" text="user@uet.vnu.edu.vn" textFill="#2563eb" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                                       <font>
-                                          <Font name="System Bold" size="15.0" />
-                                       </font>
-                                    </Label>
-
-                                    <Label text="Vai trò tài khoản:" textFill="#64748b" GridPane.rowIndex="2">
-                                       <font>
-                                          <Font size="14.0" />
-                                       </font>
-                                    </Label>
-                                    <Label fx:id="lblVaiTroTaiKhoan" text="Bidder" textFill="#16a34a" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                                       <font>
-                                          <Font name="System Bold" size="14.0" />
-                                       </font>
-                                    </Label>
-                                 </children>
-                              </GridPane>
-                           </children>
-                        </VBox>
-
-                        <!-- THẺ 2: LỰA CHỌN HỎI THAY ĐỔI MẬT KHẨU -->
-                        <VBox maxWidth="680.0" spacing="16.0" style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
-                           <padding>
-                              <Insets bottom="22.0" left="25.0" right="25.0" top="22.0" />
-                           </padding>
-                           <children>
-                              <HBox alignment="CENTER_LEFT" spacing="15.0">
-                                 <children>
-                                    <VBox spacing="3.0">
-                                       <children>
-                                          <Label text="🔒 Bạn có muốn thay đổi mật khẩu không?" textFill="#1e293b">
-                                             <font>
-                                                <Font name="System Bold" size="16.0" />
-                                             </font>
-                                          </Label>
-                                          <Label text="Cập nhật mật khẩu mới để tăng cường bảo mật cho tài khoản đấu giá" textFill="#64748b">
-                                             <font>
-                                                <Font size="12.5" />
-                                             </font>
-                                          </Label>
-                                       </children>
-                                    </VBox>
-                                    <Region HBox.hgrow="ALWAYS" />
-                                    <Button fx:id="btnHoiDoiMatKhau" mnemonicParsing="false" onAction="#handleHienFormDoiMatKhau" style="-fx-background-color: #274166; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Thay đổi mật khẩu" />
-                                 </children>
-                              </HBox>
-
-                              <!-- Form nhập mật khẩu (ẩn mặc định, mở ra khi người dùng chọn thay đổi mật khẩu) -->
-                              <VBox fx:id="boxFormDoiMatKhau" spacing="12.0" visible="false">
-                                 <children>
                                     <Separator />
-                                    <VBox spacing="5.0">
+                                    <GridPane hgap="16.0" vgap="14.0">
+                                       <columnConstraints>
+                                          <ColumnConstraints minWidth="180.0" prefWidth="190.0" />
+                                          <ColumnConstraints hgrow="ALWAYS" />
+                                       </columnConstraints>
+                                       <rowConstraints>
+                                          <RowConstraints />
+                                          <RowConstraints />
+                                          <RowConstraints />
+                                       </rowConstraints>
                                        <children>
-                                          <Label text="Mật khẩu hiện tại:" textFill="#475569">
+                                          <Label text="Tên chủ tài khoản:" textFill="#64748b">
+                                             <font>
+                                                <Font size="14.0" />
+                                             </font>
+                                          </Label>
+                                          <Label fx:id="lblTenChuTaiKhoan" text="user" textFill="#0f172a" GridPane.columnIndex="1">
+                                             <font>
+                                                <Font name="System Bold" size="15.0" />
+                                             </font>
+                                          </Label>
+
+                                          <Label text="Địa chỉ email đã đăng ký:" textFill="#64748b" GridPane.rowIndex="1">
+                                             <font>
+                                                <Font size="14.0" />
+                                             </font>
+                                          </Label>
+                                          <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                             <children>
+                                                <Label fx:id="lblEmailDangKy" text="user@uet.vnu.edu.vn" textFill="#2563eb">
+                                                   <font>
+                                                      <Font name="System Bold" size="15.0" />
+                                                   </font>
+                                                </Label>
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Button fx:id="btnHoiCapNhatEmail" mnemonicParsing="false" onAction="#handleHienFormCapNhatEmail" style="-fx-background-color: #e0f2fe; -fx-text-fill: #0369a1; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 5 12; -fx-font-weight: bold;" text="Cập nhật email" />
+                                             </children>
+                                          </HBox>
+
+                                          <Label text="Vai trò tài khoản:" textFill="#64748b" GridPane.rowIndex="2">
+                                             <font>
+                                                <Font size="14.0" />
+                                             </font>
+                                          </Label>
+                                          <Label fx:id="lblVaiTroTaiKhoan" text="Bidder" textFill="#16a34a" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                                             <font>
+                                                <Font name="System Bold" size="14.0" />
+                                             </font>
+                                          </Label>
+                                       </children>
+                                    </GridPane>
+
+                                    <VBox fx:id="boxFormCapNhatEmail" spacing="10.0" visible="false">
+                                       <children>
+                                          <Separator />
+                                          <Label text="Nhập địa chỉ email mới:" textFill="#475569">
                                              <font>
                                                 <Font name="System Bold" size="13.0" />
                                              </font>
                                           </Label>
-                                          <PasswordField fx:id="txtOldPassword" prefHeight="38.0" promptText="Nhập mật khẩu đang sử dụng..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <children>
+                                                <TextField fx:id="txtNewEmail" onAction="#handleCapNhatEmail" prefHeight="36.0" promptText="Ví dụ: tenban@vnu.edu.vn" style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" HBox.hgrow="ALWAYS" />
+                                                <Button mnemonicParsing="false" onAction="#handleHuyCapNhatEmail" style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 14; -fx-font-weight: bold;" text="Hủy" />
+                                                <Button fx:id="btnLuuEmail" mnemonicParsing="false" onAction="#handleCapNhatEmail" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 16; -fx-font-weight: bold;" text="Lưu email" />
+                                             </children>
+                                          </HBox>
                                        </children>
                                     </VBox>
+                                 </children>
+                              </VBox>
 
-                                    <VBox spacing="5.0">
+                              <!-- THẺ 2: LỰA CHỌN HỎI THAY ĐỔI MẬT KHẨU -->
+                              <VBox maxWidth="680.0" spacing="16.0" style="-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
+                                 <padding>
+                                    <Insets bottom="22.0" left="25.0" right="25.0" top="22.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="15.0">
                                        <children>
-                                          <Label text="Mật khẩu mới:" textFill="#475569">
-                                             <font>
-                                                <Font name="System Bold" size="13.0" />
-                                             </font>
-                                          </Label>
-                                          <PasswordField fx:id="txtNewPassword" prefHeight="38.0" promptText="Nhập mật khẩu mới (tối thiểu 4 ký tự)..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                          <VBox spacing="3.0">
+                                             <children>
+                                                <Label text="🔒 Bạn có muốn thay đổi mật khẩu không?" textFill="#1e293b">
+                                                   <font>
+                                                      <Font name="System Bold" size="16.0" />
+                                                   </font>
+                                                </Label>
+                                                <Label text="Cập nhật mật khẩu mới để tăng cường bảo mật cho tài khoản đấu giá" textFill="#64748b">
+                                                   <font>
+                                                      <Font size="12.5" />
+                                                   </font>
+                                                </Label>
+                                             </children>
+                                          </VBox>
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnHoiDoiMatKhau" mnemonicParsing="false" onAction="#handleHienFormDoiMatKhau" style="-fx-background-color: #274166; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Thay đổi mật khẩu" />
                                        </children>
-                                    </VBox>
+                                    </HBox>
 
-                                    <VBox spacing="5.0">
+                                    <VBox fx:id="boxFormDoiMatKhau" spacing="12.0" visible="false">
                                        <children>
-                                          <Label text="Xác nhận mật khẩu mới:" textFill="#475569">
-                                             <font>
-                                                <Font name="System Bold" size="13.0" />
-                                             </font>
-                                          </Label>
-                                          <PasswordField fx:id="txtConfirmPassword" prefHeight="38.0" promptText="Nhập lại mật khẩu mới..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                          <Separator />
+                                          <VBox spacing="5.0">
+                                             <children>
+                                                <Label text="Mật khẩu hiện tại:" textFill="#475569">
+                                                   <font>
+                                                      <Font name="System Bold" size="13.0" />
+                                                   </font>
+                                                </Label>
+                                                <PasswordField fx:id="txtOldPassword" prefHeight="38.0" promptText="Nhập mật khẩu đang sử dụng..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                             </children>
+                                          </VBox>
+
+                                          <VBox spacing="5.0">
+                                             <children>
+                                                <Label text="Mật khẩu mới:" textFill="#475569">
+                                                   <font>
+                                                      <Font name="System Bold" size="13.0" />
+                                                   </font>
+                                                </Label>
+                                                <PasswordField fx:id="txtNewPassword" prefHeight="38.0" promptText="Nhập mật khẩu mới (tối thiểu 4 ký tự)..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                             </children>
+                                          </VBox>
+
+                                          <VBox spacing="5.0">
+                                             <children>
+                                                <Label text="Xác nhận mật khẩu mới:" textFill="#475569">
+                                                   <font>
+                                                      <Font name="System Bold" size="13.0" />
+                                                   </font>
+                                                </Label>
+                                                <PasswordField fx:id="txtConfirmPassword" prefHeight="38.0" promptText="Nhập lại mật khẩu mới..." style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;" />
+                                             </children>
+                                          </VBox>
+
+                                          <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                                             <padding>
+                                                <Insets top="6.0" />
+                                             </padding>
+                                             <children>
+                                                <Button mnemonicParsing="false" onAction="#handleHuyDoiMatKhau" style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Không, giữ nguyên" />
+                                                <Button mnemonicParsing="false" onAction="#handleDoiMatKhau" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Lưu mật khẩu mới" />
+                                             </children>
+                                          </HBox>
                                        </children>
                                     </VBox>
+                                 </children>
+                              </VBox>
+                           </children>
+                        </VBox>
 
-                                    <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                        <!-- ======================================================================= -->
+                        <!-- KHUNG 5: CỬA SỔ POPUP QR ĐÈ LÊN TRÊN MÀN HÌNH VÍ TIỀN                   -->
+                        <!-- ======================================================================= -->
+                        <StackPane fx:id="paneXacNhanNapTien" style="-fx-background-color: rgba(15, 23, 42, 0.55);" visible="false">
+                           <children>
+                              <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="450.0" spacing="12.0" style="-fx-background-color: #EAF1F6; -fx-border-color: #cbd5e1; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 22 28;">
+                                 <children>
+                                    <Label text="XÁC NHẬN CHUYỂN KHOẢN QR" textFill="#1E293B">
+                                       <font>
+                                          <Font name="System Bold" size="18.0" />
+                                       </font>
+                                    </Label>
+
+                                    <ImageView fitHeight="195.0" fitWidth="195.0" pickOnBounds="true" preserveRatio="true">
+                                       <image>
+                                          <Image url="@tknh.png" />
+                                       </image>
+                                    </ImageView>
+
+                                    <Label fx:id="lblSoTienNapQR" text="Số tiền nạp : 0 VND" textFill="#16a34a">
+                                       <font>
+                                          <Font name="System Bold" size="15.0" />
+                                       </font>
+                                    </Label>
+
+                                    <Label fx:id="lblNoiDungQR" text="NOI DUNG CHUYEN KHOAN : user chuyen khoan" textFill="#ef4444">
+                                       <font>
+                                          <Font name="System Bold" size="12.0" />
+                                       </font>
+                                    </Label>
+
+                                    <GridPane hgap="12.0" style="-fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 10 14;" vgap="6.0">
+                                       <columnConstraints>
+                                          <ColumnConstraints minWidth="145.0" prefWidth="150.0" />
+                                          <ColumnConstraints hgrow="ALWAYS" />
+                                       </columnConstraints>
+                                       <rowConstraints>
+                                          <RowConstraints />
+                                          <RowConstraints />
+                                          <RowConstraints />
+                                       </rowConstraints>
+                                       <children>
+                                          <Label text="Tài khoản nhận:" textFill="#64748b" />
+                                          <Label fx:id="lblTaiKhoan" text="User" textFill="#0f172a" GridPane.columnIndex="1" />
+
+                                          <Label text="Số tiền chuyển khoản:" textFill="#64748b" GridPane.rowIndex="1" />
+                                          <Label fx:id="lblSoTienChuyenKhoan" text="0 VNĐ" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                                          <Label text="Nội dung chuyển khoản:" textFill="#64748b" GridPane.rowIndex="2" />
+                                          <Label fx:id="lblNoiDungCK" text="user chuyen khoan" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                       </children>
+                                    </GridPane>
+
+                                    <HBox alignment="CENTER" spacing="12.0">
                                        <padding>
-                                          <Insets top="6.0" />
+                                          <Insets top="4.0" />
                                        </padding>
                                        <children>
-                                          <Button mnemonicParsing="false" onAction="#handleHuyDoiMatKhau" style="-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Không, giữ nguyên" />
-                                          <Button mnemonicParsing="false" onAction="#handleDoiMatKhau" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Lưu mật khẩu mới" />
+                                          <Button mnemonicParsing="false" onAction="#handleXacNhanChuyenKhoan" style="-fx-background-color: #274166; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Xác nhận đã chuyển khoản" />
+                                          <Button mnemonicParsing="false" onAction="#handleQuayVe" style="-fx-background-color: #64748b; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Quay về" />
                                        </children>
                                     </HBox>
                                  </children>
                               </VBox>
                            </children>
-                        </VBox>
-                     </children>
-                  </VBox>
+                        </StackPane>
 
-                  <!-- ======================================================================= -->
-                  <!-- KHUNG 5: CỬA SỔ POPUP QR ĐÈ LÊN TRÊN MÀN HÌNH VÍ TIỀN                   -->
-                  <!-- ======================================================================= -->
-                  <StackPane fx:id="paneXacNhanNapTien" style="-fx-background-color: rgba(15, 23, 42, 0.55);" visible="false">
-                     <children>
-                        <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="450.0" spacing="12.0" style="-fx-background-color: #EAF1F6; -fx-border-color: #cbd5e1; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 22 28; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.35), 24, 0, 0, 8);">
-                           <children>
-                              <Label text="XÁC NHẬN CHUYỂN KHOẢN QR" textFill="#1E293B">
-                                 <font>
-                                    <Font name="System Bold" size="18.0" />
-                                 </font>
-                              </Label>
-
-                              <ImageView fitHeight="195.0" fitWidth="195.0" pickOnBounds="true" preserveRatio="true">
-                                 <image>
-                                    <Image url="@tknh.png" />
-                                 </image>
-                              </ImageView>
-
-                              <Label fx:id="lblSoTienNapQR" text="Số tiền nạp : 0 VND" textFill="#16a34a">
-                                 <font>
-                                    <Font name="System Bold" size="15.0" />
-                                 </font>
-                              </Label>
-
-                              <Label fx:id="lblNoiDungQR" text="NOI DUNG CHUYEN KHOAN : user chuyen khoan" textFill="#ef4444">
-                                 <font>
-                                    <Font name="System Bold" size="12.0" />
-                                 </font>
-                              </Label>
-
-                              <GridPane hgap="12.0" style="-fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 10 14;" vgap="6.0">
-                                 <columnConstraints>
-                                    <ColumnConstraints minWidth="145.0" prefWidth="150.0" />
-                                    <ColumnConstraints hgrow="ALWAYS" />
-                                 </columnConstraints>
-                                 <rowConstraints>
-                                    <RowConstraints />
-                                    <RowConstraints />
-                                    <RowConstraints />
-                                 </rowConstraints>
-                                 <children>
-                                    <Label text="Tài khoản nhận:" textFill="#64748b" />
-                                    <Label fx:id="lblTaiKhoan" text="User" textFill="#0f172a" GridPane.columnIndex="1" />
-
-                                    <Label text="Số tiền chuyển khoản:" textFill="#64748b" GridPane.rowIndex="1" />
-                                    <Label fx:id="lblSoTienChuyenKhoan" text="0 VNĐ" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-
-                                    <Label text="Nội dung chuyển khoản:" textFill="#64748b" GridPane.rowIndex="2" />
-                                    <Label fx:id="lblNoiDungCK" text="user chuyen khoan" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                                 </children>
-                              </GridPane>
-
-                              <HBox alignment="CENTER" spacing="12.0">
-                                 <padding>
-                                    <Insets top="4.0" />
-                                 </padding>
-                                 <children>
-                                    <Button mnemonicParsing="false" onAction="#handleXacNhanChuyenKhoan" style="-fx-background-color: #274166; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Xác nhận đã chuyển khoản" />
-                                    <Button mnemonicParsing="false" onAction="#handleQuayVe" style="-fx-background-color: #64748b; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 9 18; -fx-font-weight: bold;" text="Quay về" />
-                                 </children>
-                              </HBox>
-                           </children>
-                        </VBox>
                      </children>
                   </StackPane>
-
                </children>
-            </StackPane>
-         </children>
-      </VBox>
+            </VBox>
+         </center>
+      </BorderPane>
    </center>
 </BorderPane>

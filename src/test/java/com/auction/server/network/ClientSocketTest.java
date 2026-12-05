@@ -196,5 +196,47 @@ class ClientSocketTest {
                 serverExecutor.shutdownNow();
             }
         }
+
+        @Test
+        @DisplayName("resetInstance không bị deadlock khi listenerThread đang chờ dữ liệu từ server")
+        void resetInstance_whileListenerBlockedInReadLine_doesNotDeadlock() throws Exception {
+            CountDownLatch serverAccepted = new CountDownLatch(1);
+            CountDownLatch releaseServer = new CountDownLatch(1);
+            ExecutorService serverExecutor = Executors.newSingleThreadExecutor();
+
+            try (ServerSocket serverSocket = new ServerSocket(0)) {
+                int port = serverSocket.getLocalPort();
+                Future<?> serverFuture = serverExecutor.submit(() -> {
+                    try (Socket accepted = serverSocket.accept()) {
+                        serverAccepted.countDown();
+                        releaseServer.await(5, TimeUnit.SECONDS);
+                    } catch (Exception ignored) {
+                    }
+                });
+
+                ClientSocket clientSocket = ClientSocket.getInstance();
+                clientSocket.connect("localhost", port);
+
+                assertTrue(serverAccepted.await(2, TimeUnit.SECONDS));
+                assertTrue(clientSocket.isConnectedTo("localhost", port));
+
+                // Đợi listenerThread vào trạng thái blocked trên readLine() rồi gọi resetInstance() trên thread riêng
+                Thread.sleep(100);
+                ExecutorService resetExec = Executors.newSingleThreadExecutor();
+                try {
+                    Future<?> closeTask = resetExec.submit(ClientSocket::resetInstance);
+                    closeTask.get(2, TimeUnit.SECONDS);
+                } finally {
+                    resetExec.shutdownNow();
+                }
+
+                assertFalse(clientSocket.isConnected());
+                releaseServer.countDown();
+                serverFuture.get(2, TimeUnit.SECONDS);
+            } finally {
+                releaseServer.countDown();
+                serverExecutor.shutdownNow();
+            }
+        }
     }
 }

@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" style="-fx-background-color: white;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.LoginController">
+<HBox stylesheets="@style.css" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" style="-fx-background-color: white;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.LoginController">
     <children>
         <!-- PHẦN BÊN TRÁI: Banner thương hiệu UET -->
         <VBox alignment="CENTER" prefWidth="450.0" spacing="20.0" style="-fx-background-color: #0d5cbe;">
@@ -135,7 +135,7 @@
                             </children>
                         </VBox>
 
-                        <Button fx:id="loginButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng nhập">
+                        <Button fx:id="loginButton" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng nhập">
                             <font>
                                 <Font name="System Bold" size="14.0" />
                             </font>
@@ -241,7 +241,7 @@
                             </children>
                         </VBox>
 
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng ký">
+                        <Button fx:id="registerButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng ký">
                             <font>
                                 <Font name="System Bold" size="14.0" />
                             </font>
