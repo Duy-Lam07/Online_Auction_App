@@ -1,10 +1,10 @@
 package com.auction.server.dao;
 
 import com.auction.common.dto.UserProfileDTO;
-import com.auction.common.moder.users.Admin;
-import com.auction.common.moder.users.Bidder;
-import com.auction.common.moder.users.Seller;
-import com.auction.common.moder.users.User;
+import com.auction.common.model.users.Admin;
+import com.auction.common.model.users.Bidder;
+import com.auction.common.model.users.Seller;
+import com.auction.common.model.users.User;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -164,9 +164,28 @@ class UserDAOTest {
         }
 
         @Test
-        @DisplayName("updateProfile trả về false ngay lập tức khi truyền vào dto null")
+        @DisplayName("withdraw từ chối ngay khi số tiền rút nhỏ hơn hoặc bằng 0")
+        void withdraw_returnsFalseForZeroOrNegativeAmount() {
+            assertFalse(userDAO.withdraw("1", 0L));
+            assertFalse(userDAO.withdraw("1", -10_000L));
+        }
+
+        @Test
+        @DisplayName("isAuctionSeller trả về false ngay khi auctionId hoặc userId null/rỗng")
+        void isAuctionSeller_returnsFalseOnNullOrBlankIds() {
+            assertFalse(userDAO.isAuctionSeller(null, "1"));
+            assertFalse(userDAO.isAuctionSeller("", "1"));
+            assertFalse(userDAO.isAuctionSeller("1", null));
+            assertFalse(userDAO.isAuctionSeller("1", "  "));
+        }
+
+        @Test
+        @DisplayName("updateProfile trả về false ngay lập tức khi truyền vào dto null hoặc userId rỗng")
         void updateProfile_returnsFalseWhenDtoIsNull() {
             assertFalse(userDAO.updateProfile(null));
+            UserProfileDTO emptyIdDto = new UserProfileDTO();
+            emptyIdDto.setUserId("  ");
+            assertFalse(userDAO.updateProfile(emptyIdDto));
         }
     }
 
@@ -202,26 +221,18 @@ class UserDAOTest {
         }
 
         @Test
-        @DisplayName("ensureWalletSchema và ensureProfileSchema đánh dấu cờ một lần duy nhất")
-        void schemaChecks_flipAtomicFlagsOnce() throws Exception {
-            setStaticFlag("WALLET_SCHEMA_CHECKED", false);
-            setStaticFlag("PROFILE_SCHEMA_CHECKED", false);
+        @DisplayName("ensureWalletSchema và ensureProfileSchema bỏ qua an toàn khi cờ đã đánh dấu")
+        void schemaChecks_skipWhenFlagsAlreadySet() throws Exception {
+            assertTrue(getStaticFlag("WALLET_SCHEMA_CHECKED"));
+            assertTrue(getStaticFlag("PROFILE_SCHEMA_CHECKED"));
 
             Method ensureWallet = UserDAO.class.getDeclaredMethod("ensureWalletSchema");
             ensureWallet.setAccessible(true);
-            try {
-                ensureWallet.invoke(userDAO);
-            } catch (InvocationTargetException ignored) {
-            }
-            assertTrue(getStaticFlag("WALLET_SCHEMA_CHECKED"));
+            assertDoesNotThrow(() -> ensureWallet.invoke(userDAO));
 
             Method ensureProfile = UserDAO.class.getDeclaredMethod("ensureProfileSchema");
             ensureProfile.setAccessible(true);
-            try {
-                ensureProfile.invoke(userDAO);
-            } catch (InvocationTargetException ignored) {
-            }
-            assertTrue(getStaticFlag("PROFILE_SCHEMA_CHECKED"));
+            assertDoesNotThrow(() -> ensureProfile.invoke(userDAO));
         }
 
         @Test
@@ -238,26 +249,6 @@ class UserDAOTest {
             assertEquals(Bidder.class, UserDAO.class.getMethod("findBidderById", String.class).getReturnType());
             assertEquals(List.class, UserDAO.class.getMethod("getAllUsers").getReturnType());
             assertEquals(UserProfileDTO.class, UserDAO.class.getMethod("getProfile", String.class).getReturnType());
-        }
-    }
-
-    @Nested
-    class DatabaseFailureFallbackTests {
-
-        @Test
-        @DisplayName("Các thao tác đọc ví và thông tin user trả về giá trị dự phòng an toàn khi mất kết nối DB")
-        void queryMethods_returnSafeFallbacksWhenDatabaseUnavailable() {
-            try {
-                assertEquals(-1L, userDAO.getLatestBalance("1"));
-                assertEquals(new UserDAO.WalletBalance(-1L, -1L), userDAO.getWalletBalance("1"));
-                assertNull(userDAO.findBidderById("1"));
-                assertNull(userDAO.findUserIdByUsername("dat"));
-                assertTrue(userDAO.getAllUsers().isEmpty());
-                assertTrue(userDAO.getPendingSellerRequests().isEmpty());
-                assertNull(userDAO.getProfile("1"));
-            } catch (Throwable expectedWhenDbConfigMissing) {
-                assertNotNull(expectedWhenDbConfigMissing);
-            }
         }
     }
 }

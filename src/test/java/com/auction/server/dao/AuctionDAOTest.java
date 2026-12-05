@@ -4,8 +4,9 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.moder.auctions.AuctionStatus;
+import com.auction.common.dto.UserBidHistoryDTO;
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,11 @@ class AuctionDAOTest {
 
         @Override
         public List<BidHistoryPoint> findBidHistoryByAuctionId(String auctionId) {
+            return List.of();
+        }
+
+        @Override
+        public List<UserBidHistoryDTO> findUserBidHistory(String userId) {
             return List.of();
         }
 
@@ -186,6 +192,16 @@ class AuctionDAOTest {
         public String getStartTimeByItemId(int itemId) {
             return null;
         }
+
+        @Override
+        public boolean approvePendingAuction(String auctionId, String itemId) {
+            return false;
+        }
+
+        @Override
+        public boolean rejectPendingAuction(String auctionId, String itemId) {
+            return false;
+        }
     }
 
     @Nested
@@ -262,12 +278,12 @@ class AuctionDAOTest {
     class InterfaceContractTests {
 
         @Test
-        @DisplayName("AuctionDAO là interface và khai báo đầy đủ 32 phương thức nghiệp vụ")
+        @DisplayName("AuctionDAO là interface và khai báo đầy đủ 35 phương thức nghiệp vụ")
         void auctionDAO_isInterfaceWithExpectedMethodSignatures() throws NoSuchMethodException {
             assertTrue(AuctionDAO.class.isInterface());
 
             Method[] declaredMethods = AuctionDAO.class.getDeclaredMethods();
-            assertEquals(32, declaredMethods.length);
+            assertEquals(35, declaredMethods.length);
 
             assertNotNull(AuctionDAO.class.getMethod("createAuction", Auction.class, String.class));
             assertNotNull(AuctionDAO.class.getMethod("createAuction", Auction.class, String.class, double.class));

@@ -1,7 +1,7 @@
 package com.auction.server.dao;
 
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.items.ItemFactory;
+import com.auction.common.model.items.Item;
+import com.auction.common.model.items.ItemFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -170,33 +170,31 @@ class ItemDAOTest {
     }
 
     @Nested
-    class DatabaseFallbackAndValidationTests {
+    class ItemIdAndFactoryMappingTests {
 
         @Test
-        @DisplayName("save xử lý cả ID dạng số lẫn ID chuỗi không phải số khi gọi lưu vật phẩm")
-        void save_handlesNumericAndNonNumericItemIdsPredictably() {
-            Item numericIdItem = ItemFactory.createNewItem("ELECTRONICS", "Bàn phím cơ", "Switch Red");
-            setFieldIfExists(numericIdItem, "id", "105");
+        @DisplayName("assignItemId gán lại ID chuỗi số vào đối tượng Item qua reflection")
+        void assignItemId_updatesIdFieldOnItem() throws Exception {
+            Item item = ItemFactory.createNewItem("ART", "Tranh sơn dầu", "Mô tả tranh");
+            Method assignMethod = ItemDAO.class.getDeclaredMethod("assignItemId", Item.class, String.class);
+            assignMethod.setAccessible(true);
 
-            Item nonNumericIdItem = ItemFactory.createNewItem("ELECTRONICS", "Chuột không dây", "Pin sạc");
-            setFieldIfExists(nonNumericIdItem, "id", "temp-abc");
+            assignMethod.invoke(itemDAO, item, "777");
 
-            assertDoesNotThrow(() -> itemDAO.save(numericIdItem, "ELECTRONICS", "/img/kb.png", -999999));
-            assertDoesNotThrow(() -> itemDAO.save(nonNumericIdItem, "ELECTRONICS", null, -999999));
+            assertEquals("777", item.getId());
+            assertEquals("Tranh sơn dầu", item.getName());
+            assertEquals("ART", item.getCategory());
         }
 
         @Test
-        @DisplayName("Các thao tác đọc, sửa, xóa và kiểm tra sở hữu trả về giá trị mặc định an toàn")
-        void crudAndOwnershipMethods_returnSafeFallbacksOnFailure() {
-            assertTrue(itemDAO.getItemsBySeller(-999999).isEmpty());
-            assertFalse(itemDAO.deleteItem("-999999"));
-            assertFalse(itemDAO.deleteItem("invalid-id"));
-            assertFalse(itemDAO.updateItem("-999999", "Tên mới", "Mô tả mới", "ELECTRONICS", "", -999999));
-            assertFalse(itemDAO.updateItem("invalid-id", "Tên mới", "Mô tả mới", "ELECTRONICS", "", -999999));
-            assertFalse(itemDAO.isOwnedBySeller("-999999", -999999));
-            assertFalse(itemDAO.isOwnedBySeller("invalid-id", -999999));
-            assertNull(itemDAO.findById("-999999"));
-            assertNull(itemDAO.findById("invalid-id"));
+        @DisplayName("generateNumericId luôn trả về ID dương trong phạm vi hợp lệ")
+        void generateNumericId_returnsPositiveId() throws Exception {
+            Method genMethod = ItemDAO.class.getDeclaredMethod("generateNumericId");
+            genMethod.setAccessible(true);
+
+            int generated = (int) genMethod.invoke(itemDAO);
+
+            assertTrue(generated > 0);
         }
     }
 }

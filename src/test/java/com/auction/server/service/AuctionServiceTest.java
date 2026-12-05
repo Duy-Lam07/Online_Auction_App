@@ -4,11 +4,12 @@ import com.auction.common.dto.AuctionSummary;
 import com.auction.common.dto.BidHistoryPoint;
 import com.auction.common.dto.DashboardStatsDTO;
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.moder.auctions.AuctionStatus;
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.items.ItemFactory;
-import com.auction.common.moder.users.Bidder;
+import com.auction.common.dto.UserBidHistoryDTO;
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
+import com.auction.common.model.items.Item;
+import com.auction.common.model.items.ItemFactory;
+import com.auction.common.model.users.Bidder;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.UserDAO;
 import org.junit.jupiter.api.BeforeAll;
@@ -123,6 +124,11 @@ class AuctionServiceTest {
         }
 
         @Override
+        public List<UserBidHistoryDTO> findUserBidHistory(String userId) {
+            return new ArrayList<>();
+        }
+
+        @Override
         public void markAsPaid(String auctionId) {
             paidAuctionIds.add(auctionId);
         }
@@ -222,6 +228,16 @@ class AuctionServiceTest {
         public String getStartTimeByItemId(int itemId) {
             return null;
         }
+
+        @Override
+        public boolean approvePendingAuction(String auctionId, String itemId) {
+            return false;
+        }
+
+        @Override
+        public boolean rejectPendingAuction(String auctionId, String itemId) {
+            return false;
+        }
     }
 
     static class StubUserDAO extends UserDAO {
@@ -230,6 +246,11 @@ class AuctionServiceTest {
         final List<String> lockedCalls = new ArrayList<>();
         final List<String> releasedCalls = new ArrayList<>();
         boolean failLockFunds = false;
+
+        @Override
+        public boolean isAuctionSeller(String auctionId, String userId) {
+            return false;
+        }
 
         @Override
         public Bidder findBidderById(String bidderId) {
@@ -469,7 +490,7 @@ class AuctionServiceTest {
             userDAO.balances.put("b-1", 150_000L);
             IllegalArgumentException lowBalEx = assertThrows(IllegalArgumentException.class,
                     () -> auctionService.placeBid("auc-1", "b-1", 200_000));
-            assertEquals("Số dư không đủ để đặt giá", lowBalEx.getMessage());
+            assertEquals("Số dư không đủ để đặt giá.", lowBalEx.getMessage());
 
             userDAO.balances.put("b-1", 500_000L);
             userDAO.failLockFunds = true;

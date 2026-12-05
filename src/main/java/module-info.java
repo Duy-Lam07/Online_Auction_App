@@ -9,6 +9,7 @@ module com.example.demo2 {
 
     opens com.auction.client.controller to javafx.fxml, com.google.gson, javafx.base;
     opens com.auction.client.controller.temp to javafx.fxml, javafx.base;
+    opens com.auction.client.microservice to com.google.gson;
     opens com.auction.client to javafx.fxml;
 
     opens com.auction.common.dto to com.google.gson, javafx.base;

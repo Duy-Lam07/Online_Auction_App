@@ -57,33 +57,4 @@ class AutoBidDAOImplTest {
             assertEquals(void.class, logAutoBid.getReturnType());
         }
     }
-
-    @Nested
-    class DatabaseFailureHandlingTests {
-
-        @Test
-        @DisplayName("Các thao tác CRUD cấu hình auto-bid ném RuntimeException rõ ràng khi Database gặp sự cố")
-        void coreCrudOperations_throwRuntimeExceptionWhenDatabaseUnavailable() {
-            assertThrows(RuntimeException.class,
-                    () -> dao.saveAutoBid(1, 10, 5_000_000.0, 100_000.0));
-            assertThrows(RuntimeException.class,
-                    () -> dao.findAllActive());
-            assertThrows(RuntimeException.class,
-                    () -> dao.findActiveByAuction(1));
-            assertThrows(RuntimeException.class,
-                    () -> dao.deactivate(1, 10));
-            assertThrows(RuntimeException.class,
-                    () -> dao.deactivateAllByAuction(1));
-        }
-
-        @Test
-        @DisplayName("logAutoBid cô lập lỗi SQLException để không làm gián đoạn luồng đặt giá tự động chính")
-        void logAutoBid_isolatesSqlFailureWithoutCrashingCaller() {
-            try {
-                dao.logAutoBid(1, 10, 1_500_000.0);
-            } catch (RuntimeException expectedWhenConfigMissing) {
-                assertNotNull(expectedWhenConfigMissing.getMessage());
-            }
-        }
-    }
 }

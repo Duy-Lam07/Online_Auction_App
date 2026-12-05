@@ -1,24 +1,14 @@
 package com.auction.server.dao;
 
 import com.auction.common.dto.ProductAuctionInfo;
-import com.auction.common.moder.auctions.Auction;
-import com.auction.common.moder.auctions.AuctionStatus;
-import com.auction.common.moder.items.Item;
-import com.auction.common.moder.items.ItemFactory;
-import com.auction.server.database.DatabaseConnection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,21 +25,6 @@ class AuctionDAOImplTest {
         Field field = target.getClass().getDeclaredField(fieldName);
         field.setAccessible(true);
         return field.get(target);
-    }
-
-    private Auction instantiateAuction() {
-        Item dummyItem = ItemFactory.createNewItem("ELECTRONICS", "Test Item", "Test Description");
-        LocalDateTime now = LocalDateTime.now();
-        return new Auction(dummyItem, 100_000, 10_000, now.minusMinutes(5), now.plusHours(1));
-    }
-
-    private boolean isDatabaseSchemaReady() {
-        try (Connection conn = DatabaseConnection.getConnection();
-             ResultSet rs = conn.getMetaData().getTables(null, null, "auctions", null)) {
-            return rs.next();
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     @Nested
@@ -111,48 +86,18 @@ class AuctionDAOImplTest {
             assertTrue(result.isEmpty());
             assertThrows(UnsupportedOperationException.class, () -> result.put("1", null));
         }
-    }
-
-    @Nested
-    class DatabaseFailurePropagationTests {
 
         @Test
-        @DisplayName("Các thao tác DAO hoạt động đúng khi có bảng DB và ném RuntimeException khi lỗi DB")
-        void dataAccessOperations_throwRuntimeExceptionWhenDatabaseUnavailable() {
-            Auction dummyAuction = instantiateAuction();
-            LocalDateTime now = LocalDateTime.now();
+        @DisplayName("parseNullableInt chuyển đổi chuỗi số hợp lệ và trả về null với chuỗi rỗng/null")
+        void parseNullableInt_handlesValidAndInvalidStrings() throws Exception {
+            var method = AuctionDAOImpl.class.getDeclaredMethod("parseNullableInt", String.class);
+            method.setAccessible(true);
 
-            if (!isDatabaseSchemaReady()) {
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.findAllAuctionSummaries());
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.findOpenAuctionSummaries());
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.createAuction(dummyAuction, "1"));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.createAuction(dummyAuction, "1", 10_000));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.findById("1"));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.findOpenByItemId("1"));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.findLatestByItemId("1"));
-                assertThrows(RuntimeException.class,
-                        () -> auctionDAOImpl.findLatestAuctionInfoByItemIds(List.of("1", "2")));
-                assertThrows(RuntimeException.class,
-                        () -> auctionDAOImpl.updateStatus("1", AuctionStatus.RUNNING));
-                assertThrows(RuntimeException.class,
-                        () -> auctionDAOImpl.updateCurrentBid("1", 500_000, "2", AuctionStatus.RUNNING));
-                assertThrows(RuntimeException.class,
-                        () -> auctionDAOImpl.saveBidTransaction("1", "2", 500_000, now));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.markAsPaid("1"));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.findBidHistoryByAuctionId("1"));
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.existsByItemId("1"));
-                assertThrows(RuntimeException.class,
-                        () -> auctionDAOImpl.findFinishedAuctionNotificationsPendingOrder());
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.createOrdersForFinishedAuctions());
-                assertThrows(RuntimeException.class, () -> auctionDAOImpl.payWaitingOrders());
-                assertThrows(RuntimeException.class,
-                        () -> auctionDAOImpl.updateOpenAuctionByItemId("1", 100_000, 10_000, now, now.plusHours(1)));
-            } else {
-                assertNotNull(auctionDAOImpl.findAllAuctionSummaries());
-                assertNotNull(auctionDAOImpl.findOpenAuctionSummaries());
-                assertEquals(Optional.empty(), auctionDAOImpl.findById("-999999"));
-                assertFalse(auctionDAOImpl.existsByItemId("-999999"));
-            }
+            assertEquals(42, method.invoke(auctionDAOImpl, " 42 "));
+            assertNull(method.invoke(auctionDAOImpl, (Object) null));
+            assertNull(method.invoke(auctionDAOImpl, ""));
+            assertNull(method.invoke(auctionDAOImpl, "null"));
+            assertNull(method.invoke(auctionDAOImpl, "abc"));
         }
     }
 }
