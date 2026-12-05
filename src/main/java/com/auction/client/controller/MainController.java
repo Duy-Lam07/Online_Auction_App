@@ -25,11 +25,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -44,10 +40,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
-import javafx.stage.Stage;
 import javafx.stage.Window;
 
-import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.URL;
 import java.text.DecimalFormat;
@@ -66,11 +60,21 @@ import java.util.function.Consumer;
 
 public class MainController implements Initializable {
 
-    // ================= 1. KHUNG CHÍNH & MENU BÊN TRÁI =================
+    public static final String TAB_AUCTIONS = "AUCTIONS";
+    public static final String TAB_HISTORY = "HISTORY";
+    public static final String TAB_WALLET = "WALLET";
+    public static final String TAB_PROFILE = "PROFILE";
+
+    private static final String SIDEBAR_INACTIVE_STYLE =
+            "-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-cursor: hand; -fx-font-weight: normal; -fx-background-radius: 8;";
+    private static final String SIDEBAR_ACTIVE_STYLE =
+            "-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 8;";
+
     @FXML private BorderPane mainLayout;
     @FXML private VBox contentArea;
     @FXML private Button accButton;
 
+    @FXML private Button btnTrangChu;
     @FXML private Button btnDanhSachDauGia;
     @FXML private Button btnDangSanPham;
     @FXML private Button btnLichSu;
@@ -78,19 +82,16 @@ public class MainController implements Initializable {
     @FXML private Button btnQuanLyNguoiDung;
     @FXML private Button btnLogout;
 
-    // 3 Label thống kê ở góc dưới bên trái sidebar
     @FXML private Label lblTongSanPham;
     @FXML private Label lblTongNguoiDung;
     @FXML private Label lblTongPhienDauGia;
 
-    // Các khung con nằm bên trong StackPane
     @FXML private Pane paneDanhSachDauGia;
     @FXML private Pane paneLichSuDauGia;
     @FXML private Pane paneSoDu;
     @FXML private Pane paneQuanLyNguoiDung;
     @FXML private Pane paneXacNhanNapTien;
 
-    // ================= 2. GIAO DIỆN DANH SÁCH ĐẤU GIÁ =================
     @FXML private ImageView imgBannerProduct;
     @FXML private Label lblBannerProductName;
     @FXML private Label lblBannerCurrentBid;
@@ -103,7 +104,6 @@ public class MainController implements Initializable {
     @FXML private TableColumn<AuctionSummary, String> colStatus;
     @FXML private TableColumn<AuctionSummary, String> colAction;
 
-    // ================= 3. GIAO DIỆN LỊCH SỬ ĐẤU GIÁ =================
     @FXML private TextField searchHistoryField;
     @FXML private Button btnRefreshHistory;
     @FXML private Label lblTongPhien;
@@ -118,21 +118,18 @@ public class MainController implements Initializable {
     @FXML private TableColumn<UserBidHistoryRow, String> colThoiGianKetThuc;
     @FXML private TableColumn<UserBidHistoryRow, String> colNguoiBan;
 
-    // ================= 4. GIAO DIỆN VÍ & SỐ DƯ =================
     @FXML private Label lblSoDuKhaDung;
     @FXML private Label lblTongSoDu;
     @FXML private TextField txtSoTienNap;
     @FXML private TextField txtSoTienRut;
     @FXML private ListView<String> listLichSu;
 
-    // ================= 5. GIAO DIỆN POPUP XÁC NHẬN QR NẠP TIỀN =================
     @FXML private Label lblTaiKhoan;
     @FXML private Label lblNoiDungCK;
     @FXML private Label lblSoTienChuyenKhoan;
     @FXML private Label lblSoTienNapQR;
     @FXML private Label lblNoiDungQR;
 
-    // ================= 6. GIAO DIỆN QUẢN LÝ NGƯỜI DÙNG & ĐỔI MẬT KHẨU =================
     @FXML private Label lblTenChuTaiKhoan;
     @FXML private Label lblEmailDangKy;
     @FXML private Label lblVaiTroTaiKhoan;
@@ -167,6 +164,11 @@ public class MainController implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         if (mainLayout != null) {
             mainLayout.getProperties().put("controller", this);
+            mainLayout.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                if (oldScene != null && newScene == null) {
+                    unregisterNotificationListener();
+                }
+            });
         }
 
         bindVisibilityToManaged(paneDanhSachDauGia);
@@ -184,18 +186,39 @@ public class MainController implements Initializable {
         registerNotificationListener();
         startTableStatusTimer();
 
-        loadLiveData();
-        loadHistoryData();
-        updateWalletUI();
-        updateSidebarStats();
+        openInitialTab(TAB_AUCTIONS);
+    }
 
-        openDanhSachDauGiaTab();
+    public void openInitialTab(String tabName) {
+        if (TAB_HISTORY.equalsIgnoreCase(tabName) && !isAdmin()) {
+            showLichSu(null);
+        } else if (TAB_WALLET.equalsIgnoreCase(tabName)) {
+            showNapTien(null);
+        } else if (TAB_PROFILE.equalsIgnoreCase(tabName)) {
+            showQuanLyNguoiDung(null);
+        } else {
+            openDanhSachDauGiaTab();
+        }
     }
 
     private void startTableStatusTimer() {
         stopTableStatusTimer();
         tableRefreshTimer = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> {
             if (tableLiveAuctions != null && paneDanhSachDauGia != null && paneDanhSachDauGia.isVisible()) {
+                LocalDateTime now = LocalDateTime.now();
+                boolean removedExpired = tableLiveAuctions.getItems().removeIf(a -> isAuctionEndedOrExpired(a, now));
+
+                if (removedExpired) {
+                    if (tableLiveAuctions.getItems().isEmpty()) {
+                        if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có phiên đang diễn ra");
+                        if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
+                        if (imgBannerProduct != null) imgBannerProduct.setImage(null);
+                    } else if (tableLiveAuctions.getSelectionModel().getSelectedItem() == null) {
+                        AuctionSummary first = tableLiveAuctions.getItems().get(0);
+                        tableLiveAuctions.getSelectionModel().select(first);
+                        updateBanner(first);
+                    }
+                }
                 tableLiveAuctions.refresh();
             }
         }));
@@ -210,7 +233,22 @@ public class MainController implements Initializable {
         }
     }
 
-    // ================= THÔNG TIN USER & SESSION =================
+    private boolean isAuctionEndedOrExpired(AuctionSummary a, LocalDateTime now) {
+        if (a == null) return true;
+        String st = a.getStatus() != null ? a.getStatus().trim() : "";
+        boolean endedStatus = "FINISHED".equalsIgnoreCase(st)
+                || "CLOSED".equalsIgnoreCase(st)
+                || "PAID".equalsIgnoreCase(st)
+                || "CANCELED".equalsIgnoreCase(st)
+                || "EXPIRED".equalsIgnoreCase(st)
+                || "ENDED".equalsIgnoreCase(st)
+                || "Đã kết thúc".equalsIgnoreCase(st)
+                || "Đã hủy".equalsIgnoreCase(st);
+        if (endedStatus) return true;
+
+        LocalDateTime end = parseDateTime(a.getEndTime());
+        return end != null && !end.isAfter(now);
+    }
 
     private User getCurrentUser() {
         return UserSession.getInstance().getCurrentUser();
@@ -273,8 +311,6 @@ public class MainController implements Initializable {
         }
     }
 
-    // ================= LẮNG NGHE REALTIME & THÔNG BÁO TỪ SERVER =================
-
     private void registerNotificationListener() {
         unregisterNotificationListener();
 
@@ -309,6 +345,26 @@ public class MainController implements Initializable {
                         );
                     } catch (NumberFormatException ignored) {
                     }
+                }
+                return;
+            }
+
+            if (message.startsWith("AUTOBID_STOPPED:")) {
+                String[] parts = message.split(":", 3);
+                if (parts.length >= 3) {
+                    String itemId = parts[1];
+                    String reason = parts[2];
+                    String productName = allAuctionsCache.stream()
+                            .filter(a -> itemId.equals(String.valueOf(a.getItemId())))
+                            .map(AuctionSummary::getItemName)
+                            .findFirst()
+                            .orElse("sản phẩm #" + itemId);
+
+                    showAlert(
+                            Alert.AlertType.INFORMATION,
+                            "Auto-Bid đã dừng",
+                            "[" + productName + "] " + reason
+                    );
                 }
                 return;
             }
@@ -463,16 +519,14 @@ public class MainController implements Initializable {
         shownAuctionResultDialogs.clear();
     }
 
-    // ================= PHÂN QUYỀN BIDDER / SELLER =================
-
     private void setupRolePermissions() {
-        if (isBidder()) {
+        if (isAdmin()) {
+            hideSidebarButton(btnLichSu);
+        }
+        if (!isSeller()) {
             hideSidebarButton(btnDangSanPham);
-        } else if (isSeller()) {
-            // Seller vẫn có thể đấu giá sản phẩm của người khác nên giữ lại Lịch sử và Nạp/Rút tiền
-            if (btnNapTien != null) {
-                btnNapTien.setText("💰 Ví & Nạp/Rút");
-            }
+        } else if (btnNapTien != null) {
+            btnNapTien.setText("💰 Ví & Nạp/Rút");
         }
     }
 
@@ -483,9 +537,9 @@ public class MainController implements Initializable {
         }
     }
 
-    private boolean isBidder() {
+    private boolean isAdmin() {
         String role = getCurrentRole();
-        return role != null && "BIDDER".equalsIgnoreCase(role.trim());
+        return role != null && "ADMIN".equalsIgnoreCase(role.trim());
     }
 
     private boolean isSeller() {
@@ -534,15 +588,7 @@ public class MainController implements Initializable {
     private long countActiveFromCache() {
         LocalDateTime now = LocalDateTime.now();
         return allAuctionsCache.stream()
-                .filter(a -> {
-                    LocalDateTime end = parseDateTime(a.getEndTime());
-                    String status = a.getStatus() != null ? a.getStatus() : "";
-                    boolean notEnded = !"FINISHED".equalsIgnoreCase(status)
-                            && !"CLOSED".equalsIgnoreCase(status)
-                            && !"PAID".equalsIgnoreCase(status)
-                            && !"Đã kết thúc".equalsIgnoreCase(status);
-                    return notEnded && (end == null || end.isAfter(now));
-                })
+                .filter(a -> !isAuctionEndedOrExpired(a, now))
                 .count();
     }
 
@@ -560,7 +606,15 @@ public class MainController implements Initializable {
         if (paneXacNhanNapTien != null) paneXacNhanNapTien.setVisible(false);
     }
 
-    // ================= ĐIỀU HƯỚNG MENU =================
+    @FXML
+    public void handleGoHome(ActionEvent event) {
+        unregisterNotificationListener();
+        SceneNavigator.switchToFullScreen(
+                event,
+                SceneNavigator.VIEW_HOME,
+                SceneNavigator.APP_NAME + " - Trang chủ"
+        );
+    }
 
     @FXML
     public void showDanhSachDauGia(ActionEvent event) {
@@ -582,11 +636,19 @@ public class MainController implements Initializable {
             return;
         }
         unregisterNotificationListener();
-        switchScene(event, "/com/auction/view/seller_product.fxml", "AuctionUET - Quản lý sản phẩm bán");
+        SceneNavigator.switchToFullScreen(
+                event,
+                SceneNavigator.VIEW_SELLER_PRODUCT,
+                SceneNavigator.APP_NAME + " - Quản lý sản phẩm bán"
+        );
     }
 
     @FXML
     public void showLichSu(ActionEvent event) {
+        if (isAdmin()) {
+            openDanhSachDauGiaTab();
+            return;
+        }
         setActiveButton(btnLichSu);
         loadHistoryData();
         updateUserInfo();
@@ -627,48 +689,21 @@ public class MainController implements Initializable {
     @FXML
     public void handleLogOut(ActionEvent event) {
         unregisterNotificationListener();
-        UserSession.getInstance().cleanUserSession();
-
-        try {
-            URL url = getClass().getResource("/com/auction/view/login.fxml");
-            if (url == null) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi đăng xuất", "Không thể tải giao diện đăng nhập");
-                return;
-            }
-            Parent root = FXMLLoader.load(url);
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-
-            stage.setMaximized(false);
-            stage.setResizable(true);
-            stage.setScene(new Scene(root, 900, 600));
-            stage.setWidth(900);
-            stage.setHeight(600);
-            stage.setTitle("AuctionUET - Đăng nhập");
-            stage.centerOnScreen();
-            stage.setResizable(false);
-            stage.show();
-        } catch (IOException e) {
-            e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Lỗi đăng xuất", "Không thể tải giao diện đăng nhập");
-        }
+        SceneNavigator.switchToLogin(event);
     }
 
     private void setActiveButton(Button selectedButton) {
-        String defaultStyle = "-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;";
-        String activeStyle  = "-fx-background-color: #38bdf8; -fx-text-fill: #0f172a; -fx-cursor: hand; -fx-font-weight: bold;";
-
-        if (btnDanhSachDauGia != null) btnDanhSachDauGia.setStyle(defaultStyle);
-        if (btnDangSanPham != null) btnDangSanPham.setStyle(defaultStyle);
-        if (btnLichSu != null) btnLichSu.setStyle(defaultStyle);
-        if (btnNapTien != null) btnNapTien.setStyle(defaultStyle);
-        if (btnQuanLyNguoiDung != null) btnQuanLyNguoiDung.setStyle(defaultStyle);
+        if (btnTrangChu != null) btnTrangChu.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnDanhSachDauGia != null) btnDanhSachDauGia.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnDangSanPham != null) btnDangSanPham.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnLichSu != null) btnLichSu.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnNapTien != null) btnNapTien.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnQuanLyNguoiDung != null) btnQuanLyNguoiDung.setStyle(SIDEBAR_INACTIVE_STYLE);
 
         if (selectedButton != null) {
-            selectedButton.setStyle(activeStyle);
+            selectedButton.setStyle(SIDEBAR_ACTIVE_STYLE);
         }
     }
-
-    // ================= LOGIC QUẢN LÝ NGƯỜI DÙNG & ĐỒNG BỘ VÍ =================
 
     private void fetchUserProfileFromServer() {
         User currentUser = getCurrentUser();
@@ -895,8 +930,6 @@ public class MainController implements Initializable {
         if (boxFormDoiMatKhau != null) boxFormDoiMatKhau.setVisible(false);
     }
 
-    // ================= LOGIC DANH SÁCH ĐẤU GIÁ =================
-
     private void setupLiveAuctionsTable() {
         if (tableLiveAuctions == null) return;
 
@@ -915,8 +948,7 @@ public class MainController implements Initializable {
             if ("CANCELED".equalsIgnoreCase(status)) {
                 return new SimpleStringProperty("Đã hủy");
             }
-            if ("FINISHED".equalsIgnoreCase(status) || "CLOSED".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status)
-                    || "Đã kết thúc".equalsIgnoreCase(status) || (end != null && !end.isAfter(now))) {
+            if (isAuctionEndedOrExpired(a, now)) {
                 return new SimpleStringProperty("Hết giờ");
             }
             if (start != null && now.isBefore(start)) {
@@ -942,13 +974,13 @@ public class MainController implements Initializable {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
-                    if (empty || getIndex() >= getTableView().getItems().size()) {
+                    if (empty || getIndex() >= getTableView().getItems().size() || isAdmin()) {
                         setGraphic(null);
                         return;
                     }
 
                     btn.setText("Xem / Đặt giá →");
-                    btn.setStyle("-fx-background-color: #3b82f6; -fx-text-fill: white; -fx-background-radius: 4; -fx-cursor: hand; -fx-font-weight: bold;");
+                    btn.setStyle("-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-weight: bold;");
                     setGraphic(btn);
                 }
             });
@@ -964,11 +996,9 @@ public class MainController implements Initializable {
         String st = auction.getStatus() != null ? auction.getStatus() : "";
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime start = parseDateTime(auction.getStartTime());
-        LocalDateTime end = parseDateTime(auction.getEndTime());
 
         if ("CANCELED".equalsIgnoreCase(st)) return "Đã hủy";
-        if ("FINISHED".equalsIgnoreCase(st) || "CLOSED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st)
-                || "Đã kết thúc".equalsIgnoreCase(st) || (end != null && !end.isAfter(now))) {
+        if (isAuctionEndedOrExpired(auction, now)) {
             return "Đã kết thúc";
         }
         if (start != null && now.isBefore(start)) {
@@ -997,6 +1027,10 @@ public class MainController implements Initializable {
                 if (res == null || !res.isSuccess()) {
                     System.err.println("[MainController] GET_ALL_AUCTIONS thất bại: "
                             + (res != null ? res.getMessage() : "response null"));
+                    Platform.runLater(() -> {
+                        if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có phiên đang diễn ra");
+                        if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
+                    });
                     return;
                 }
 
@@ -1005,7 +1039,10 @@ public class MainController implements Initializable {
                     List<AuctionSummary> list = gson.fromJson(res.getData(), listType);
                     if (list == null) list = new ArrayList<>();
 
+                    LocalDateTime now = LocalDateTime.now();
                     List<AuctionSummary> approvedList = new ArrayList<>();
+                    List<AuctionSummary> liveList = new ArrayList<>();
+
                     for (AuctionSummary a : list) {
                         String st = a.getStatus() != null ? a.getStatus() : "";
                         if ("PENDING".equalsIgnoreCase(st)
@@ -1014,29 +1051,17 @@ public class MainController implements Initializable {
                             continue;
                         }
                         approvedList.add(a);
-                    }
 
-                    LocalDateTime now = LocalDateTime.now();
-                    List<AuctionSummary> liveList = new ArrayList<>();
-                    for (AuctionSummary a : approvedList) {
-                        LocalDateTime end = parseDateTime(a.getEndTime());
-                        String st = a.getStatus() != null ? a.getStatus() : "";
-                        boolean ended = "FINISHED".equalsIgnoreCase(st)
-                                || "CLOSED".equalsIgnoreCase(st)
-                                || "PAID".equalsIgnoreCase(st)
-                                || "Đã kết thúc".equalsIgnoreCase(st);
-                        if (!ended && (end == null || end.isAfter(now))) {
+                        if (!isAuctionEndedOrExpired(a, now)) {
                             liveList.add(a);
                         }
                     }
-
-                    List<AuctionSummary> displayList = liveList.isEmpty() ? approvedList : liveList;
 
                     Platform.runLater(() -> {
                         allAuctionsCache.clear();
                         allAuctionsCache.addAll(approvedList);
 
-                        ObservableList<AuctionSummary> obsList = FXCollections.observableArrayList(displayList);
+                        ObservableList<AuctionSummary> obsList = FXCollections.observableArrayList(liveList);
                         tableLiveAuctions.setItems(obsList);
                         tableLiveAuctions.refresh();
 
@@ -1053,7 +1078,7 @@ public class MainController implements Initializable {
                             tableLiveAuctions.getSelectionModel().select(targetToSelect);
                             updateBanner(targetToSelect);
                         } else {
-                            if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có sản phẩm");
+                            if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có phiên đang diễn ra");
                             if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
                             if (imgBannerProduct != null) imgBannerProduct.setImage(null);
                         }
@@ -1061,7 +1086,10 @@ public class MainController implements Initializable {
                 }
             } catch (Exception e) {
                 System.err.println("[MainController] Lỗi tải danh sách phiên đấu giá: " + e.getMessage());
-                e.printStackTrace();
+                Platform.runLater(() -> {
+                    if (lblBannerProductName != null) lblBannerProductName.setText("Chưa có phiên đang diễn ra");
+                    if (lblBannerCurrentBid != null) lblBannerCurrentBid.setText("--");
+                });
             }
         });
     }
@@ -1079,39 +1107,24 @@ public class MainController implements Initializable {
 
     @FXML
     public void handleOpenPlaceBid(ActionEvent event) {
-        AuctionSummary selectedAuction = tableLiveAuctions != null ? tableLiveAuctions.getSelectionModel().getSelectedItem() : null;
+        if (isAdmin()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Tài khoản Quản trị viên (Admin) không được phép tham gia đấu giá!");
+            return;
+        }
+        AuctionSummary selectedAuction = tableLiveAuctions != null
+                ? tableLiveAuctions.getSelectionModel().getSelectedItem() : null;
         if (selectedAuction == null) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm trong bảng để xem/đặt giá!");
             return;
         }
-        try {
-            URL url = getClass().getResource("/com/auction/view/auction_detail.fxml");
-            if (url == null) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi", "Không tìm thấy giao diện: /com/auction/view/auction_detail.fxml");
-                return;
-            }
-            unregisterNotificationListener();
-
-            FXMLLoader loader = new FXMLLoader(url);
-            Parent root = loader.load();
-
-            AuctionDetailController controller = loader.getController();
-            if (controller != null) {
-                controller.setAuction(selectedAuction);
-            }
-
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setResizable(true);
-            stage.setTitle("AuctionUET - Chi tiết & Phòng đấu giá");
-            stage.getScene().setRoot(root);
-            stage.setMaximized(true);
-        } catch (Exception e) {
-            e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Lỗi chuyển cảnh", "Không thể nạp màn hình chi tiết đấu giá!");
-        }
+        unregisterNotificationListener();
+        SceneNavigator.<AuctionDetailController>switchToFullScreen(
+                event,
+                SceneNavigator.VIEW_AUCTION_DETAIL,
+                SceneNavigator.APP_NAME + " - Chi tiết & Phòng đấu giá",
+                controller -> controller.setAuction(selectedAuction)
+        );
     }
-
-    // ================= LOGIC LỊCH SỬ ĐẤU GIÁ =================
 
     private void setupHistoryTable() {
         if (tableLichSu == null) return;
@@ -1220,8 +1233,6 @@ public class MainController implements Initializable {
         if (lblDaThua != null) lblDaThua.setText(String.valueOf(lostCount));
         if (lblTongTien != null) lblTongTien.setText(formatter.format(totalBidAmount) + " VNĐ");
     }
-
-    // ================= LOGIC VÍ TIỀN & POPUP QR NẠP/RÚT =================
 
     @FXML
     public void handleNapTien(ActionEvent event) {
@@ -1473,27 +1484,6 @@ public class MainController implements Initializable {
 
                 Platform.runLater(() -> listLichSu.getItems().setAll(items));
             });
-        }
-    }
-
-    // ================= HÀM HỖ TRỢ CHUNG =================
-
-    private void switchScene(ActionEvent event, String fxmlPath, String title) {
-        try {
-            URL url = getClass().getResource(fxmlPath);
-            if (url == null) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi", "Không tìm thấy giao diện: " + fxmlPath);
-                return;
-            }
-            Parent root = FXMLLoader.load(url);
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setResizable(true);
-            stage.setTitle(title);
-            stage.getScene().setRoot(root);
-            stage.setMaximized(true);
-        } catch (Exception e) {
-            e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Lỗi chuyển màn hình", "Không thể mở " + fxmlPath);
         }
     }
 

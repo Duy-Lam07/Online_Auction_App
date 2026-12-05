@@ -1,11 +1,15 @@
 package com.auction.server.runtime;
 
+import java.time.ZoneId;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
+import com.auction.common.model.auctions.Auction;
+import com.auction.common.model.auctions.AuctionStatus;
 import com.auction.common.model.users.User;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.UserDAO;
@@ -79,72 +83,126 @@ public class BackgroundSyncService {
 
     private void syncSession(AuctionSession session) {
         try {
-            if (!session.isRunning()) {
+            AuctionSession.SyncSnapshot snapshot = session.getSyncSnapshot();
+            if (!snapshot.running()) {
                 return;
             }
 
-            if (System.currentTimeMillis() < session.getEndTimeMillis()) {
-                if (session.isDirty()) {
-                    boolean isSynced = auctionDAO.syncBidFromSession(
-                            session.getItemId(),
-                            session.getCurrentHighestBid(),
-                            session.getLeadingBidderId()
-                    );
+            int itemId = session.getItemId();
+            long now = System.currentTimeMillis();
 
+            if (now < snapshot.endTimeMillis()) {
+                if (snapshot.dirty()) {
+                    boolean isSynced = auctionDAO.syncBidFromSession(
+                            itemId,
+                            snapshot.currentHighestBid(),
+                            snapshot.leadingBidderId()
+                    );
                     if (isSynced) {
-                        session.markClean();
+                        session.markCleanIfVersion(snapshot.version());
                     }
+                } else {
+                    reconcileCleanSessionFromDb(session, snapshot);
                 }
                 return;
             }
 
-            long endTimestamp = auctionDAO.findEndTime(session.getItemId());
+            long endTimestamp = normalizeTimestampMillis(auctionDAO.findEndTime(itemId));
             // Nếu endTimestamp < 0 (DB đã chuyển sang FINISHED/CANCELLED trước đó) hoặc đã quá giờ kết thúc => đóng session trong RAM
-            if (endTimestamp < 0 || (endTimestamp > 0 && System.currentTimeMillis() > endTimestamp)) {
-                if (endTimestamp > 0 && session.isDirty()) {
-                    auctionDAO.syncBidFromSession(
-                            session.getItemId(),
-                            session.getCurrentHighestBid(),
-                            session.getLeadingBidderId()
+            if (endTimestamp < 0 || (endTimestamp > 0 && now > endTimestamp)) {
+                AuctionSession.SyncSnapshot latestSnapshot = session.getSyncSnapshot();
+                if (endTimestamp > 0 && latestSnapshot.dirty()) {
+                    boolean synced = auctionDAO.syncBidFromSession(
+                            itemId,
+                            latestSnapshot.currentHighestBid(),
+                            latestSnapshot.leadingBidderId()
                     );
-                    session.markClean();
+                    if (synced) {
+                        session.markCleanIfVersion(latestSnapshot.version());
+                    }
                 }
                 closeExpiredSession(session);
                 return;
             }
 
-            if (!session.isDirty()) {
+            // Trường hợp DB đã gia hạn endTime lớn hơn snapshot RAM
+            if (endTimestamp > snapshot.endTimeMillis()) {
+                session.syncFromDatabase(
+                        snapshot.currentHighestBid(),
+                        snapshot.leadingBidderId(),
+                        snapshot.leadingBidderUsername(),
+                        endTimestamp
+                );
+            }
+
+            AuctionSession.SyncSnapshot latestSnapshot = session.getSyncSnapshot();
+            if (!latestSnapshot.dirty()) {
                 return;
             }
 
             boolean synced = auctionDAO.syncBidFromSession(
-                    session.getItemId(),
-                    session.getCurrentHighestBid(),
-                    session.getLeadingBidderId()
+                    itemId,
+                    latestSnapshot.currentHighestBid(),
+                    latestSnapshot.leadingBidderId()
             );
             if (synced) {
-                session.markClean();
-                System.out.println("Đã đồng bộ item " + session.getItemId() + " lên database");
+                session.markCleanIfVersion(latestSnapshot.version());
+                System.out.println("Đã đồng bộ item " + itemId + " lên database");
             }
         } catch (Exception e) {
             System.out.println("Lỗi đồng bộ item lên database: " + session.getItemId());
         }
     }
 
+    private void reconcileCleanSessionFromDb(AuctionSession session, AuctionSession.SyncSnapshot snapshot) {
+        try {
+            Optional<Auction> latestOpt = auctionDAO.findLatestByItemId(String.valueOf(session.getItemId()));
+            if (latestOpt.isEmpty()) {
+                return;
+            }
+
+            Auction latest = latestOpt.get();
+            AuctionStatus status = latest.getStatus();
+            if (status != null
+                    && status != AuctionStatus.RUNNING
+                    && status != AuctionStatus.OPEN
+                    && status != AuctionStatus.PENDING) {
+                closeExpiredSession(session);
+                return;
+            }
+
+            double dbBid = latest.getCurrentHighestBid();
+            String dbLeaderId = latest.getLeadingBidder() != null ? latest.getLeadingBidder().getId() : null;
+            String dbLeaderUsername = latest.getLeadingBidder() != null ? latest.getLeadingBidder().getUsername() : null;
+            long dbEndTimeMillis = latest.getEndTime() != null
+                    ? latest.getEndTime().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    : snapshot.endTimeMillis();
+
+            if (dbBid > snapshot.currentHighestBid() || dbEndTimeMillis != snapshot.endTimeMillis()) {
+                session.syncFromDatabase(dbBid, dbLeaderId, dbLeaderUsername, dbEndTimeMillis);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void closeExpiredSession(AuctionSession session) {
-        if (!session.isRunning()) {
+        if (!session.tryBeginClosing()) {
             return;
         }
 
         int itemId = session.getItemId();
         String auctionId = auctionDAO.findAuctionIdByItemId(itemId);
 
+        AuctionSession.SyncSnapshot finalSnapshot = session.getSyncSnapshot();
         session.closeAuction();
 
-        String winnerId = session.getLeadingBidderId();
-        String winner = session.getLeadingBidderUsername();
+        String winnerId = finalSnapshot.leadingBidderId();
+        String winner = finalSnapshot.leadingBidderUsername();
 
-        auctionDAO.syncBidFromSession(itemId, session.getCurrentHighestBid(), winnerId);
+        boolean synced = auctionDAO.syncBidFromSession(itemId, finalSnapshot.currentHighestBid(), winnerId);
+        if (synced) {
+            session.markCleanIfVersion(finalSnapshot.version());
+        }
         System.out.println("Đã đóng phiên đấu giá item " + itemId + " - Người thắng: " + winner);
 
         finishExpiredAuctionsAndPayOrders();
@@ -213,5 +271,12 @@ public class BackgroundSyncService {
             }
         });
         return true;
+    }
+
+    private static long normalizeTimestampMillis(long timestamp) {
+        if (timestamp > 0 && timestamp < 10_000_000_000L) {
+            return timestamp * 1000L;
+        }
+        return timestamp;
     }
 }

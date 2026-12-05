@@ -1,20 +1,32 @@
 package com.auction.client.controller;
 
+import com.auction.client.session.UserSession;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.function.Consumer;
 
 public class SceneNavigator {
+
+    public static final String APP_NAME = "THE CURATOR";
+    public static final String VIEW_LOGIN = "/com/auction/view/login.fxml";
+    public static final String VIEW_HOME = "/com/auction/view/home.fxml";
+    public static final String VIEW_MAIN = "/com/auction/view/main.fxml";
+    public static final String VIEW_AUCTION_DETAIL = "/com/auction/view/auction_detail.fxml";
+    public static final String VIEW_SELLER_PRODUCT = "/com/auction/view/seller_product.fxml";
+    public static final String VIEW_ADMIN = "/com/auction/view/dau-gia.fxml";
 
     public static void bindEscapeAction(Node nodeInScene, Runnable onEscape) {
         if (nodeInScene == null || onEscape == null) return;
@@ -45,61 +57,100 @@ public class SceneNavigator {
         });
     }
 
-    // Dùng khi chuyển sang các màn hình chính (Main, Seller, Chi tiết đấu giá, Admin)
     public static void switchToFullScreen(Event event, String fxmlPath, String title) {
+        switchToFullScreen(event, fxmlPath, title, null);
+    }
+
+    public static <T> void switchToFullScreen(Event event, String fxmlPath, String title, Consumer<T> controllerSetup) {
+        Stage stage = resolveStage(event);
+        if (stage == null) return;
+        switchToFullScreen(stage, fxmlPath, title, controllerSetup);
+    }
+
+    public static <T> void switchToFullScreen(Stage stage, String fxmlPath, String title, Consumer<T> controllerSetup) {
+        if (stage == null) return;
         try {
             URL url = SceneNavigator.class.getResource(fxmlPath);
             if (url == null) {
-                System.err.println("Không tìm thấy FXML: " + fxmlPath);
+                showErrorAlert(stage, "Lỗi giao diện", "Không tìm thấy file FXML: " + fxmlPath);
                 return;
             }
 
-            Parent root = FXMLLoader.load(url);
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            FXMLLoader loader = new FXMLLoader(url);
+            Parent root = loader.load();
 
-            // 1. Bắt buộc mở khóa resizable TRƯỚC khi phóng to
+            T controller = loader.getController();
+            if (controller != null && controllerSetup != null) {
+                controllerSetup.accept(controller);
+            }
+
             stage.setResizable(true);
             stage.setTitle(title);
 
-            // 2. Nếu đã ở màn hình lớn thì chỉ thay ruột (setRoot) để không bị co giật khung
-            if (stage.getScene() != null && stage.getWidth() > 950) {
+            if (stage.getScene() != null) {
                 stage.getScene().setRoot(root);
             } else {
                 stage.setScene(new Scene(root));
             }
 
-            // 3. Reset và ép phóng to toàn màn hình
-            stage.setMaximized(false);
-            stage.setMaximized(true);
+            if (!stage.isMaximized()) {
+                stage.setMaximized(true);
+            }
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
+            showErrorAlert(stage, "Lỗi chuyển màn hình", "Không thể mở " + fxmlPath + ": " + e.getMessage());
         }
     }
 
-    // Dùng khi Đăng xuất quay về màn Đăng nhập (cố định 900x600)
     public static void switchToLogin(Event event) {
-        try {
-            URL url = SceneNavigator.class.getResource("/com/auction/view/login.fxml");
-            Parent root = FXMLLoader.load(url);
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        UserSession.getInstance().cleanUserSession();
+        Stage stage = resolveStage(event);
+        if (stage == null) return;
 
-            // 1. Tắt phóng to và mở khóa tạm để Windows cho phép thu nhỏ về 900x600
+        try {
+            URL url = SceneNavigator.class.getResource(VIEW_LOGIN);
+            if (url == null) {
+                showErrorAlert(stage, "Lỗi đăng xuất", "Không tìm thấy giao diện đăng nhập!");
+                return;
+            }
+
+            Parent root = FXMLLoader.load(url);
+            stage.setFullScreen(false);
             stage.setMaximized(false);
             stage.setResizable(true);
 
-            // 2. Gán lại Scene đăng nhập chuẩn kích thước
             stage.setScene(new Scene(root, 900, 600));
             stage.setWidth(900);
             stage.setHeight(600);
-            stage.setTitle("AuctionUET - Đăng nhập");
+            stage.setTitle(APP_NAME + " - Đăng nhập");
             stage.centerOnScreen();
-
-            // 3. Khóa cố định lại sau cùng
             stage.setResizable(false);
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
+            showErrorAlert(stage, "Lỗi đăng xuất", "Không thể tải giao diện đăng nhập!");
         }
+    }
+
+    private static Stage resolveStage(Event event) {
+        if (event != null && event.getSource() instanceof Node node && node.getScene() != null) {
+            Window window = node.getScene().getWindow();
+            if (window instanceof Stage stage) {
+                return stage;
+            }
+        }
+        return null;
+    }
+
+    private static void showErrorAlert(Window owner, String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        if (owner != null) {
+            alert.initOwner(owner);
+        }
+        alert.showAndWait();
     }
 }

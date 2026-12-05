@@ -12,6 +12,16 @@ interface AuctionObserver {
 }
 
 public class AuctionSession {
+    public record SyncSnapshot(
+            double currentHighestBid,
+            String leadingBidderId,
+            String leadingBidderUsername,
+            long endTimeMillis,
+            boolean running,
+            boolean dirty,
+            long version
+    ) {}
+
     private final String sessionId;
     private final int itemId;
     private final List<AuctionObserver> observers = new ArrayList<>();
@@ -20,7 +30,9 @@ public class AuctionSession {
     private String leadingBidderUsername;
     private String leadingBidderId;
     private boolean running;
+    private boolean closing;
     private boolean dirty;
+    private long stateVersion;
 
     private long endTimeMillis;
     private static final long EXTENSION_THRESHOLD = 60 * 1000L;
@@ -30,11 +42,20 @@ public class AuctionSession {
         this.sessionId = sessionId;
         this.itemId = itemId;
         this.currentHighestBid = startingBid;
-        this.endTimeMillis = endTimeMillis;
+        this.endTimeMillis = normalizeTimestampMillis(endTimeMillis);
         this.leadingBidderUsername = "NONE";
         this.leadingBidderId = null;
         this.running = true;
+        this.closing = false;
         this.dirty = false;
+        this.stateVersion = 0L;
+    }
+
+    private static long normalizeTimestampMillis(long timestamp) {
+        if (timestamp > 0 && timestamp < 10_000_000_000L) {
+            return timestamp * 1000L;
+        }
+        return timestamp;
     }
 
     public synchronized void restoreLeadingBidder(String bidderId, String bidderUsername) {
@@ -42,6 +63,12 @@ public class AuctionSession {
             this.leadingBidderId = bidderId;
             this.leadingBidderUsername = (bidderUsername == null || bidderUsername.isBlank()) ? "ANON" : bidderUsername;
         }
+    }
+
+    public synchronized void markClosedFromDb() {
+        this.running = false;
+        this.closing = false;
+        this.dirty = false;
     }
 
     public String getSessionId() {
@@ -69,30 +96,115 @@ public class AuctionSession {
     }
 
     public synchronized boolean isRunning() {
-        return running;
+        return running && !closing;
     }
 
     public synchronized long getEndTimeMillis() {
         return endTimeMillis;
     }
 
+    public synchronized SyncSnapshot getSyncSnapshot() {
+        return new SyncSnapshot(
+                currentHighestBid,
+                leadingBidderId,
+                leadingBidderUsername,
+                endTimeMillis,
+                running,
+                dirty,
+                stateVersion
+        );
+    }
+
     public synchronized void markClean() {
         dirty = false;
+    }
+
+    public synchronized void markCleanIfVersion(long expectedVersion) {
+        if (this.stateVersion == expectedVersion) {
+            this.dirty = false;
+        }
+    }
+
+    public synchronized boolean tryBeginClosing() {
+        if (!running || closing) {
+            return false;
+        }
+        closing = true;
+        return true;
+    }
+
+    public void syncFromDatabase(double dbBid, String dbLeaderId, String dbLeaderUsername, long dbEndTimeMillis) {
+        List<AuctionObserver> observerSnapshot = null;
+        double newBidSnapshot = 0;
+        String leadingBidderSnapshot = null;
+        String leadingBidderIdSnapshot = null;
+        boolean priceUpdated = false;
+        boolean timeUpdated = false;
+        long newEndTimeSnapshot = 0;
+
+        synchronized (this) {
+            if (!running || closing) {
+                return;
+            }
+
+            long normalizedDbEnd = normalizeTimestampMillis(dbEndTimeMillis);
+            if (normalizedDbEnd > 0 && normalizedDbEnd != this.endTimeMillis && !this.dirty) {
+                this.endTimeMillis = normalizedDbEnd;
+                timeUpdated = true;
+                newEndTimeSnapshot = this.endTimeMillis;
+            }
+
+            if (dbBid > this.currentHighestBid) {
+                this.currentHighestBid = dbBid;
+                if (dbLeaderId != null && !dbLeaderId.isBlank()) {
+                    this.leadingBidderId = dbLeaderId;
+                }
+                if (dbLeaderUsername != null && !dbLeaderUsername.isBlank()) {
+                    this.leadingBidderUsername = dbLeaderUsername;
+                }
+                this.dirty = false;
+                this.stateVersion++;
+                priceUpdated = true;
+                newBidSnapshot = this.currentHighestBid;
+                leadingBidderSnapshot = this.leadingBidderUsername;
+                leadingBidderIdSnapshot = this.leadingBidderId;
+            }
+
+            if (priceUpdated || timeUpdated) {
+                observerSnapshot = new ArrayList<>(observers);
+            }
+        }
+
+        if (observerSnapshot != null) {
+            if (priceUpdated) {
+                notifyObservers(observerSnapshot, newBidSnapshot, leadingBidderSnapshot, leadingBidderIdSnapshot);
+            }
+            if (timeUpdated) {
+                for (AuctionObserver obs : observerSnapshot) {
+                    obs.onTimeExtended(newEndTimeSnapshot);
+                }
+            }
+        }
     }
 
     public void registerObserver(AuctionObserver observer) {
         double currentBidSnapshot;
         String leadingBidderSnapshot;
         String leadingBidderIdSnapshot;
+        boolean runningSnapshot;
 
         synchronized (this) {
             observers.add(observer);
             currentBidSnapshot = currentHighestBid;
             leadingBidderSnapshot = leadingBidderUsername;
             leadingBidderIdSnapshot = leadingBidderId;
+            runningSnapshot = running;
         }
 
         observer.onPriceUpdate(currentBidSnapshot, leadingBidderSnapshot, leadingBidderIdSnapshot);
+        if (!runningSnapshot) {
+            observer.onAuctionEnd(currentBidSnapshot, leadingBidderSnapshot, leadingBidderIdSnapshot);
+        }
     }
 
     public synchronized void unregisterObserver(AuctionObserver observer) {
@@ -109,7 +221,7 @@ public class AuctionSession {
         long newEndTimeSnapshot = 0;
 
         synchronized (this) {
-            if (!running) {
+            if (!running || closing) {
                 throw new Exception("Phiên đấu giá đã kết thúc.");
             }
             if (bidAmount <= currentHighestBid) {
@@ -120,6 +232,7 @@ public class AuctionSession {
             leadingBidderUsername = (bidderUsername == null || bidderUsername.isBlank()) ? "ANON" : bidderUsername;
             leadingBidderId = (bidderId == null || bidderId.isBlank()) ? null : bidderId;
             dirty = true;
+            stateVersion++;
 
             long now = System.currentTimeMillis();
             long timeRemaining = endTimeMillis - now;
@@ -162,6 +275,7 @@ public class AuctionSession {
         synchronized (this) {
             if (!running) return;
             running = false;
+            closing = false;
             finalPrice = currentHighestBid;
             winner = leadingBidderUsername;
             winnerId = leadingBidderId;

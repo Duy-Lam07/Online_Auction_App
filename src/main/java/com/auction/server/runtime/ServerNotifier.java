@@ -82,6 +82,17 @@ public class ServerNotifier {
         }
     }
 
+    public void notifyAutoBidStopped(int itemId, String bidderId, String reason) {
+        if (isBlank(bidderId)) {
+            return;
+        }
+        ClientHandler targetHandler = clientHandlers.get(bidderId);
+        if (targetHandler != null) {
+            String safeReason = isBlank(reason) ? "Đấu giá tự động đã tự động dừng." : reason;
+            targetHandler.sendMessage("AUTOBID_STOPPED:" + itemId + ":" + safeReason);
+        }
+    }
+
     void notifyAuctionFinished(List<AuctionDAO.AuctionResultNotification> notifications) {
         if (notifications == null || notifications.isEmpty()) {
             return;

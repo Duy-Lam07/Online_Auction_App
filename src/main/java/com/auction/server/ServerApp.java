@@ -16,7 +16,6 @@ import com.auction.server.dao.UserDAO;
 import com.auction.server.database.DatabaseConnection;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.service.AuctionService;
-import com.auction.server.engine.AuctionSession;
 import com.auction.server.dao.AuctionItemDAO;
 import com.auction.server.dao.AuctionItemDAOImpl;
 import com.auction.server.dao.AuctionDAOImpl;
@@ -32,7 +31,7 @@ import com.auction.server.runtime.ServerNotifier;
 
 public class ServerApp
 {
-private static final int PORT = 8888;
+    private static final int PORT = 8888;
     private static final String API_PREFIX = "API:";
 
     private static final ExecutorService CLIENT_EXECUTOR = new ThreadPoolExecutor(
@@ -80,6 +79,12 @@ private static final int PORT = 8888;
             SESSION_REGISTRY,
             NOTIFIER
     );
+
+    static {
+        AUTO_BID_MANAGER.setDeactivationListener((itemId, auctionId, bidderId, reason) ->
+                NOTIFIER.notifyAutoBidStopped(itemId, String.valueOf(bidderId), reason)
+        );
+    }
 
     public static void main(String[] args) {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -139,13 +144,11 @@ private static final int PORT = 8888;
     private static String maskSensitiveData(String message) {
         if (message == null) return "";
 
-        //  JSON thường ─ "password":"value"(dùng khi gọi API không qua data wrapper)
         String masked = message.replaceAll(
                 "(?i)\"password\"\\s*:\\s*\"[^\"]*\"",
                 "\"password\":\"***\""
         );
 
-        // JSON bị escape bên trong data string ─ \"password\":\"value\"
         masked = masked.replaceAll(
                 "(?i)\\\\\"password\\\\\"\\s*:\\s*\\\\\".*?\\\\\"",
                 Matcher.quoteReplacement("\\\"password\\\":\\\"***\\\"")

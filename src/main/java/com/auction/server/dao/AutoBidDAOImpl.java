@@ -35,7 +35,7 @@ public class AutoBidDAOImpl implements AutoBidDAO {
     @Override
     public List<AutoBidConfig> findAllActive() {
         List<AutoBidConfig> result = new ArrayList<>();
-        String sql = "SELECT auction_id, bidder_id, max_bid, step_price FROM auto_bids WHERE is_active = TRUE";
+        String sql = "SELECT auction_id, bidder_id, max_bid, step_price FROM auto_bids WHERE is_active = TRUE ORDER BY updated_at ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
@@ -59,7 +59,7 @@ public class AutoBidDAOImpl implements AutoBidDAO {
     @Override
     public List<AutoBidConfig> findActiveByAuction(int auctionId) {
         List<AutoBidConfig> result = new ArrayList<>();
-        String sql = "SELECT auction_id, bidder_id, max_bid, step_price FROM auto_bids WHERE auction_id = ? AND is_active = TRUE";
+        String sql = "SELECT auction_id, bidder_id, max_bid, step_price FROM auto_bids WHERE auction_id = ? AND is_active = TRUE ORDER BY updated_at ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {

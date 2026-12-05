@@ -18,12 +18,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<StackPane maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.AuctionDetailController">
+<StackPane maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" style="-fx-background-color: #f4f6f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.AuctionDetailController">
     <children>
 
-        <!-- ======================================================================= -->
-        <!-- KHUNG 1: CHI TIẾT SẢN PHẨM                                              -->
-        <!-- ======================================================================= -->
         <VBox fx:id="paneProductDetail" spacing="15.0" style="-fx-background-color: #f4f6f9;">
             <padding>
                 <Insets bottom="20.0" left="25.0" right="25.0" top="20.0" />
@@ -137,9 +134,6 @@
             </children>
         </VBox>
 
-        <!-- ======================================================================= -->
-        <!-- KHUNG 2: PHÒNG ĐẤU GIÁ                                                  -->
-        <!-- ======================================================================= -->
         <VBox fx:id="paneBiddingRoom" style="-fx-background-color: #f4f6f9;" visible="false">
             <children>
                 <HBox alignment="CENTER_LEFT" prefHeight="55.0" style="-fx-background-color: #111827;">
@@ -179,7 +173,6 @@
                         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
                     </padding>
                     <children>
-                        <!-- CỘT TRÁI: Đặt giá, Tự động đấu giá, Biểu đồ -->
                         <VBox spacing="15.0" HBox.hgrow="ALWAYS">
                             <children>
                                 <Label fx:id="lblRoomCurrentBid" text="Current Bid: --" textFill="#1e293b">
@@ -188,7 +181,6 @@
                                     </font>
                                 </Label>
 
-                                <!-- 1. Đặt giá thủ công -->
                                 <VBox spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 12;">
                                     <children>
                                         <Label text="Đặt giá thủ công" textFill="#475569">
@@ -212,7 +204,6 @@
                                     </children>
                                 </VBox>
 
-                                <!-- 2. Tự động đấu giá -->
                                 <VBox spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 12;">
                                     <children>
                                         <HBox alignment="CENTER_LEFT">
@@ -277,7 +268,6 @@
                                     </children>
                                 </VBox>
 
-                                <!-- 3. Biểu đồ diễn biến giá -->
                                 <VBox spacing="6.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 12;" VBox.vgrow="ALWAYS">
                                     <children>
                                         <AnchorPane fx:id="chartContainer" prefHeight="180.0" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 4;" VBox.vgrow="ALWAYS" />
@@ -286,7 +276,6 @@
                             </children>
                         </VBox>
 
-                        <!-- CỘT PHẢI: Lịch sử đặt giá & Thông báo -->
                         <VBox prefWidth="340.0" spacing="15.0">
                             <children>
                                 <VBox prefHeight="380.0" spacing="8.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 12;" VBox.vgrow="ALWAYS">

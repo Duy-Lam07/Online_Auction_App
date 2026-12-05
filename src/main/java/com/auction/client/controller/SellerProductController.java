@@ -45,6 +45,8 @@ import java.util.concurrent.CompletableFuture;
 
 public class SellerProductController {
 
+    private static final long MAX_ALLOWED_PRICE = 10_000_000_000_000L; // Tối đa 10.000 tỷ VNĐ, tránh tràn BIGINT
+
     @FXML private TextField txtProductName;
     @FXML private TextField txtStartingPrice;
     @FXML private TextField txtStepPrice;
@@ -101,12 +103,14 @@ public class SellerProductController {
         }
         if (colStatus != null) {
             colStatus.setCellValueFactory(cell -> {
-                String st = cell.getValue().getStatus();
+                AuctionSummary item = cell.getValue();
+                String st = item.getStatus();
                 if ("PENDING".equalsIgnoreCase(st)) return new SimpleStringProperty("Chờ Admin duyệt");
                 if ("REJECTED".equalsIgnoreCase(st)) return new SimpleStringProperty("Bị từ chối");
+                if ("CANCELED".equalsIgnoreCase(st)) return new SimpleStringProperty("Đã hủy");
+                if (isAuctionEnded(item)) return new SimpleStringProperty("Đã kết thúc");
                 if ("OPEN".equalsIgnoreCase(st)) return new SimpleStringProperty("Chờ mở phiên");
                 if ("RUNNING".equalsIgnoreCase(st)) return new SimpleStringProperty("Đang đấu giá");
-                if ("FINISHED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st)) return new SimpleStringProperty("Đã kết thúc");
                 return new SimpleStringProperty(st != null ? st : "");
             });
         }
@@ -122,10 +126,12 @@ public class SellerProductController {
                 if (newVal != null) {
                     populateForm(newVal);
                 }
+                updateActionButtonsState(newVal);
             });
         }
 
         updateCategoryButtonsUI();
+        updateActionButtonsState(null);
         loadProductData();
         SceneNavigator.bindEscapeAction(txtProductName, () -> handleBackToMain(null));
     }
@@ -136,6 +142,65 @@ public class SellerProductController {
             return u.getId();
         }
         return String.valueOf(UserSession.getInstance().getUserId());
+    }
+
+    private boolean isAuctionEnded(AuctionSummary p) {
+        if (p == null) return false;
+        String st = p.getStatus() != null ? p.getStatus().trim() : "";
+        if ("FINISHED".equalsIgnoreCase(st)
+                || "PAID".equalsIgnoreCase(st)
+                || "CLOSED".equalsIgnoreCase(st)
+                || "CANCELED".equalsIgnoreCase(st)
+                || "Đã kết thúc".equalsIgnoreCase(st)) {
+            return true;
+        }
+        String endStr = p.getEndTime();
+        if (endStr != null && !endStr.isBlank()) {
+            try {
+                LocalDateTime endDt = LocalDateTime.parse(endStr.trim().replace(" ", "T"));
+                if (!endDt.isAfter(LocalDateTime.now())) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private boolean hasPlacedBids(AuctionSummary p) {
+        if (p == null) return false;
+        return p.getCurrentHighestBid() > p.getStartingPrice();
+    }
+
+    private void updateActionButtonsState(AuctionSummary selected) {
+        if (selected == null) {
+            if (btnAddProduct != null) {
+                btnAddProduct.setText("Thêm sản phẩm");
+                btnAddProduct.setDisable(isAddingProduct);
+            }
+            if (btnUpdateProduct != null) {
+                btnUpdateProduct.setDisable(true);
+            }
+            if (btnDeleteProduct != null) {
+                btnDeleteProduct.setDisable(true);
+            }
+            return;
+        }
+
+        boolean ended = isAuctionEnded(selected);
+        boolean bidded = hasPlacedBids(selected);
+        boolean canModify = !ended && !bidded;
+
+        if (btnAddProduct != null) {
+            btnAddProduct.setText(ended ? "Đăng phiên mới" : "Thêm sản phẩm");
+            btnAddProduct.setDisable(isAddingProduct);
+        }
+        if (btnUpdateProduct != null) {
+            btnUpdateProduct.setDisable(isUpdatingProduct || !canModify);
+        }
+        if (btnDeleteProduct != null) {
+            btnDeleteProduct.setDisable(isDeletingProduct || !canModify);
+        }
     }
 
     @FXML
@@ -263,6 +328,13 @@ public class SellerProductController {
             return;
         }
 
+        if (isAuctionEnded(selected) || hasPlacedBids(selected)) {
+            updateActionButtonsState(selected);
+            showAlert(Alert.AlertType.WARNING, "Không thể cập nhật",
+                    "Phiên đấu giá đã kết thúc hoặc đã có người đặt giá, không thể chỉnh sửa!\nNếu muốn mở bán lại, hãy chọn ngày giờ mới và bấm \"Đăng phiên mới\".");
+            return;
+        }
+
         JsonObject payload = buildPayloadFromInput();
         if (payload == null) return;
         payload.addProperty("itemId", selected.getItemId());
@@ -277,7 +349,7 @@ public class SellerProductController {
 
                 Platform.runLater(() -> {
                     isUpdatingProduct = false;
-                    if (btnUpdateProduct != null) btnUpdateProduct.setDisable(false);
+                    updateActionButtonsState(tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null);
 
                     if (res != null && res.isSuccess()) {
                         loadProductData();
@@ -289,7 +361,7 @@ public class SellerProductController {
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     isUpdatingProduct = false;
-                    if (btnUpdateProduct != null) btnUpdateProduct.setDisable(false);
+                    updateActionButtonsState(tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null);
                     showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
                 });
             }
@@ -303,6 +375,13 @@ public class SellerProductController {
         AuctionSummary selected = tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null;
         if (selected == null) {
             showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Vui lòng chọn 1 sản phẩm cần xóa trong bảng!");
+            return;
+        }
+
+        if (isAuctionEnded(selected) || hasPlacedBids(selected)) {
+            updateActionButtonsState(selected);
+            showAlert(Alert.AlertType.WARNING, "Không thể xóa",
+                    "Phiên đấu giá đã kết thúc hoặc đã có người đặt giá, không thể xóa khỏi lịch sử hệ thống!");
             return;
         }
 
@@ -322,7 +401,7 @@ public class SellerProductController {
 
                 Platform.runLater(() -> {
                     isDeletingProduct = false;
-                    if (btnDeleteProduct != null) btnDeleteProduct.setDisable(false);
+                    updateActionButtonsState(tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null);
 
                     if (res != null && res.isSuccess()) {
                         clearForm();
@@ -335,7 +414,7 @@ public class SellerProductController {
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     isDeletingProduct = false;
-                    if (btnDeleteProduct != null) btnDeleteProduct.setDisable(false);
+                    updateActionButtonsState(tableProducts != null ? tableProducts.getSelectionModel().getSelectedItem() : null);
                     showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
                 });
             }
@@ -349,8 +428,10 @@ public class SellerProductController {
             Parent root = loader.load();
             Scene scene = (txtProductName != null && txtProductName.getScene() != null)
                     ? txtProductName.getScene()
-                    : ((Node) event.getSource()).getScene();
-            scene.setRoot(root);
+                    : (event != null && event.getSource() instanceof Node node ? node.getScene() : null);
+            if (scene != null) {
+                scene.setRoot(root);
+            }
         } catch (Exception e) {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể quay lại màn hình chính!");
@@ -389,6 +470,7 @@ public class SellerProductController {
                         ObservableList<AuctionSummary> observableList = FXCollections.observableArrayList(list);
                         tableProducts.setItems(observableList);
                         tableProducts.refresh();
+                        updateActionButtonsState(tableProducts.getSelectionModel().getSelectedItem());
                     });
                 }
             } catch (Exception e) {
@@ -412,7 +494,9 @@ public class SellerProductController {
         double stepPrice = parseAmount(stepPriceStr);
 
         if (startPrice <= 0 || stepPrice <= 0) {
-            showAlert(Alert.AlertType.WARNING, "Giá trị không hợp lệ", "Giá khởi điểm và bước giá phải là con số hợp lệ và lớn hơn 0!");
+            showAlert(Alert.AlertType.WARNING, "Giá trị không hợp lệ",
+                    "Giá khởi điểm và bước giá phải là số hợp lệ, lớn hơn 0 và không vượt quá "
+                            + formatter.format(MAX_ALLOWED_PRICE) + " VNĐ!");
             return null;
         }
 
@@ -541,6 +625,7 @@ public class SellerProductController {
         uploadedImageExt = "";
         selectedCategory = "Art";
         updateCategoryButtonsUI();
+        updateActionButtonsState(null);
     }
 
     private double parseAmount(String text) {
@@ -549,10 +634,15 @@ public class SellerProductController {
         if (cleaned.isEmpty() || cleaned.startsWith("-")) return 0;
         try {
             if (cleaned.matches("^\\d+\\.\\d{1,2}$")) {
-                return Double.parseDouble(cleaned);
+                double val = Double.parseDouble(cleaned);
+                return val > MAX_ALLOWED_PRICE ? 0 : val;
             }
             String digitsOnly = cleaned.replace(",", "").replace(".", "");
-            return Double.parseDouble(digitsOnly);
+            if (digitsOnly.length() > 14) {
+                return 0;
+            }
+            double val = Double.parseDouble(digitsOnly);
+            return val > MAX_ALLOWED_PRICE ? 0 : val;
         } catch (NumberFormatException e) {
             return 0;
         }

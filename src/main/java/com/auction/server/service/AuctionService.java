@@ -16,6 +16,7 @@ import com.auction.common.model.users.Bidder;
 import com.auction.server.dao.AuctionDAO;
 import com.auction.server.dao.AuctionDAOImpl;
 import com.auction.server.dao.UserDAO;
+import com.auction.server.engine.AutoBidManager;
 
 public class AuctionService {
 
@@ -225,6 +226,7 @@ public class AuctionService {
         Auction auction = findAuctionOrThrow(auctionId);
         auction.closeAuction(LocalDateTime.now(), true);
         auctionDAO.updateStatus(auctionId, auction.getStatus());
+        deactivateAutoBidsForAuction(auctionId);
         auctionDAO.createOrdersForFinishedAuctions();
         auctionDAO.payWaitingOrders();
     }
@@ -236,6 +238,7 @@ public class AuctionService {
 
         auction.cancelAuction();
         auctionDAO.updateStatus(auctionId, auction.getStatus());
+        deactivateAutoBidsForAuction(auctionId);
 
         if (leadingBidderId != null && lockedAmount > 0) {
             userDAO.releaseBidFunds(leadingBidderId, lockedAmount);
@@ -246,6 +249,17 @@ public class AuctionService {
         Auction auction = findAuctionOrThrow(auctionId);
         auction.markAsPaid();
         auctionDAO.markAsPaid(auctionId);
+    }
+
+    private void deactivateAutoBidsForAuction(String auctionId) {
+        try {
+            int numericAuctionId = Integer.parseInt(auctionId.trim());
+            int itemId = auctionDAO.findItemIdByAuctionId(numericAuctionId);
+            if (itemId > 0) {
+                AutoBidManager.getInstance().deactivateAllByAuction(itemId);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private Auction findAuctionOrThrow(String auctionId) {

@@ -6,77 +6,121 @@
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="mainLayout" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="646.0" prefWidth="1159.0" style="-fx-background-color: #f4f6f9;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.AdminController">
+<BorderPane fx:id="mainLayout" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" prefHeight="720.0" prefWidth="1200.0" style="-fx-background-color: #f1f5f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.AdminController">
+
+   <!-- ======================================================================= -->
+   <!-- 1. SIDEBAR DỌC BÊN TRÁI (ĐỒNG BỘ 100% VỚI HOME.FXML & MAIN.FXML)        -->
+   <!-- ======================================================================= -->
    <left>
-      <VBox prefHeight="563.0" prefWidth="242.0" spacing="15.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
-         <children>
-            <Label alignment="CENTER" prefHeight="22.0" prefWidth="204.0" style="-fx-text-fill: #8c95a3;" text="QUẢN TRỊ">
-               <font>
-                  <Font name="System Bold" size="11.0" />
-               </font>
-            </Label>
-            <Button fx:id="btnSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#showSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="📦 Sản phẩm" />
-            <Button fx:id="btnNguoiDung" alignment="CENTER" mnemonicParsing="false" onAction="#showNguoiDung" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👥 Người dùng" />
-            <Button fx:id="btnPhienDauGia" alignment="CENTER" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="⚒  Phiên đấu giá" />
-            <Button fx:id="btnPheDuyetSanPham" alignment="CENTER" mnemonicParsing="false" onAction="#showPheDuyetSanPham" prefHeight="35.0" prefWidth="199.0" style="-fx-background-color: #172033; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="✔ Phê duyệt sản phẩm" />
-            <Pane prefHeight="206.0" prefWidth="212.0" VBox.vgrow="ALWAYS" />
-            <Separator opacity="0.41" prefWidth="200.0" />
-            <Label fx:id="lblTongSanPham" style="-fx-text-fill: #8c95a3;" text="📦 Sản phẩm : 0" />
-            <Label fx:id="lblTongNguoiDung" style="-fx-text-fill: #8c95a3;" text="👥 Người dùng : 0" />
-            <Label fx:id="lblTongPhienDauGia" style="-fx-text-fill: #8c95a3;" text="⚒  Phiên đấu giá : 0" />
-         </children>
+      <VBox maxWidth="235.0" minHeight="0.0" minWidth="235.0" prefWidth="235.0" spacing="8.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <padding>
-            <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+            <Insets bottom="18.0" left="14.0" right="14.0" top="18.0" />
          </padding>
-      </VBox>
-   </left>
-   <top>
-      <HBox prefHeight="65.0" prefWidth="1000.0" spacing="5.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
          <children>
-            <HBox prefHeight="66.0" prefWidth="243.0">
+            <!-- Brand Logo -->
+            <HBox alignment="CENTER_LEFT" spacing="6.0">
+               <padding>
+                  <Insets bottom="12.0" left="8.0" top="2.0" />
+               </padding>
                <children>
-                  <Pane prefHeight="66.0" prefWidth="24.0" />
-                  <Label prefHeight="93.0" prefWidth="174.0" style="-fx-text-fill: #ffffff !important;" text="🔨THE CURATOR">
+                  <Label text="🔨 THE CURATOR" textFill="#ffffff">
                      <font>
-                        <Font name="System Bold" size="20.0" />
+                        <Font name="System Bold" size="18.0" />
                      </font>
                   </Label>
                </children>
             </HBox>
-            <Button alignment="CENTER" mnemonicParsing="false" style="-fx-background-color: #9F343F; -fx-background-radius: 16; -fx-text-fill: #E99AA3; -fx-font-weight: bold; -fx-cursor: hand;" text="ADMIN PANEL" translateY="20.0" />
-            <Pane prefHeight="66.0" prefWidth="414.0" HBox.hgrow="ALWAYS" />
-            <Button mnemonicParsing="false" prefHeight="31.0" prefWidth="93.0" style="-fx-background-color: transparent; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold;" text="♟ admin" translateY="20.0">
+
+            <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="QUẢN TRỊ HỆ THỐNG" textFill="#64748b">
+               <padding>
+                  <Insets bottom="2.0" left="8.0" />
+               </padding>
                <font>
-                  <Font size="19.0" />
+                  <Font name="System Bold" size="11.0" />
                </font>
-            </Button>
-            <Button mnemonicParsing="false" prefHeight="31.0" prefWidth="79.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="ACC" translateY="20.0">
-               <font>
-                  <Font size="19.0" />
-               </font>
-            </Button>
-            <Button mnemonicParsing="false" onAction="#handleRefreshAll" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #30394C; -fx-text-fill: #C7D2E2; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="⟳ Refresh" translateY="20.0">
-               <font>
-                  <Font size="19.0" />
-               </font>
-            </Button>
-            <Button mnemonicParsing="false" onAction="#handleLogOut" prefHeight="31.0" prefWidth="82.0" style="-fx-background-color: #E53943; -fx-text-fill: white; -fx-font-size: 12px; -fx-cursor: hand; -fx-font-weight: bold; -fx-border-radius: 6;" text="Log out" translateY="20.0">
-               <font>
-                  <Font size="19.0" />
-               </font>
-            </Button>
-            <Pane prefHeight="66.0" prefWidth="22.0" />
+            </Label>
+
+            <Button fx:id="btnTrangChu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleGoHome" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🏠  Trang chủ" />
+
+            <!-- Tab Sản phẩm active mặc định -->
+            <Button fx:id="btnSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showSanPham" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="📦  Sản phẩm" />
+
+            <Button fx:id="btnNguoiDung" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showNguoiDung" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👥  Người dùng" />
+
+            <Button fx:id="btnPhienDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🔨  Phiên đấu giá" />
+
+            <Button fx:id="btnPheDuyetSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showPheDuyetSanPham" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="✔  Phê duyệt sản phẩm" />
+
+            <Region minHeight="0.0" VBox.vgrow="ALWAYS" />
+
+            <Separator opacity="0.2" />
+
+            <!-- Thống kê nhanh ở đáy Sidebar (giữ nguyên fx:id) -->
+            <VBox spacing="5.0">
+               <padding>
+                  <Insets left="8.0" top="4.0" />
+               </padding>
+               <children>
+                  <Label fx:id="lblTongSanPham" text="📦  Sản phẩm: 0" textFill="#94a3b8">
+                     <font>
+                        <Font size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblTongNguoiDung" text="👥  Người dùng: 0" textFill="#94a3b8">
+                     <font>
+                        <Font size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblTongPhienDauGia" text="🔨  Phiên đấu giá: 0" textFill="#94a3b8">
+                     <font>
+                        <Font size="12.0" />
+                     </font>
+                  </Label>
+               </children>
+            </VBox>
          </children>
-         <BorderPane.margin>
-            <Insets />
-         </BorderPane.margin>
-      </HBox>
-   </top>
+      </VBox>
+   </left>
+
+   <!-- ======================================================================= -->
+   <!-- 2. KHUNG BÊN PHẢI: TOP HEADER + NỘI DUNG QUẢN TRỊ                       -->
+   <!-- ======================================================================= -->
    <center>
-      <VBox fx:id="contentArea" prefHeight="526.0" prefWidth="868.0" style="-fx-background-color: #f4f6f9;" BorderPane.alignment="CENTER" />
+      <BorderPane minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f1f5f9;" BorderPane.alignment="CENTER">
+         <top>
+            <HBox alignment="CENTER_LEFT" prefHeight="60.0" spacing="10.0" style="-fx-background-color: #1E293B;" BorderPane.alignment="CENTER">
+               <padding>
+                  <Insets left="24.0" right="24.0" />
+               </padding>
+               <children>
+                  <Label text="Bảng điều khiển quản trị" textFill="#cbd5e1">
+                     <font>
+                        <Font name="System Bold" size="14.0" />
+                     </font>
+                  </Label>
+
+                  <Label styleClass="admin-badge" text="ADMIN PANEL" />
+
+                  <Region HBox.hgrow="ALWAYS" />
+
+                  <Label style="-fx-text-fill: #94a3b8; -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-padding: 0 6;" text="♟ admin" />
+
+                  <Button fx:id="accButton" mnemonicParsing="false" prefHeight="32.0" styleClass="header-btn" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="ACC" />
+
+                  <Button fx:id="btnRefreshAll" mnemonicParsing="false" onAction="#handleRefreshAll" prefHeight="32.0" styleClass="header-btn" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="⟳ Refresh" />
+
+                  <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="32.0" styleClass="header-btn" style="-fx-background-color: #ef4444; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="Log out" />
+               </children>
+            </HBox>
+         </top>
+
+         <center>
+            <VBox fx:id="contentArea" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" style="-fx-background-color: #f1f5f9;" BorderPane.alignment="CENTER" />
+         </center>
+      </BorderPane>
    </center>
 </BorderPane>

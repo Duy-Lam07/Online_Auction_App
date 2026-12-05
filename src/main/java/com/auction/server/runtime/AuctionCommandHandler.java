@@ -25,9 +25,14 @@ public class AuctionCommandHandler {
     private final ServerNotifier notifier;
 
     private final Map<Integer, AtomicBoolean> serverAutoBidChains = new ConcurrentHashMap<>();
+    private final Map<Integer, AtomicBoolean> serverAutoBidPending = new ConcurrentHashMap<>();
 
     private AtomicBoolean getChainLock(int itemId) {
         return serverAutoBidChains.computeIfAbsent(itemId, k -> new AtomicBoolean(false));
+    }
+
+    private AtomicBoolean getPendingFlag(int itemId) {
+        return serverAutoBidPending.computeIfAbsent(itemId, k -> new AtomicBoolean(false));
     }
 
     private boolean tryAcquireChainLock(int itemId) {
@@ -210,6 +215,12 @@ public class AuctionCommandHandler {
             return;
         }
 
+        if (Double.isNaN(maxBid) || Double.isInfinite(maxBid) || maxBid % 1 != 0
+                || Double.isNaN(autoBidStep) || Double.isInfinite(autoBidStep) || autoBidStep % 1 != 0) {
+            handler.sendMessage("ERROR:Ngưỡng AUTOBID và bước giá phải là số nguyên dương hợp lệ.");
+            return;
+        }
+
         String username = parts[4];
         String bidderId = findUserId(username, handler);
         if (bidderId == null) {
@@ -248,17 +259,16 @@ public class AuctionCommandHandler {
             return;
         }
 
-        double currentBid = session != null
-                ? session.getCurrentHighestBid()
-                : auctionDAO.findCurrentBidByItemId(itemId);
-        String currentLeaderId = session != null
-                ? session.getLeadingBidderId()
-                : auctionDAO.findLeadingBidderId(itemId);
+        double currentBid = session != null ? session.getCurrentHighestBid() : 0;
+        if (currentBid <= 0) {
+            currentBid = auctionDAO.findCurrentBidByItemId(itemId);
+        }
+
+        String currentLeaderId = session != null ? session.getLeadingBidderId() : null;
         if (currentLeaderId == null || currentLeaderId.isBlank()) {
             currentLeaderId = auctionDAO.findLeadingBidderId(itemId);
         }
 
-        // Nếu user đang dẫn đầu phiên này, khoản tiền tạm giữ được tính vào sức mua trần AutoBid
         boolean isAlreadyLeading = bidderId.equals(currentLeaderId);
         long effectiveBalance = isAlreadyLeading
                 ? balance + Math.round(currentBid)
@@ -269,15 +279,18 @@ public class AuctionCommandHandler {
             return;
         }
 
+        double minRequiredNextBid = currentBid + sessionStepPrice;
         if (isAlreadyLeading) {
-            if (maxBid <= currentBid) {
-                handler.sendMessage("ERROR:Ngưỡng AUTOBID phải lớn hơn giá dẫn đầu hiện tại (" + String.format("%,.0f", currentBid) + ").");
+            if (maxBid < minRequiredNextBid) {
+                handler.sendMessage("ERROR:Ngưỡng AUTOBID phải tối thiểu bằng giá dẫn đầu hiện tại + bước giá phiên ("
+                        + String.format("%,.0f", minRequiredNextBid) + ").");
                 return;
             }
         } else {
             double minRequiredMax = currentBid + autoBidStep;
             if (maxBid < minRequiredMax) {
-                handler.sendMessage("ERROR:Ngưỡng AUTOBID phải tối thiểu bằng giá hiện tại + bước nâng (" + String.format("%,.0f", minRequiredMax) + ").");
+                handler.sendMessage("ERROR:Ngưỡng AUTOBID phải tối thiểu bằng giá hiện tại + bước nâng ("
+                        + String.format("%,.0f", minRequiredMax) + ").");
                 return;
             }
         }
@@ -290,7 +303,7 @@ public class AuctionCommandHandler {
                 sessionStepPrice
         );
         if (!registered) {
-            handler.sendMessage("ERROR:Ngưỡng AUTOBID phải lớn hơn bước giá (" + sessionStepPrice + ")");
+            handler.sendMessage("ERROR:Không thể đăng ký AUTOBID. Vui lòng kiểm tra lại ngưỡng giá và thử lại.");
             return;
         }
 
@@ -338,57 +351,20 @@ public class AuctionCommandHandler {
         AuctionSession session = sessionRegistry.getOrCreate(itemId);
 
         String leadingBidderIdStr = session != null ? session.getLeadingBidderId() : null;
-        if (leadingBidderIdStr != null) {
+        if (leadingBidderIdStr == null || leadingBidderIdStr.isBlank()) {
+            leadingBidderIdStr = auctionDAO.findLeadingBidderId(itemId);
+        }
+
+        if (leadingBidderIdStr != null && !leadingBidderIdStr.isBlank()) {
             try {
-                if (Integer.parseInt(leadingBidderIdStr) == bidderIdNumber) {
+                if (Integer.parseInt(leadingBidderIdStr.trim()) == bidderIdNumber) {
                     return;
                 }
-            } catch (NumberFormatException ignored) {}
-        }
-
-        if (!tryAcquireChainLock(itemId)) {
-            return;
-        }
-
-        try {
-            double sessionStepPrice = auctionItemDAO.getStepPriceByItemId(itemId);
-            AuctionSession currentSession = sessionRegistry.getOrCreate(itemId);
-            String currentLeadingIdStr = currentSession != null
-                    ? currentSession.getLeadingBidderId()
-                    : leadingBidderIdStr;
-
-            int leadingId = -1;
-            if (currentLeadingIdStr != null) {
-                try {
-                    leadingId = Integer.parseInt(currentLeadingIdStr);
-                } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
             }
-
-            double currentBid = currentSession != null
-                    ? currentSession.getCurrentHighestBid()
-                    : auctionDAO.findCurrentBidByItemId(itemId);
-            String leadingUsername = currentSession != null
-                    ? currentSession.getLeadingBidderUsername()
-                    : "";
-
-            List<AutoBidDAO.AutoBidResult> results = autoBidManager.processAutoBid(
-                    itemId,
-                    currentBid,
-                    sessionStepPrice,
-                    leadingId,
-                    leadingUsername
-            );
-
-            String previousLeadingId = currentLeadingIdStr;
-            for (AutoBidDAO.AutoBidResult result : results) {
-                applyAutoBidResult(itemId, previousLeadingId, currentSession, result, previousLeadingId);
-                previousLeadingId = String.valueOf(result.bidderId());
-            }
-        } catch (Exception e) {
-            System.err.println("[AutoBid] Lỗi xử lý Auto-Bid tức thì: " + e.getMessage());
-        } finally {
-            releaseChainLock(itemId);
         }
+
+        runAutoBidChain(itemId);
     }
 
     private void cancelAutoBid(String[] parts, ClientHandler handler) {
@@ -409,53 +385,74 @@ public class AuctionCommandHandler {
 
     private void triggerAutoBidIfNeeded(int itemId) {
         AuctionSession session = sessionRegistry.getOrCreate(itemId);
-        if (session == null || !session.isRunning() || session.getLeadingBidderId() == null) {
+        if (session == null || !session.isRunning()) {
             return;
         }
+        runAutoBidChain(itemId);
+    }
 
-        if (!tryAcquireChainLock(itemId)) {
-            return;
-        }
+    private void runAutoBidChain(int itemId) {
+        AtomicBoolean pendingFlag = getPendingFlag(itemId);
+        pendingFlag.set(true);
 
-        try {
-            AuctionSession currentSession = sessionRegistry.getOrCreate(itemId);
-            if (currentSession == null || !currentSession.isRunning()) return;
-
-            String leadingIdStr = currentSession.getLeadingBidderId();
-            if (leadingIdStr == null) return;
-
-            int leadingBidderId;
-            try {
-                leadingBidderId = Integer.parseInt(leadingIdStr);
-            } catch (NumberFormatException e) {
+        while (pendingFlag.get()) {
+            if (!tryAcquireChainLock(itemId)) {
                 return;
             }
 
-            double stepPrice = auctionItemDAO.getStepPriceByItemId(itemId);
+            try {
+                while (pendingFlag.getAndSet(false)) {
+                    AuctionSession currentSession = sessionRegistry.getOrCreate(itemId);
+                    if (currentSession == null || !currentSession.isRunning()) {
+                        break;
+                    }
 
-            List<AutoBidDAO.AutoBidResult> results = autoBidManager.processAutoBid(
-                    itemId,
-                    currentSession.getCurrentHighestBid(),
-                    stepPrice,
-                    leadingBidderId,
-                    currentSession.getLeadingBidderUsername()
-            );
+                    String leadingIdStr = currentSession.getLeadingBidderId();
+                    if (leadingIdStr == null || leadingIdStr.isBlank()) {
+                        leadingIdStr = auctionDAO.findLeadingBidderId(itemId);
+                    }
 
-            String previousLeadingIdForChain = leadingIdStr;
-            for (AutoBidDAO.AutoBidResult result : results) {
-                applyAutoBidResult(
-                        itemId,
-                        previousLeadingIdForChain,
-                        currentSession,
-                        result,
-                        previousLeadingIdForChain
-                );
-                previousLeadingIdForChain = String.valueOf(result.bidderId());
+                    int leadingBidderId = -1;
+                    if (leadingIdStr != null && !leadingIdStr.isBlank()) {
+                        try {
+                            leadingBidderId = Integer.parseInt(leadingIdStr.trim());
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+
+                    double currentBid = currentSession.getCurrentHighestBid();
+                    if (currentBid <= 0) {
+                        currentBid = auctionDAO.findCurrentBidByItemId(itemId);
+                    }
+
+                    double stepPrice = auctionItemDAO.getStepPriceByItemId(itemId);
+
+                    List<AutoBidDAO.AutoBidResult> results = autoBidManager.processAutoBid(
+                            itemId,
+                            currentBid,
+                            stepPrice,
+                            leadingBidderId,
+                            currentSession.getLeadingBidderUsername()
+                    );
+
+                    String previousLeadingIdForChain = leadingIdStr;
+                    for (AutoBidDAO.AutoBidResult result : results) {
+                        applyAutoBidResult(
+                                itemId,
+                                previousLeadingIdForChain,
+                                currentSession,
+                                result,
+                                previousLeadingIdForChain
+                        );
+                        previousLeadingIdForChain = String.valueOf(result.bidderId());
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("[AutoBid] Lỗi xử lý chuỗi Auto-Bid: " + e.getMessage());
+                break;
+            } finally {
+                releaseChainLock(itemId);
             }
-        } catch (Exception e) {
-            System.err.println("[AutoBid] Lỗi xử lý chuỗi Auto-Bid: " + e.getMessage());
-        } finally {
-            releaseChainLock(itemId);
         }
     }
 
