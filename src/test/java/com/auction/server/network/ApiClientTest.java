@@ -160,9 +160,24 @@ class ApiClientTest {
         }
 
         @Test
-        @DisplayName("complete ném NullPointerException khi truyền vào response null")
-        void complete_throwsWhenResponseIsNull() {
-            assertThrows(NullPointerException.class, () -> apiClient.complete(null));
+        @DisplayName("complete bỏ qua an toàn khi truyền vào response null")
+        void complete_ignoresNullResponseSafely() {
+            assertDoesNotThrow(() -> apiClient.complete(null));
+        }
+
+        @Test
+        @DisplayName("failAllPending đánh dấu thất bại cho toàn bộ request đang chờ")
+        void failAllPending_failsAllWaitingRequests() throws Exception {
+            Object pending = createPendingEntry("req-fail-1");
+            CountDownLatch latch = extractLatch(pending);
+
+            apiClient.failAllPending("Mất kết nối tới server.");
+
+            assertTrue(latch.await(1, TimeUnit.SECONDS));
+            ApiResponse response = extractResponse(pending);
+            assertNotNull(response);
+            assertFalse(response.isSuccess());
+            assertEquals("Mất kết nối tới server.", response.getMessage());
         }
     }
 }
