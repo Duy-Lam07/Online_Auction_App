@@ -47,7 +47,7 @@
                </children>
             </HBox>
 
-            <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU" textFill="#64748b">
+            <Label fx:id="lblMenuTitle" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU" textFill="#64748b">
                <padding>
                   <Insets bottom="2.0" left="8.0" />
                </padding>
@@ -60,6 +60,14 @@
 
             <!-- Tab Danh sách đấu giá đang active mặc định -->
             <Button fx:id="btnDanhSachDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showDanhSachDauGia" prefHeight="40.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📋  Danh sách đấu giá" />
+
+            <Button fx:id="btnAdminSanPham" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminProducts" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📦  Quản lý sản phẩm" visible="false" />
+
+            <Button fx:id="btnAdminNguoiDung" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminUsers" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="👥  Quản lý người dùng" visible="false" />
+
+            <Button fx:id="btnAdminPhienDauGia" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminAuctions" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🔨  Phiên đấu giá" visible="false" />
+
+            <Button fx:id="btnAdminPheDuyet" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminApproval" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="✔  Phê duyệt sản phẩm" visible="false" />
 
             <Button fx:id="btnDangSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleDangSanPham" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="➕  Đăng sản phẩm" />
 

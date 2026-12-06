@@ -84,26 +84,37 @@ public class ApiRequestDispatcher {
     }
 
     private void initApprovalSetting() {
+        loadApprovalModeFromDatabase();
+    }
+
+    private void ensureSystemSettingsTable(Connection conn) throws SQLException {
         String createTableSql = """
                 CREATE TABLE IF NOT EXISTS system_settings (
                     setting_key VARCHAR(64) PRIMARY KEY,
                     setting_value VARCHAR(255) NOT NULL
                 )
                 """;
+        try (PreparedStatement psCreate = conn.prepareStatement(createTableSql)) {
+            psCreate.executeUpdate();
+        }
+    }
+
+    private boolean loadApprovalModeFromDatabase() {
         String selectSql = "SELECT setting_value FROM system_settings WHERE setting_key = 'product_approval_enabled'";
         try (Connection conn = DatabaseConnection.getConnection()) {
-            try (PreparedStatement psCreate = conn.prepareStatement(createTableSql)) {
-                psCreate.executeUpdate();
-            }
+            ensureSystemSettingsTable(conn);
             try (PreparedStatement psSelect = conn.prepareStatement(selectSql);
                  ResultSet rs = psSelect.executeQuery()) {
                 if (rs.next()) {
-                    productApprovalEnabled.set(Boolean.parseBoolean(rs.getString("setting_value")));
+                    boolean enabled = Boolean.parseBoolean(rs.getString("setting_value"));
+                    productApprovalEnabled.set(enabled);
+                    return enabled;
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Không tải được cấu hình phê duyệt từ DB, dùng mặc định true: " + e.getMessage());
+            System.err.println("Không tải được cấu hình phê duyệt từ DB, dùng giá trị hiện tại: " + e.getMessage());
         }
+        return productApprovalEnabled.get();
     }
 
     private void initImageStorageTable() {
@@ -287,7 +298,7 @@ public class ApiRequestDispatcher {
             return;
         }
 
-        boolean requireApproval = productApprovalEnabled.get();
+        boolean requireApproval = loadApprovalModeFromDatabase();
 
         AuctionStatus initialStatus = requireApproval
                 ? AuctionStatus.PENDING
@@ -317,32 +328,38 @@ public class ApiRequestDispatcher {
     }
 
     private void getApprovalMode(ApiRequest request, ClientHandler handler) {
+        boolean enabled = loadApprovalModeFromDatabase();
         JsonObject data = new JsonObject();
-        data.addProperty("enabled", productApprovalEnabled.get());
+        data.addProperty("enabled", enabled);
         send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
     }
 
     private void setApprovalMode(ApiRequest request, ClientHandler handler) {
         JsonObject json = jsonObject(request);
-        boolean enabled = json.has("enabled") && json.get("enabled").getAsBoolean();
-        productApprovalEnabled.set(enabled);
+        boolean enabled = json.has("enabled") && !json.get("enabled").isJsonNull()
+                && json.get("enabled").getAsBoolean();
 
         String upsertSql = """
                 INSERT INTO system_settings (setting_key, setting_value)
                 VALUES ('product_approval_enabled', ?)
                 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
                 """;
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(upsertSql)) {
-            ps.setString(1, String.valueOf(enabled));
-            ps.executeUpdate();
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            ensureSystemSettingsTable(conn);
+            try (PreparedStatement ps = conn.prepareStatement(upsertSql)) {
+                ps.setString(1, String.valueOf(enabled));
+                ps.executeUpdate();
+            }
+            productApprovalEnabled.set(enabled);
+
+            JsonObject data = new JsonObject();
+            data.addProperty("enabled", enabled);
+            send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
         } catch (SQLException e) {
             System.err.println("Lỗi lưu cấu hình phê duyệt: " + e.getMessage());
+            send(handler, request.getRequestId(), false,
+                    "Không thể lưu cấu hình phê duyệt vào cơ sở dữ liệu: " + e.getMessage(), null);
         }
-
-        JsonObject data = new JsonObject();
-        data.addProperty("enabled", enabled);
-        send(handler, request.getRequestId(), true, "OK", gson.toJson(data));
     }
 
     private void approveAuction(ApiRequest request, ClientHandler handler) {

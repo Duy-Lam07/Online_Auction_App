@@ -13,8 +13,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -51,6 +53,7 @@ public class QuanLyNguoiDungController {
     @FXML private TableColumn<UserItem, String> colEmail;
     @FXML private TableColumn<UserItem, String> colRole;
     @FXML private TableColumn<UserItem, Double> colBalance;
+    @FXML private TableColumn<UserItem, Void> colAction;
 
     @FXML private Label lblTotalUsers;
     @FXML private Label lblBidderCount;
@@ -77,6 +80,37 @@ public class QuanLyNguoiDungController {
                 protected void updateItem(Double item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty || item == null ? null : currencyFormatter.format(item) + " VNĐ");
+                }
+            });
+        }
+        if (colAction != null) {
+            colAction.setCellFactory(column -> new TableCell<>() {
+                private final Button btnDelete = new Button("Xóa");
+                private final HBox box = new HBox(btnDelete);
+
+                {
+                    btnDelete.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 10;");
+                    box.setAlignment(Pos.CENTER);
+                    btnDelete.setOnAction(e -> {
+                        int idx = getIndex();
+                        if (idx >= 0 && idx < getTableView().getItems().size()) {
+                            confirmAndDeleteUser(getTableView().getItems().get(idx));
+                        }
+                    });
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    int idx = getIndex();
+                    if (empty || idx < 0 || idx >= getTableView().getItems().size()) {
+                        setGraphic(null);
+                        return;
+                    }
+                    UserItem user = getTableView().getItems().get(idx);
+                    boolean isProtectedAdmin = "admin".equalsIgnoreCase(user.getUsername())
+                            || "ADMIN".equalsIgnoreCase(user.getRole());
+                    setGraphic(isProtectedAdmin ? null : box);
                 }
             });
         }
@@ -150,26 +184,7 @@ public class QuanLyNguoiDungController {
         MenuItem deleteItem = new MenuItem("Xóa tài khoản");
         deleteItem.setStyle("-fx-text-fill: red; -fx-font-weight: bold; -fx-cursor: hand;");
 
-        deleteItem.setOnAction(event -> {
-            UserItem selectedUser = tableUsers.getSelectionModel().getSelectedItem();
-            if (selectedUser == null) return;
-
-            String username = selectedUser.getUsername();
-            if ("admin".equalsIgnoreCase(username) || "ADMIN".equalsIgnoreCase(selectedUser.getRole())) {
-                showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Không thể xóa tài khoản Quản trị viên (Admin)!");
-                return;
-            }
-
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-            confirm.setTitle("Xác nhận xóa");
-            confirm.setHeaderText(null);
-            confirm.setContentText("Bạn có chắc chắn muốn xóa tài khoản \"" + username + "\" không?");
-
-            Optional<ButtonType> result = confirm.showAndWait();
-            if (result.isPresent() && result.get() == ButtonType.OK) {
-                deleteUserOnServer(selectedUser);
-            }
-        });
+        deleteItem.setOnAction(event -> confirmAndDeleteUser(tableUsers.getSelectionModel().getSelectedItem()));
 
         contextMenu.getItems().add(deleteItem);
 
@@ -182,6 +197,26 @@ public class QuanLyNguoiDungController {
             );
             return row;
         });
+    }
+
+    private void confirmAndDeleteUser(UserItem selectedUser) {
+        if (selectedUser == null) return;
+
+        String username = selectedUser.getUsername();
+        if ("admin".equalsIgnoreCase(username) || "ADMIN".equalsIgnoreCase(selectedUser.getRole())) {
+            showAlert(Alert.AlertType.WARNING, "Cảnh báo", "Không thể xóa tài khoản Quản trị viên (Admin)!");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Xác nhận xóa");
+        confirm.setHeaderText(null);
+        confirm.setContentText("Bạn có chắc chắn muốn xóa tài khoản \"" + username + "\" không?");
+
+        Optional<ButtonType> result = confirm.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            deleteUserOnServer(selectedUser);
+        }
     }
 
     private void deleteUserOnServer(UserItem user) {

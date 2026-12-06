@@ -136,8 +136,6 @@ public class LoginController {
             User loggedInUser = buildUserFromResponse(res.getData(), username, password);
             UserSession.getInstance().setCurrentUser(loggedInUser);
 
-            // Cả Admin, Seller và Bidder đều vào Trang chủ (home.fxml)
-            // Nếu là Admin, HomeController sẽ tự động hiện nút "Admin" ở góc trên bên phải
             SceneNavigator.switchToFullScreen(
                     event,
                     SceneNavigator.VIEW_HOME,

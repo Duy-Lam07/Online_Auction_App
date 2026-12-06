@@ -35,7 +35,7 @@
                </children>
             </HBox>
 
-            <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="QUẢN TRỊ HỆ THỐNG" textFill="#64748b">
+            <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU QUẢN TRỊ" textFill="#64748b">
                <padding>
                   <Insets bottom="2.0" left="8.0" />
                </padding>
@@ -44,16 +44,19 @@
                </font>
             </Label>
 
-            <Button fx:id="btnTrangChu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleGoHome" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🏠  Trang chủ" />
+            <Button fx:id="btnTrangChu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleGoHome" prefHeight="40.0" style="-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🏠  Trang chủ" />
 
-            <!-- Tab Sản phẩm active mặc định -->
-            <Button fx:id="btnSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showSanPham" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="📦  Sản phẩm" />
+            <Button fx:id="btnDanhSachDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showDanhSachDauGia" prefHeight="40.0" style="-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📋  Danh sách đấu giá" />
 
-            <Button fx:id="btnNguoiDung" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showNguoiDung" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="👥  Người dùng" />
+            <Button fx:id="btnSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showSanPham" prefHeight="40.0" style="-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📦  Quản lý sản phẩm" />
 
-            <Button fx:id="btnPhienDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="🔨  Phiên đấu giá" />
+            <Button fx:id="btnNguoiDung" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showNguoiDung" prefHeight="40.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="👥  Quản lý người dùng" />
 
-            <Button fx:id="btnPheDuyetSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showPheDuyetSanPham" prefHeight="40.0" styleClass="nav-btn" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-cursor: hand;" text="✔  Phê duyệt sản phẩm" />
+            <Button fx:id="btnPhienDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showPhienDauGia" prefHeight="40.0" style="-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🔨  Phiên đấu giá" />
+
+            <Button fx:id="btnPheDuyetSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#showPheDuyetSanPham" prefHeight="40.0" style="-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="✔  Phê duyệt sản phẩm" />
+
+            <Button fx:id="btnHoSoCaNhan" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleOpenProfile" prefHeight="40.0" style="-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="👤  Hồ sơ cá nhân" />
 
             <Region minHeight="0.0" VBox.vgrow="ALWAYS" />
 
@@ -107,13 +110,9 @@
 
                   <Region HBox.hgrow="ALWAYS" />
 
-                  <Label style="-fx-text-fill: #94a3b8; -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-padding: 0 6;" text="♟ admin" />
+                  <Button fx:id="btnUserProfile" mnemonicParsing="false" onAction="#handleOpenProfile" prefHeight="32.0" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="👤 admin" />
 
-                  <Button fx:id="accButton" mnemonicParsing="false" prefHeight="32.0" styleClass="header-btn" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="ACC" />
-
-                  <Button fx:id="btnRefreshAll" mnemonicParsing="false" onAction="#handleRefreshAll" prefHeight="32.0" styleClass="header-btn" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="⟳ Refresh" />
-
-                  <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="32.0" styleClass="header-btn" style="-fx-background-color: #ef4444; -fx-text-fill: #ffffff; -fx-cursor: hand;" text="Log out" />
+                  <Button fx:id="btnLogout" mnemonicParsing="false" onAction="#handleLogOut" prefHeight="32.0" style="-fx-background-color: #ef4444; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="Log out" />
                </children>
             </HBox>
          </top>

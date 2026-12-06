@@ -1,5 +1,6 @@
 package com.auction.client.controller;
 
+import com.auction.client.session.UserSession;
 import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
@@ -25,8 +26,17 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class PheDuyetSanPhamController {
+
+    private static final ExecutorService APPROVAL_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "approval-mode-worker");
+        t.setDaemon(false);
+        return t;
+    });
 
     @FXML private StackPane switchTrack;
     @FXML private Circle switchThumb;
@@ -34,6 +44,8 @@ public class PheDuyetSanPhamController {
     @FXML private FlowPane cardsContainer;
 
     private boolean approvalEnabled = true;
+    private final AtomicLong toggleEpoch = new AtomicLong(0);
+    private TranslateTransition activeTransition;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
     private final DateTimeFormatter inputFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final DateTimeFormatter displayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -75,6 +87,10 @@ public class PheDuyetSanPhamController {
 
     @FXML
     public void initialize() {
+        Boolean cachedMode = UserSession.getInstance().getProductApprovalEnabled();
+        if (cachedMode != null) {
+            approvalEnabled = cachedMode;
+        }
         updateSwitchUI(approvalEnabled, false);
         loadApprovalModeFromServer();
         loadProductsFromServer();
@@ -82,10 +98,15 @@ public class PheDuyetSanPhamController {
 
     @FXML
     private void handleToggleApprovalMode() {
-        boolean nextState = !approvalEnabled;
+        final boolean previousState = approvalEnabled;
+        final boolean nextState = !previousState;
+        final long opEpoch = toggleEpoch.incrementAndGet();
+
+        approvalEnabled = nextState;
+        UserSession.getInstance().setProductApprovalEnabled(nextState);
         updateSwitchUI(nextState, true);
 
-        new Thread(() -> {
+        APPROVAL_EXECUTOR.submit(() -> {
             try {
                 JsonObject payload = new JsonObject();
                 payload.addProperty("enabled", nextState);
@@ -94,42 +115,73 @@ public class PheDuyetSanPhamController {
                 ApiResponse res = ApiClient.getInstance().request(req);
 
                 if (res != null && res.isSuccess()) {
-                    approvalEnabled = nextState;
-                } else {
+                    boolean persisted = nextState;
+                    if (res.getData() != null && !res.getData().isBlank()) {
+                        JsonObject dataObj = gson.fromJson(res.getData(), JsonObject.class);
+                        if (dataObj != null && dataObj.has("enabled")) {
+                            persisted = dataObj.get("enabled").getAsBoolean();
+                        }
+                    }
+                    final boolean finalPersisted = persisted;
                     Platform.runLater(() -> {
-                        updateSwitchUI(approvalEnabled, true);
-                        showAlert(Alert.AlertType.ERROR, "Lỗi",
-                                res != null ? res.getMessage() : "Server chưa hỗ trợ API SET_APPROVAL_MODE!");
+                        if (toggleEpoch.get() == opEpoch) {
+                            approvalEnabled = finalPersisted;
+                            UserSession.getInstance().setProductApprovalEnabled(finalPersisted);
+                            updateSwitchUI(finalPersisted, false);
+                        }
                     });
+                } else {
+                    String err = res != null ? res.getMessage() : "Server chưa hỗ trợ API SET_APPROVAL_MODE!";
+                    rollbackToggleOnFailure(opEpoch, previousState, "Lỗi", err);
                 }
             } catch (Exception e) {
-                Platform.runLater(() -> {
-                    updateSwitchUI(approvalEnabled, true);
-                    showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", e.getMessage());
-                });
+                rollbackToggleOnFailure(opEpoch, previousState, "Lỗi kết nối", e.getMessage());
             }
-        }).start();
+        });
+    }
+
+    private void rollbackToggleOnFailure(long opEpoch, boolean previousState, String title, String message) {
+        Platform.runLater(() -> {
+            if (toggleEpoch.get() == opEpoch) {
+                approvalEnabled = previousState;
+                UserSession.getInstance().setProductApprovalEnabled(previousState);
+                updateSwitchUI(previousState, true);
+            }
+            showAlert(Alert.AlertType.ERROR, title, message);
+        });
     }
 
     private void loadApprovalModeFromServer() {
-        new Thread(() -> {
+        final long loadEpoch = toggleEpoch.get();
+        APPROVAL_EXECUTOR.submit(() -> {
             try {
                 ApiRequest req = new ApiRequest("GET_APPROVAL_MODE", "{}");
                 ApiResponse res = ApiClient.getInstance().request(req);
                 if (res != null && res.isSuccess() && res.getData() != null) {
                     JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
                     if (obj != null && obj.has("enabled")) {
-                        approvalEnabled = obj.get("enabled").getAsBoolean();
-                        Platform.runLater(() -> updateSwitchUI(approvalEnabled, false));
+                        boolean serverState = obj.get("enabled").getAsBoolean();
+                        Platform.runLater(() -> {
+                            if (toggleEpoch.get() == loadEpoch) {
+                                approvalEnabled = serverState;
+                                UserSession.getInstance().setProductApprovalEnabled(serverState);
+                                updateSwitchUI(serverState, false);
+                            }
+                        });
                     }
                 }
             } catch (Exception ignored) {
             }
-        }).start();
+        });
     }
 
     private void updateSwitchUI(boolean enabled, boolean animate) {
         if (switchTrack == null || switchThumb == null) return;
+
+        if (activeTransition != null) {
+            activeTransition.stop();
+            activeTransition = null;
+        }
 
         switchTrack.setStyle(enabled
                 ? "-fx-background-color: #22c55e; -fx-background-radius: 12; -fx-cursor: hand;"
@@ -137,9 +189,9 @@ public class PheDuyetSanPhamController {
 
         double targetX = enabled ? 10.0 : -10.0;
         if (animate) {
-            TranslateTransition tt = new TranslateTransition(Duration.millis(150), switchThumb);
-            tt.setToX(targetX);
-            tt.play();
+            activeTransition = new TranslateTransition(Duration.millis(150), switchThumb);
+            activeTransition.setToX(targetX);
+            activeTransition.play();
         } else {
             switchThumb.setTranslateX(targetX);
         }
