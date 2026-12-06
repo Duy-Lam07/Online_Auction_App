@@ -23,19 +23,21 @@ import java.util.function.Consumer;
 
 public class HomeController {
 
-    private static final String SIDEBAR_INACTIVE_STYLE =
-            "-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-cursor: hand; -fx-font-weight: normal; -fx-background-radius: 8;";
-    private static final String SIDEBAR_ACTIVE_STYLE =
-            "-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 8;";
+    private static final String SIDEBAR_INACTIVE_STYLE = SceneNavigator.SIDEBAR_INACTIVE_STYLE;
+    private static final String SIDEBAR_ACTIVE_STYLE = SceneNavigator.SIDEBAR_ACTIVE_STYLE;
 
     @FXML private StackPane rootHomePane;
+    @FXML private Label lblMenuTitle;
     @FXML private Button btnTrangChu;
     @FXML private Button btnDanhSachDauGia;
+    @FXML private Button btnAdminSanPham;
+    @FXML private Button btnAdminNguoiDung;
+    @FXML private Button btnAdminPhienDauGia;
+    @FXML private Button btnAdminPheDuyet;
     @FXML private Button btnDangSanPham;
     @FXML private Button btnLichSu;
     @FXML private Button btnNapTien;
     @FXML private Button btnQuanLyNguoiDung;
-    @FXML private Button btnAdminPanel;
     @FXML private Button btnUserProfile;
     @FXML private Button btnLogout;
     @FXML private Button btnBrowseAuctions;
@@ -65,6 +67,10 @@ public class HomeController {
     private void applyUnifiedSidebarStyles() {
         if (btnTrangChu != null) btnTrangChu.setStyle(SIDEBAR_ACTIVE_STYLE);
         if (btnDanhSachDauGia != null) btnDanhSachDauGia.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminSanPham != null) btnAdminSanPham.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminNguoiDung != null) btnAdminNguoiDung.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminPhienDauGia != null) btnAdminPhienDauGia.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminPheDuyet != null) btnAdminPheDuyet.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnDangSanPham != null) btnDangSanPham.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnLichSu != null) btnLichSu.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnNapTien != null) btnNapTien.setStyle(SIDEBAR_INACTIVE_STYLE);
@@ -74,8 +80,9 @@ public class HomeController {
     private void applyCurrentUserSession() {
         User currentUser = UserSession.getInstance().getCurrentUser();
         if (currentUser == null) {
-            setUserContext("Guest", false);
+            setUserContext("Guest");
             setNodeVisible(btnDangSanPham, false);
+            setAdminMenuVisible(false);
             return;
         }
 
@@ -84,13 +91,28 @@ public class HomeController {
         boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
         boolean isSeller = "SELLER".equalsIgnoreCase(role);
 
-        setUserContext(username, isAdmin);
+        setUserContext(username);
+        setAdminMenuVisible(isAdmin);
         setNodeVisible(btnDangSanPham, isSeller);
         setNodeVisible(btnLichSu, !isAdmin);
+        setNodeVisible(btnNapTien, !isAdmin);
 
+        if (lblMenuTitle != null) {
+            lblMenuTitle.setText(isAdmin ? "MENU QUẢN TRỊ" : "MENU");
+        }
+        if (btnQuanLyNguoiDung != null) {
+            btnQuanLyNguoiDung.setText(isAdmin ? "👤  Hồ sơ cá nhân" : "👤  Quản lý người dùng");
+        }
         if (isSeller && btnNapTien != null) {
             btnNapTien.setText("💰  Ví & Nạp/Rút");
         }
+    }
+
+    private void setAdminMenuVisible(boolean isAdmin) {
+        setNodeVisible(btnAdminSanPham, isAdmin);
+        setNodeVisible(btnAdminNguoiDung, isAdmin);
+        setNodeVisible(btnAdminPhienDauGia, isAdmin);
+        setNodeVisible(btnAdminPheDuyet, isAdmin);
     }
 
     private void setNodeVisible(Button button, boolean visible) {
@@ -100,15 +122,10 @@ public class HomeController {
         }
     }
 
-    public void setUserContext(String username, boolean isAdmin) {
+    public void setUserContext(String username) {
         if (btnUserProfile != null && username != null && !username.isBlank()) {
             btnUserProfile.setText("👤 " + username);
         }
-        setAdminVisible(isAdmin);
-    }
-
-    public void setAdminVisible(boolean isAdmin) {
-        setNodeVisible(btnAdminPanel, isAdmin);
     }
 
     public void updateStats(long totalProducts, long totalAuctions, long totalUsers) {
@@ -198,6 +215,10 @@ public class HomeController {
 
     @FXML
     private void handleOpenWallet(ActionEvent event) {
+        if (SceneNavigator.isCurrentUserAdmin()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Quản trị viên (Admin) không sử dụng chức năng nạp tiền!");
+            return;
+        }
         openMainWithTab(event, SceneNavigator.APP_NAME + " - Ví & Nạp/Rút",
                 controller -> controller.openInitialTab(MainController.TAB_WALLET));
     }
@@ -209,19 +230,23 @@ public class HomeController {
     }
 
     @FXML
-    private void handleOpenAdmin(ActionEvent event) {
-        User currentUser = UserSession.getInstance().getCurrentUser();
-        String role = (currentUser != null && currentUser.getRoleDescription() != null)
-                ? currentUser.getRoleDescription().name() : "";
-        if (!"ADMIN".equalsIgnoreCase(role)) {
-            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Chức năng này chỉ dành cho Quản trị viên!");
-            return;
-        }
-        SceneNavigator.switchToFullScreen(
-                event,
-                SceneNavigator.VIEW_ADMIN,
-                SceneNavigator.APP_NAME + " - Quản trị hệ thống"
-        );
+    private void handleAdminProducts(ActionEvent event) {
+        SceneNavigator.openAdminTab(event, AdminController.TAB_PRODUCTS);
+    }
+
+    @FXML
+    private void handleAdminUsers(ActionEvent event) {
+        SceneNavigator.openAdminTab(event, AdminController.TAB_USERS);
+    }
+
+    @FXML
+    private void handleAdminAuctions(ActionEvent event) {
+        SceneNavigator.openAdminTab(event, AdminController.TAB_AUCTIONS);
+    }
+
+    @FXML
+    private void handleAdminApproval(ActionEvent event) {
+        SceneNavigator.openAdminTab(event, AdminController.TAB_APPROVAL);
     }
 
     @FXML

@@ -9,6 +9,7 @@ public class UserSession {
 
     //  Dữ liệu cốt lõi cần lưu trữ: Đối tượng User đang đăng nhập
     private User currentUser;
+    private Boolean productApprovalEnabled;
 
     //  Constructor được đặt là private
     // Ngăn chặn các class khác khởi tạo đối tượng bằng từ khóa 'new UserSession()'
@@ -35,9 +36,18 @@ public class UserSession {
         this.currentUser = currentUser;
     }
 
+    public Boolean getProductApprovalEnabled() {
+        return this.productApprovalEnabled;
+    }
+
+    public void setProductApprovalEnabled(Boolean enabled) {
+        this.productApprovalEnabled = enabled;
+    }
+
     //  Xóa thông tin khi Đăng xuất
     public void cleanUserSession() {
         this.currentUser = null;
+        this.productApprovalEnabled = null;
     }
 
     //  Kiểm tra trạng thái đã đăng nhập hay chưa

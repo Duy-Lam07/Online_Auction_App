@@ -41,7 +41,7 @@
                             </children>
                         </HBox>
 
-                        <Label alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU" textFill="#64748b">
+                        <Label fx:id="lblMenuTitle" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" text="MENU" textFill="#64748b">
                             <padding>
                                 <Insets bottom="2.0" left="8.0" />
                             </padding>
@@ -54,6 +54,14 @@
                         <Button fx:id="btnTrangChu" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleNavHome" prefHeight="40.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🏠  Trang chủ" />
 
                         <Button fx:id="btnDanhSachDauGia" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleBrowseAuctions" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📋  Danh sách đấu giá" />
+
+                        <Button fx:id="btnAdminSanPham" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminProducts" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="📦  Quản lý sản phẩm" visible="false" />
+
+                        <Button fx:id="btnAdminNguoiDung" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminUsers" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="👥  Quản lý người dùng" visible="false" />
+
+                        <Button fx:id="btnAdminPhienDauGia" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminAuctions" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="🔨  Phiên đấu giá" visible="false" />
+
+                        <Button fx:id="btnAdminPheDuyet" alignment="CENTER_LEFT" managed="false" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleAdminApproval" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="✔  Phê duyệt sản phẩm" visible="false" />
 
                         <Button fx:id="btnDangSanPham" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleMenuPostProduct" prefHeight="40.0" style="-fx-background-color: #0f172a; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14; -fx-cursor: hand;" text="➕  Đăng sản phẩm" />
 
@@ -107,9 +115,6 @@
                                 </Label>
 
                                 <Region HBox.hgrow="ALWAYS" />
-
-                                <!-- Nút Quản trị: chỉ hiện khi tài khoản là ADMIN -->
-                                <Button fx:id="btnAdminPanel" managed="false" mnemonicParsing="false" onAction="#handleOpenAdmin" prefHeight="32.0" style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="⚙ Quản trị" visible="false" />
 
                                 <Button fx:id="btnUserProfile" mnemonicParsing="false" onAction="#handleOpenProfile" prefHeight="32.0" style="-fx-background-color: #334155; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 0 14; -fx-cursor: hand;" text="ACC" />
 

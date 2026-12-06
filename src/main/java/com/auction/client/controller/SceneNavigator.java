@@ -1,6 +1,7 @@
 package com.auction.client.controller;
 
 import com.auction.client.session.UserSession;
+import com.auction.common.model.users.User;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.fxml.FXMLLoader;
@@ -27,6 +28,11 @@ public class SceneNavigator {
     public static final String VIEW_AUCTION_DETAIL = "/com/auction/view/auction_detail.fxml";
     public static final String VIEW_SELLER_PRODUCT = "/com/auction/view/seller_product.fxml";
     public static final String VIEW_ADMIN = "/com/auction/view/dau-gia.fxml";
+
+    public static final String SIDEBAR_INACTIVE_STYLE =
+            "-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-cursor: hand; -fx-font-weight: normal; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14;";
+    public static final String SIDEBAR_ACTIVE_STYLE =
+            "-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-cursor: hand; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 8; -fx-padding: 0 14;";
 
     public static void bindEscapeAction(Node nodeInScene, Runnable onEscape) {
         if (nodeInScene == null || onEscape == null) return;
@@ -55,6 +61,34 @@ public class SceneNavigator {
                 newScene.addEventFilter(KeyEvent.KEY_PRESSED, escFilter);
             }
         });
+    }
+
+    public static boolean isCurrentUserAdmin() {
+        User currentUser = UserSession.getInstance().getCurrentUser();
+        return currentUser != null
+                && currentUser.getRoleDescription() != null
+                && "ADMIN".equalsIgnoreCase(currentUser.getRoleDescription().name().trim());
+    }
+
+    public static void openAdminTab(Event event, String tabName) {
+        if (!isCurrentUserAdmin()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Không có quyền");
+            alert.setHeaderText(null);
+            alert.setContentText("Chức năng này chỉ dành cho Quản trị viên!");
+            alert.showAndWait();
+            return;
+        }
+        switchToFullScreen(
+                event,
+                VIEW_ADMIN,
+                APP_NAME + " - Quản trị hệ thống",
+                (AdminController controller) -> {
+                    if (tabName != null) {
+                        controller.openInitialTab(tabName);
+                    }
+                }
+        );
     }
 
     public static void switchToFullScreen(Event event, String fxmlPath, String title) {

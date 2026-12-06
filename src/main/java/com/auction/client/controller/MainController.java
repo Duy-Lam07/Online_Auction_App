@@ -65,17 +65,20 @@ public class MainController implements Initializable {
     public static final String TAB_WALLET = "WALLET";
     public static final String TAB_PROFILE = "PROFILE";
 
-    private static final String SIDEBAR_INACTIVE_STYLE =
-            "-fx-background-color: #1e293b; -fx-text-fill: #cbd5e1; -fx-cursor: hand; -fx-font-weight: normal; -fx-background-radius: 8;";
-    private static final String SIDEBAR_ACTIVE_STYLE =
-            "-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 8;";
+    private static final String SIDEBAR_INACTIVE_STYLE = SceneNavigator.SIDEBAR_INACTIVE_STYLE;
+    private static final String SIDEBAR_ACTIVE_STYLE = SceneNavigator.SIDEBAR_ACTIVE_STYLE;
 
     @FXML private BorderPane mainLayout;
     @FXML private VBox contentArea;
+    @FXML private Label lblMenuTitle;
     @FXML private Button accButton;
 
     @FXML private Button btnTrangChu;
     @FXML private Button btnDanhSachDauGia;
+    @FXML private Button btnAdminSanPham;
+    @FXML private Button btnAdminNguoiDung;
+    @FXML private Button btnAdminPhienDauGia;
+    @FXML private Button btnAdminPheDuyet;
     @FXML private Button btnDangSanPham;
     @FXML private Button btnLichSu;
     @FXML private Button btnNapTien;
@@ -192,7 +195,7 @@ public class MainController implements Initializable {
     public void openInitialTab(String tabName) {
         if (TAB_HISTORY.equalsIgnoreCase(tabName) && !isAdmin()) {
             showLichSu(null);
-        } else if (TAB_WALLET.equalsIgnoreCase(tabName)) {
+        } else if (TAB_WALLET.equalsIgnoreCase(tabName) && !isAdmin()) {
             showNapTien(null);
         } else if (TAB_PROFILE.equalsIgnoreCase(tabName)) {
             showQuanLyNguoiDung(null);
@@ -520,20 +523,31 @@ public class MainController implements Initializable {
     }
 
     private void setupRolePermissions() {
-        if (isAdmin()) {
-            hideSidebarButton(btnLichSu);
+        boolean admin = isAdmin();
+        setSidebarButtonVisible(btnLichSu, !admin);
+        setSidebarButtonVisible(btnNapTien, !admin);
+        setSidebarButtonVisible(btnDangSanPham, isSeller());
+
+        setSidebarButtonVisible(btnAdminSanPham, admin);
+        setSidebarButtonVisible(btnAdminNguoiDung, admin);
+        setSidebarButtonVisible(btnAdminPhienDauGia, admin);
+        setSidebarButtonVisible(btnAdminPheDuyet, admin);
+
+        if (lblMenuTitle != null) {
+            lblMenuTitle.setText(admin ? "MENU QUẢN TRỊ" : "MENU");
         }
-        if (!isSeller()) {
-            hideSidebarButton(btnDangSanPham);
-        } else if (btnNapTien != null) {
+        if (btnQuanLyNguoiDung != null) {
+            btnQuanLyNguoiDung.setText(admin ? "👤  Hồ sơ cá nhân" : "👤  Quản lý người dùng");
+        }
+        if (!admin && isSeller() && btnNapTien != null) {
             btnNapTien.setText("💰 Ví & Nạp/Rút");
         }
     }
 
-    private void hideSidebarButton(Button btn) {
+    private void setSidebarButtonVisible(Button btn, boolean visible) {
         if (btn != null) {
-            btn.setVisible(false);
-            btn.setManaged(false);
+            btn.setVisible(visible);
+            btn.setManaged(visible);
         }
     }
 
@@ -658,10 +672,39 @@ public class MainController implements Initializable {
 
     @FXML
     public void showNapTien(ActionEvent event) {
+        if (isAdmin()) {
+            showAlert(Alert.AlertType.WARNING, "Không có quyền", "Quản trị viên (Admin) không sử dụng chức năng nạp tiền!");
+            return;
+        }
         setActiveButton(btnNapTien);
         updateWalletUI();
         updateSidebarStats();
         switchCenterPane(paneSoDu);
+    }
+
+    @FXML
+    public void handleAdminProducts(ActionEvent event) {
+        openAdminTabFromMain(event, AdminController.TAB_PRODUCTS);
+    }
+
+    @FXML
+    public void handleAdminUsers(ActionEvent event) {
+        openAdminTabFromMain(event, AdminController.TAB_USERS);
+    }
+
+    @FXML
+    public void handleAdminAuctions(ActionEvent event) {
+        openAdminTabFromMain(event, AdminController.TAB_AUCTIONS);
+    }
+
+    @FXML
+    public void handleAdminApproval(ActionEvent event) {
+        openAdminTabFromMain(event, AdminController.TAB_APPROVAL);
+    }
+
+    private void openAdminTabFromMain(ActionEvent event, String tabKey) {
+        unregisterNotificationListener();
+        SceneNavigator.openAdminTab(event, tabKey);
     }
 
     @FXML
@@ -695,6 +738,10 @@ public class MainController implements Initializable {
     private void setActiveButton(Button selectedButton) {
         if (btnTrangChu != null) btnTrangChu.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnDanhSachDauGia != null) btnDanhSachDauGia.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminSanPham != null) btnAdminSanPham.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminNguoiDung != null) btnAdminNguoiDung.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminPhienDauGia != null) btnAdminPhienDauGia.setStyle(SIDEBAR_INACTIVE_STYLE);
+        if (btnAdminPheDuyet != null) btnAdminPheDuyet.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnDangSanPham != null) btnDangSanPham.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnLichSu != null) btnLichSu.setStyle(SIDEBAR_INACTIVE_STYLE);
         if (btnNapTien != null) btnNapTien.setStyle(SIDEBAR_INACTIVE_STYLE);

@@ -6,95 +6,95 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox spacing="30.0" style="-fx-background-color: #f4f6f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLyNguoiDungController">
-   <children>
-      <AnchorPane prefHeight="603.0" prefWidth="1127.0" style="-fx-background-color: #f4f6f9;">
-         <children>
-            <Label layoutX="34.0" layoutY="24.0" prefHeight="46.0" prefWidth="389.0" text="👥 Quản lí người dùng">
-               <font>
-                  <Font name="System Bold" size="29.0" />
-               </font>
-            </Label>
-            <HBox layoutX="868.0" layoutY="29.0" prefHeight="36.0" prefWidth="305.0" spacing="15.0">
-               <children>
-                  <TextField fx:id="txtSearch" onAction="#handleSearch" prefHeight="36.0" prefWidth="192.0" promptText="🔎 Tìm người dùng" style="-fx-background-color: #ffffff; -fx-background-radius: 6px; -fx-border-color: #e0e0e0; -fx-border-width: 1px; -fx-padding: 5px 10px 5px 10px; -fx-font-size: 13px; -fx-prompt-text-fill: #999999;" HBox.hgrow="ALWAYS" />
-                  <Button fx:id="btnRefresh" minWidth="100.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="37.0" prefWidth="125.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 12px 5px 12px;" text="⟳ Refresh" HBox.hgrow="ALWAYS" />
-               </children>
-            </HBox>
-            <HBox layoutX="34.0" layoutY="70.0" prefHeight="79.0" prefWidth="612.0" spacing="15.0">
-               <children>
-                  <VBox prefHeight="112.0" prefWidth="191.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
-                     <children>
-                        <Label prefHeight="17.0" prefWidth="124.0" text="TỔNG TÀI KHOẢN" textFill="#757575">
-                           <font>
-                              <Font name="System Bold" size="12.0" />
-                           </font>
-                        </Label>
-                        <Label fx:id="lblTotalUsers" text="0" textFill="#20d42d">
-                           <font>
-                              <Font name="System Bold" size="22.0" />
-                           </font>
-                        </Label>
-                     </children>
-                  </VBox>
-                  <VBox prefHeight="112.0" prefWidth="191.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
-                     <children>
-                        <Label prefHeight="19.0" prefWidth="121.0" text="BIDDER" textFill="#757575">
-                           <font>
-                              <Font name="System Bold" size="12.0" />
-                           </font>
-                        </Label>
-                        <Label fx:id="lblBidderCount" text="0" textFill="#20d42d">
-                           <font>
-                              <Font name="System Bold" size="22.0" />
-                           </font>
-                        </Label>
-                     </children>
-                  </VBox>
-                  <VBox prefHeight="112.0" prefWidth="191.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
-                     <children>
-                        <Label text="SELLER" textFill="#757575">
-                           <font>
-                              <Font name="System Bold" size="12.0" />
-                           </font>
-                        </Label>
-                        <Label fx:id="lblSellerCount" text="0" textFill="#20d42d">
-                           <font>
-                              <Font name="System Bold" size="22.0" />
-                           </font>
-                        </Label>
-                     </children>
-                  </VBox>
-               </children>
-            </HBox>
-            <VBox layoutX="34.0" layoutY="179.0" prefHeight="427.0" prefWidth="1072.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px 12px 15px;">
-               <children>
-                  <Label text="DANH SÁCH NGƯỜI DÙNG">
-                     <font>
-                        <Font name="System Bold" size="11.0" />
-                     </font>
-                  </Label>
-                  <TableView fx:id="tableUsers" prefHeight="346.0" prefWidth="987.0" VBox.vgrow="ALWAYS">
-                     <columns>
-                        <TableColumn fx:id="colId" prefWidth="75.0" text="ID" />
-                        <TableColumn fx:id="colUsername" prefWidth="204.53325653076172" text="Tên đăng nhập" />
-                        <TableColumn fx:id="colEmail" prefWidth="184.26663208007812" text="Email" />
-                        <TableColumn fx:id="colRole" prefWidth="169.06658935546875" text="Vai trò" />
-                        <TableColumn fx:id="colBalance" prefWidth="159.73345947265625" text="Số dư" />
-                        <TableColumn prefWidth="150.9332275390625" text="Thao tác" />
-                     </columns>
-                  </TableView>
-               </children>
-            </VBox>
-         </children>
-      </AnchorPane>
-   </children>
+<VBox maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" spacing="20.0" style="-fx-background-color: #f4f6f9;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.QuanLyNguoiDungController">
    <padding>
       <Insets bottom="25.0" left="30.0" right="30.0" top="25.0" />
    </padding>
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="15.0">
+         <children>
+            <Label text="👥 Quản lí người dùng" textFill="#0f172a">
+               <font>
+                  <Font name="System Bold" size="22.0" />
+               </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+            <TextField fx:id="txtSearch" onAction="#handleSearch" prefHeight="36.0" prefWidth="240.0" promptText="🔎 Tìm người dùng" style="-fx-background-color: #ffffff; -fx-background-radius: 6px; -fx-border-color: #e0e0e0; -fx-border-width: 1px; -fx-padding: 5px 10px; -fx-font-size: 13px; -fx-prompt-text-fill: #999999;" />
+            <Button fx:id="btnRefresh" minWidth="105.0" mnemonicParsing="false" onAction="#handleRefresh" prefHeight="36.0" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-background-radius: 6px; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 5px 14px;" text="⟳ Refresh" />
+         </children>
+      </HBox>
+      <HBox spacing="15.0">
+         <children>
+            <VBox prefWidth="210.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px;">
+               <children>
+                  <Label text="TỔNG TÀI KHOẢN" textFill="#757575">
+                     <font>
+                        <Font name="System Bold" size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblTotalUsers" text="0" textFill="#20d42d">
+                     <font>
+                        <Font name="System Bold" size="22.0" />
+                     </font>
+                  </Label>
+               </children>
+            </VBox>
+            <VBox prefWidth="210.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px;">
+               <children>
+                  <Label text="BIDDER" textFill="#757575">
+                     <font>
+                        <Font name="System Bold" size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblBidderCount" text="0" textFill="#20d42d">
+                     <font>
+                        <Font name="System Bold" size="22.0" />
+                     </font>
+                  </Label>
+               </children>
+            </VBox>
+            <VBox prefWidth="210.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px 15px;">
+               <children>
+                  <Label text="SELLER" textFill="#757575">
+                     <font>
+                        <Font name="System Bold" size="12.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="lblSellerCount" text="0" textFill="#20d42d">
+                     <font>
+                        <Font name="System Bold" size="22.0" />
+                     </font>
+                  </Label>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+      <VBox maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e0e0e0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 14px 16px;" VBox.vgrow="ALWAYS">
+         <children>
+            <Label text="DANH SÁCH NGƯỜI DÙNG" textFill="#475569">
+               <font>
+                  <Font name="System Bold" size="11.0" />
+               </font>
+            </Label>
+            <TableView fx:id="tableUsers" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="0.0" minWidth="0.0" VBox.vgrow="ALWAYS">
+               <columns>
+                  <TableColumn fx:id="colId" maxWidth="90.0" minWidth="55.0" prefWidth="70.0" text="ID" />
+                  <TableColumn fx:id="colUsername" prefWidth="200.0" text="Tên đăng nhập" />
+                  <TableColumn fx:id="colEmail" prefWidth="240.0" text="Email" />
+                  <TableColumn fx:id="colRole" prefWidth="130.0" text="Vai trò" />
+                  <TableColumn fx:id="colBalance" prefWidth="170.0" text="Số dư" />
+                  <TableColumn fx:id="colAction" maxWidth="130.0" minWidth="90.0" prefWidth="105.0" text="Thao tác" />
+               </columns>
+               <columnResizePolicy>
+                  <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+               </columnResizePolicy>
+            </TableView>
+         </children>
+      </VBox>
+   </children>
 </VBox>

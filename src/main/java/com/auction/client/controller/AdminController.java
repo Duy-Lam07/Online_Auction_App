@@ -32,12 +32,20 @@ import java.util.concurrent.CompletableFuture;
 
 public class AdminController {
 
+    public static final String TAB_PRODUCTS = "PRODUCTS";
+    public static final String TAB_USERS = "USERS";
+    public static final String TAB_AUCTIONS = "AUCTIONS";
+    public static final String TAB_APPROVAL = "APPROVAL";
+
     @FXML private VBox contentArea;
     @FXML private Button btnTrangChu;
+    @FXML private Button btnDanhSachDauGia;
     @FXML private Button btnSanPham;
     @FXML private Button btnNguoiDung;
     @FXML private Button btnPhienDauGia;
     @FXML private Button btnPheDuyetSanPham;
+    @FXML private Button btnHoSoCaNhan;
+    @FXML private Button btnUserProfile;
 
     @FXML private Label lblTongSanPham;
     @FXML private Label lblTongNguoiDung;
@@ -45,19 +53,11 @@ public class AdminController {
 
     private String currentViewPath = "/com/auction/view/quanlynguoidung.fxml";
     private Button currentSelectedButton;
+    private boolean initialTabRequested = false;
     private final Gson gson = new Gson();
 
-    private static final String STYLE_NORMAL =
-            "-fx-background-color: #172033;" +
-                    "-fx-text-fill: #cbd5e1;" +
-                    "-fx-background-radius: 6px;" +
-                    "-fx-cursor: hand;";
-
-    private static final String STYLE_SELECTED =
-            "-fx-background-color: #2196F3;" +
-                    "-fx-text-fill: white;" +
-                    "-fx-background-radius: 6px;" +
-                    "-fx-cursor: hand;";
+    private static final String STYLE_NORMAL = SceneNavigator.SIDEBAR_INACTIVE_STYLE;
+    private static final String STYLE_SELECTED = SceneNavigator.SIDEBAR_ACTIVE_STYLE;
 
     @FXML
     public void initialize() {
@@ -83,9 +83,30 @@ public class AdminController {
         if (btnTrangChu != null) {
             btnTrangChu.setOnAction(this::handleGoHome);
         }
+        if (btnUserProfile != null) {
+            String username = currentUser.getUsername() != null ? currentUser.getUsername() : "admin";
+            btnUserProfile.setText("👤 " + username);
+        }
 
         updateSidebarStats();
-        showNguoiDung();
+        Platform.runLater(() -> {
+            if (!initialTabRequested) {
+                showNguoiDung();
+            }
+        });
+    }
+
+    public void openInitialTab(String tabName) {
+        initialTabRequested = true;
+        if (TAB_PRODUCTS.equalsIgnoreCase(tabName)) {
+            showSanPham();
+        } else if (TAB_AUCTIONS.equalsIgnoreCase(tabName)) {
+            showPhienDauGia();
+        } else if (TAB_APPROVAL.equalsIgnoreCase(tabName)) {
+            showPheDuyetSanPham();
+        } else {
+            showNguoiDung();
+        }
     }
 
     @FXML
@@ -94,6 +115,26 @@ public class AdminController {
                 event,
                 SceneNavigator.VIEW_HOME,
                 SceneNavigator.APP_NAME + " - Trang chủ"
+        );
+    }
+
+    @FXML
+    public void showDanhSachDauGia(ActionEvent event) {
+        SceneNavigator.<MainController>switchToFullScreen(
+                event,
+                SceneNavigator.VIEW_MAIN,
+                SceneNavigator.APP_NAME + " - Danh sách đấu giá",
+                controller -> controller.openInitialTab(MainController.TAB_AUCTIONS)
+        );
+    }
+
+    @FXML
+    public void handleOpenProfile(ActionEvent event) {
+        SceneNavigator.<MainController>switchToFullScreen(
+                event,
+                SceneNavigator.VIEW_MAIN,
+                SceneNavigator.APP_NAME + " - Hồ sơ cá nhân",
+                controller -> controller.openInitialTab(MainController.TAB_PROFILE)
         );
     }
 
@@ -209,10 +250,13 @@ public class AdminController {
             this.currentViewPath = duongDan;
             this.currentSelectedButton = nutDuocChon;
 
+            if (btnTrangChu != null) btnTrangChu.setStyle(STYLE_NORMAL);
+            if (btnDanhSachDauGia != null) btnDanhSachDauGia.setStyle(STYLE_NORMAL);
             if (btnSanPham != null) btnSanPham.setStyle(STYLE_NORMAL);
             if (btnNguoiDung != null) btnNguoiDung.setStyle(STYLE_NORMAL);
             if (btnPhienDauGia != null) btnPhienDauGia.setStyle(STYLE_NORMAL);
             if (btnPheDuyetSanPham != null) btnPheDuyetSanPham.setStyle(STYLE_NORMAL);
+            if (btnHoSoCaNhan != null) btnHoSoCaNhan.setStyle(STYLE_NORMAL);
 
             if (nutDuocChon != null) {
                 nutDuocChon.setStyle(STYLE_SELECTED);
