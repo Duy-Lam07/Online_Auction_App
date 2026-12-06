@@ -1,1 +1,1 @@
-- Báo cáo: [Link Báo cáo](https://github.com/Duy-Lam07/Online_Auction_App/blob/main/BaoCaoNhom12.pdf)
+- Báo cáo: [Link Báo cáo]https://drive.google.com/file/d/1MeLi0AMhs46yveLKTSJlIl9T7Mp9MRea/view?usp=drive_link
