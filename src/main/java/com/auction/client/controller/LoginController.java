@@ -21,6 +21,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
@@ -67,6 +68,19 @@ public class LoginController {
 
         if (roleComboBox != null) {
             roleComboBox.getItems().setAll("Bidder", "Seller");
+            roleComboBox.setButtonCell(new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(roleComboBox.getPromptText());
+                        setStyle("-fx-text-fill: #94a3b8;");
+                    } else {
+                        setText(item);
+                        setStyle("-fx-text-fill: #1e293b;");
+                    }
+                }
+            });
         }
 
         if (registerPane != null) {
@@ -374,7 +388,10 @@ public class LoginController {
         if (regEmailField != null) regEmailField.clear();
         if (regPasswordField != null) regPasswordField.clear();
         if (regConfirmPasswordField != null) regConfirmPasswordField.clear();
-        if (roleComboBox != null) roleComboBox.getSelectionModel().clearSelection();
+        if (roleComboBox != null) {
+            roleComboBox.getSelectionModel().clearSelection();
+            roleComboBox.setValue(null);
+        }
     }
 
     private void setLoginButtonDisabled(boolean disabled) {
