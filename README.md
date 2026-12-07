@@ -38,7 +38,7 @@ Hệ thống đấu giá trực tuyến theo kiến trúc **Client–Server**, c
 ### Yêu cầu cài đặt
 1. **JDK 21 trở lên** — [Download](https://www.oracle.com/java/technologies/downloads/)
 2. **Maven 3.9+** — [Download](https://maven.apache.org/download.cgi) (hoặc dùng Maven Wrapper `./mvnw` có sẵn trong thư mục gốc)
-3. **MySQL Server** — Khởi chạy dịch vụ MySQL và cấu hình thông số kết nối trong `DatabaseConnection.java`
+3. **MySQL Server** — Khởi chạy dịch vụ MySQL và kiểm tra thông số kết nối trong `DatabaseConnection.java`
 4. **Clone repo và cài dependencies:**
    ```bash
    git clone [https://github.com/Duy-Lam07/Online_Auction_App.git](https://github.com/Duy-Lam07/Online_Auction_App.git)
@@ -54,14 +54,14 @@ Dự án được tổ chức theo kiến trúc **Client–Server** đa tầng v
 
 ```text
 Online_Auction_App/
-├── src/main/java/com/auction/
-│   ├── client/             # Client Module (JavaFX App, Controllers, Microservices, Session, View)
-│   ├── server/             # Server Module (Engine, Runtime, Service, DAO, Database, Network)
-│   ├── common/             # Domain Models, DTOs & Utilities
-│   └── models/             # Base Entity Model
-├── src/main/resources/     # Resources (11 tệp giao diện FXML, style.css, hình ảnh)
-├── src/test/               # Unit Tests (23 lớp kiểm thử với JUnit 5 & Mockito)
-└── server_uploads/         # Thư mục lưu trữ hình ảnh sản phẩm đồng bộ trên Server
+|-- src/main/java/com/auction/
+|   |-- client/             # Client Module (JavaFX App, Controllers, Microservices, Session, View)
+|   |-- server/             # Server Module (Engine, Runtime, Service, DAO, Database, Network)
+|   |-- common/             # Domain Models, DTOs & Utilities
+|   `-- models/             # Base Entity Model
+|-- src/main/resources/     # Resources (11 tệp giao diện FXML, style.css, hình ảnh)
+|-- src/test/               # Unit Tests (23 lớp kiểm thử với JUnit 5 & Mockito)
+`-- server_uploads/         # Thư mục lưu trữ hình ảnh sản phẩm đồng bộ trên Server
 ```[cite: 3, 9]
 
 ### Chi tiết các Module chính:
@@ -70,7 +70,7 @@ Online_Auction_App/
    * **Khởi chạy (`Launcher`, `ClientApp`):** Điểm vào ứng dụng JavaFX phía người dùng.
    * **Giao diện & Điều khiển (`controller/`):** Gồm các Controller quản lý luồng hiển thị và tương tác của 11 màn hình FXML (`LoginController`, `MainController`, `HomeController`, `AuctionDetailController`, `SellerProductController`, `AdminController`, `PheDuyetSanPhamController`, `QuanLyNguoiDungController`, `QuanLyPhienDauGiaController`, `QuanLySanPhamController`, `SceneNavigator`).
    * **Lớp dịch vụ (`microservice/`):** Đóng gói các nghiệp vụ gọi API sang Server gồm `AuthService`, `UserService`, `AuctionBidService`, `BidHistoryService`, `TransactionService`, `AdminService` cùng các lớp ngoại lệ (`DuplicateUsernameException`, `ValidationException`, `ServiceOperationException`).
-   * **Phiên làm việc & Biểu đồ (`session/`, `view/`):** Lưu trạng thái đăng nhập hiện tại (`UserSession`) và vẽ biểu đồ biến động giá (`PriceLineChart`).
+   * **Phiên làm việc & Biểu đồ (`session/`, `view/`):** Lưu trạng thái đăng nhập hiện tại (`UserSession`) và hiển thị biểu đồ biến động giá (`PriceLineChart`).
 
 2. **Server Module (`com.auction.server`):**
    * **Khởi chạy (`ServerApp`):** Điểm vào khởi động Server TCP Socket và các dịch vụ nền.
@@ -80,8 +80,8 @@ Online_Auction_App/
    * **Network Layer (`server/network/`):** Quản lý giao tiếp TCP Socket và đóng gói gói tin Request–Response (`ClientSocket`, `ApiClient`, `ApiRequest`, `ApiResponse`).
 
 3. **Common & Domain Models (`com.auction.common` & `com.auction.models`):**
-   * **Cây kế thừa người dùng (`common/model/users/`):** `User` (abstract) $\rightarrow$ `Bidder`, `Seller`, `Admin` cùng enum `Role`.
-   * **Cây kế thừa & Factory sản phẩm (`common/model/items/`):** `Item` $\rightarrow$ `Art`, `Electronics`, `Vehicle` và lớp khởi tạo `ItemFactory` (Factory Pattern).
+   * **Cây kế thừa người dùng (`common/model/users/`):** `User` (abstract) -> `Bidder`, `Seller`, `Admin` cùng enum `Role`.
+   * **Cây kế thừa & Factory sản phẩm (`common/model/items/`):** `Item` -> `Art`, `Electronics`, `Vehicle` và lớp khởi tạo `ItemFactory` (Factory Pattern).
    * **Thực thể đấu giá (`common/model/auctions/`):** `Auction`, `AuctionStatus`, `BidTransaction`.
    * **DTO & Tiện ích (`common/dto/`, `common/util/`):** `AuctionSummary`, `BidHistoryPoint`, `DashboardStatsDTO`, `ProductAuctionInfo`, `Transaction`, `UserBidHistoryDTO`, `UserDTO`, `UserProfileDTO`, `AdminRecordDTO` và tiện ích đồng bộ ảnh `ImageSyncUtil`.[cite: 3, 4, 9]
 
@@ -93,11 +93,11 @@ Sau khi build bằng Maven (`mvn clean package`), dự án tạo ra 2 file **fat
 
 ```text
 Online_Auction_App/
-├── server.jar              <- JAR Server (có sẵn tại thư mục gốc)
-├── client.jar              <- JAR Client (có sẵn tại thư mục gốc)
-└── target/
-    ├── server.jar          <- Được tạo sau khi chạy mvn package
-    └── client.jar          <- Được tạo sau khi chạy mvn package
+|-- server.jar              <- JAR Server (có sẵn tại thư mục gốc)
+|-- client.jar              <- JAR Client (có sẵn tại thư mục gốc)
+`-- target/
+    |-- server.jar          <- Được tạo sau khi chạy mvn package
+    `-- client.jar          <- Được tạo sau khi chạy mvn package
 ```[cite: 4, 9]
 
 | File | Main Class | Mô tả |
@@ -152,7 +152,7 @@ java -jar target/client.jar
 ```[cite: 6]
 
 ### Thứ tự khởi động
-> ⚠️ **Quan trọng:** Luôn khởi động **Server trước**, sau đó mới khởi động **Client**. Client sẽ kết nối tới Server qua TCP Socket[cite: 6].
+> **Quan trọng:** Luôn khởi động **Server trước**, sau đó mới khởi động **Client**. Client sẽ kết nối tới Server qua TCP Socket[cite: 6].
 
 ---
 
@@ -200,5 +200,5 @@ java -jar target/client.jar
 
 ---
 
-## 7. Link báo cáo và video demo
-* **Báo cáo:** [Link Báo cáo](https://drive.google.com/file/d/1MeLi0AMhs46yveLKTSJlIl9T7Mp9MRea/view?usp=drive_link)[cite: 8]
+## 7. Link báo cáo
+* **Báo cáo:** [Link Báo cáo](https://drive.google.com/file/d/1Ba_idAkSZrwclSI9OQ-Yv2xxURKFl9d6/view?usp=drive_link)[cite: 8]
