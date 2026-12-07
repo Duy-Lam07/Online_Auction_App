@@ -211,3 +211,124 @@
     -fx-pref-width: 0;
     -fx-pref-height: 0;
 }
+
+/* ==========================================================================
+6. GIAO DIỆN ĐĂNG NHẬP & ĐĂNG KÝ CAO CẤP (LOGIN / REGISTER)
+   ========================================================================== */
+.brand-banner {
+    -fx-background-color: linear-gradient(to bottom right, #091e3a, #0d47a1, #1976d2);
+}
+
+.logo-glow-container {
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-radius: 100;
+    -fx-padding: 18;
+    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-border-radius: 100;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(56, 189, 248, 0.45), 25, 0.2, 0, 0);
+}
+
+.gold-badge {
+    -fx-background-color: rgba(251, 191, 36, 0.18);
+    -fx-border-color: rgba(251, 191, 36, 0.55);
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-text-fill: #fde047;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 14;
+}
+
+.glass-feature-card {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(255, 255, 255, 0.18);
+    -fx-border-radius: 10;
+    -fx-padding: 10 14;
+}
+
+.server-box {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 10;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 10;
+    -fx-padding: 10 12;
+}
+
+.input-label {
+    -fx-text-fill: #334155;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.input-label-small {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+}
+
+.auth-input {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-padding: 10 14;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0f172a;
+}
+
+.auth-input:focused {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #0d5cbe;
+    -fx-border-width: 1.6;
+    -fx-effect: dropshadow(gaussian, rgba(13, 92, 190, 0.22), 10, 0, 0, 0);
+}
+
+.auth-combo {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-padding: 4 8;
+    -fx-font-size: 13px;
+}
+
+.btn-primary-gradient {
+    -fx-background-color: linear-gradient(to right, #0d5cbe, #2563eb);
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-background-radius: 10;
+    -fx-padding: 12 20;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(37, 99, 235, 0.38), 14, 0, 0, 5);
+}
+
+.btn-primary-gradient:hover {
+    -fx-background-color: linear-gradient(to right, #1d4ed8, #3b82f6);
+    -fx-effect: dropshadow(three-pass-box, rgba(37, 99, 235, 0.55), 18, 0, 0, 6);
+}
+
+.link-highlight {
+    -fx-text-fill: #0d5cbe;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+
+.link-highlight:hover {
+    -fx-underline: true;
+    -fx-text-fill: #1d4ed8;
+}
+
+.server-chip-btn {
+    -fx-background-color: #f1f5f9;
+    -fx-background-radius: 20;
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 5 10;
+    -fx-cursor: hand;
+}
