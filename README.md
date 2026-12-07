@@ -50,18 +50,18 @@ Hệ thống đấu giá trực tuyến theo kiến trúc **Client–Server**, c
 
 ## 3. Cấu trúc thư mục & Các module chính
 
-Dự án được tổ chức theo kiến trúc **Client–Server** đa tầng với cấu trúc thư mục thực tế trong `src/` như sau[cite: 3]:
+Dự án được tổ chức theo kiến trúc **Client–Server** đa tầng với cấu trúc thư mục rút gọn như sau[cite: 3]:
 
 ```text
 Online_Auction_App/
-|-- src/main/java/com/auction/
-|   |-- client/             # Client Module (JavaFX App, Controllers, Microservices, Session, View)
-|   |-- server/             # Server Module (Engine, Runtime, Service, DAO, Database, Network)
-|   |-- common/             # Domain Models, DTOs & Utilities
-|   `-- models/             # Base Entity Model
-|-- src/main/resources/     # Resources (11 tệp giao diện FXML, style.css, hình ảnh)
-|-- src/test/               # Unit Tests (23 lớp kiểm thử với JUnit 5 & Mockito)
-`-- server_uploads/         # Thư mục lưu trữ hình ảnh sản phẩm đồng bộ trên Server
+├── src/main/java/com/auction/
+│   ├── client/             # Client Module (JavaFX App, Controllers, Microservices, Session, View)
+│   ├── server/             # Server Module (Engine, Runtime, Service, DAO, Database, Network)
+│   ├── common/             # Domain Models, DTOs & Utilities
+│   └── models/             # Base Entity Model
+├── src/main/resources/     # Resources (11 tệp giao diện FXML, style.css, hình ảnh)
+├── src/test/               # Unit Tests (23 lớp kiểm thử với JUnit 5 & Mockito)
+└── server_uploads/         # Thư mục lưu trữ hình ảnh sản phẩm đồng bộ trên Server
 ```[cite: 3, 9]
 
 ### Chi tiết các Module chính:
@@ -80,8 +80,8 @@ Online_Auction_App/
    * **Network Layer (`server/network/`):** Quản lý giao tiếp TCP Socket và đóng gói gói tin Request–Response (`ClientSocket`, `ApiClient`, `ApiRequest`, `ApiResponse`).
 
 3. **Common & Domain Models (`com.auction.common` & `com.auction.models`):**
-   * **Cây kế thừa người dùng (`common/model/users/`):** `User` (abstract) -> `Bidder`, `Seller`, `Admin` cùng enum `Role`.
-   * **Cây kế thừa & Factory sản phẩm (`common/model/items/`):** `Item` -> `Art`, `Electronics`, `Vehicle` và lớp khởi tạo `ItemFactory` (Factory Pattern).
+   * **Cây kế thừa người dùng (`common/model/users/`):** `User` (abstract) → `Bidder`, `Seller`, `Admin` cùng enum `Role`.
+   * **Cây kế thừa & Factory sản phẩm (`common/model/items/`):** `Item` → `Art`, `Electronics`, `Vehicle` và lớp khởi tạo `ItemFactory` (Factory Pattern).
    * **Thực thể đấu giá (`common/model/auctions/`):** `Auction`, `AuctionStatus`, `BidTransaction`.
    * **DTO & Tiện ích (`common/dto/`, `common/util/`):** `AuctionSummary`, `BidHistoryPoint`, `DashboardStatsDTO`, `ProductAuctionInfo`, `Transaction`, `UserBidHistoryDTO`, `UserDTO`, `UserProfileDTO`, `AdminRecordDTO` và tiện ích đồng bộ ảnh `ImageSyncUtil`.[cite: 3, 4, 9]
 
@@ -93,11 +93,11 @@ Sau khi build bằng Maven (`mvn clean package`), dự án tạo ra 2 file **fat
 
 ```text
 Online_Auction_App/
-|-- server.jar              <- JAR Server (có sẵn tại thư mục gốc)
-|-- client.jar              <- JAR Client (có sẵn tại thư mục gốc)
-`-- target/
-    |-- server.jar          <- Được tạo sau khi chạy mvn package
-    `-- client.jar          <- Được tạo sau khi chạy mvn package
+├── server.jar              <- JAR Server (có sẵn tại thư mục gốc)
+├── client.jar              <- JAR Client (có sẵn tại thư mục gốc)
+└── target/
+    ├── server.jar          <- Được tạo sau khi chạy mvn package
+    └── client.jar          <- Được tạo sau khi chạy mvn package
 ```[cite: 4, 9]
 
 | File | Main Class | Mô tả |
