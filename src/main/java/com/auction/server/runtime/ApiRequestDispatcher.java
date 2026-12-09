@@ -731,7 +731,53 @@ public class ApiRequestDispatcher {
 
     private void getDashboardStats(ApiRequest request, ClientHandler handler) {
         DashboardStatsDTO stats = auctionService.getDashboardStats();
-        send(handler, request.getRequestId(), true, "OK", gson.toJson(stats));
+        JsonObject payload = stats != null
+                ? gson.toJsonTree(stats).getAsJsonObject()
+                : new JsonObject();
+
+        long currentProducts = getLongField(payload, "totalProducts", "totalItems");
+        if (currentProducts <= 0) {
+            try {
+                currentProducts = auctionService.getAllAuctionSummaries().size();
+            } catch (Exception ignored) {
+            }
+            payload.addProperty("totalProducts", currentProducts);
+        }
+
+        long currentAuctions = getLongField(payload, "activeAuctions", "activeAuction", "totalAuctions");
+        if (currentAuctions <= 0) {
+            try {
+                long openCount = auctionService.getOpenAuctionSummaries().size();
+                currentAuctions = openCount > 0 ? openCount : auctionService.getAllAuctionSummaries().size();
+            } catch (Exception ignored) {
+            }
+            payload.addProperty("activeAuctions", currentAuctions);
+            payload.addProperty("totalAuctions", currentAuctions);
+        }
+
+        long currentUsers = getLongField(payload, "totalUsers", "userCount", "totalBidders");
+        if (currentUsers <= 0) {
+            try {
+                currentUsers = userDAO.getAllUsers().size();
+            } catch (Exception ignored) {
+            }
+            payload.addProperty("totalUsers", currentUsers);
+        }
+
+        send(handler, request.getRequestId(), true, "OK", gson.toJson(payload));
+    }
+
+    private long getLongField(JsonObject obj, String... keys) {
+        if (obj == null) return 0;
+        for (String key : keys) {
+            if (obj.has(key) && !obj.get(key).isJsonNull()) {
+                try {
+                    return obj.get(key).getAsLong();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return 0;
     }
 
     private void getTransactionHistory(ApiRequest request, ClientHandler handler) {
