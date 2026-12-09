@@ -16,16 +16,16 @@
 
 <HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="620.0" prefWidth="920.0" style="-fx-background-color: #f8fafc;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.LoginController">
     <children>
-        <!-- PHẦN BÊN TRÁI: Banner thương hiệu UET sang trọng -->
-        <VBox alignment="CENTER" prefWidth="440.0" spacing="22.0" styleClass="brand-banner">
+        <!-- PHẦN BÊN TRÁI: Banner thương hiệu UET tối giản, sang trọng -->
+        <VBox alignment="CENTER" prefWidth="440.0" spacing="24.0" styleClass="brand-banner">
             <padding>
-                <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
+                <Insets bottom="44.0" left="44.0" right="44.0" top="44.0" />
             </padding>
             <children>
-                <!-- Khung chứa Logo có hiệu ứng phát sáng -->
+                <!-- Khung chứa Logo tinh tế, không phát sáng gắt -->
                 <StackPane styleClass="logo-glow-container">
                     <children>
-                        <ImageView fitHeight="145.0" fitWidth="145.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fitHeight="140.0" fitWidth="140.0" pickOnBounds="true" preserveRatio="true">
                             <image>
                                 <Image url="@uet_logo.png" />
                             </image>
@@ -33,51 +33,51 @@
                     </children>
                 </StackPane>
 
-                <VBox alignment="CENTER" spacing="6.0">
+                <VBox alignment="CENTER" spacing="8.0">
                     <children>
                         <Label text="AUCTION UET" textFill="WHITE">
                             <font>
-                                <Font name="System Bold" size="32.0" />
+                                <Font name="System Bold" size="30.0" />
                             </font>
                         </Label>
-                        <Label styleClass="gold-badge" text="★ SÀN ĐẤU GIÁ SINH VIÊN UET ★" />
+                        <Label styleClass="subtle-badge" text="SÀN ĐẤU GIÁ TRỰC TUYẾN UET" />
                     </children>
                 </VBox>
 
-                <Label alignment="CENTER" text="Nền tảng đấu giá trực tuyến minh bạch, tốc độ cao và an toàn dành riêng cho cộng đồng công nghệ." textAlignment="CENTER" textFill="#cbd5e1" wrapText="true">
+                <Label alignment="CENTER" text="Nền tảng đấu giá trực tuyến minh bạch, tốc độ cao và an toàn dành riêng cho cộng đồng công nghệ." textAlignment="CENTER" textFill="#94a3b8" wrapText="true">
                     <font>
                         <Font size="13.0" />
                     </font>
                 </Label>
 
-                <!-- 3 Thẻ Glassmorphism tạo chiều sâu -->
-                <VBox spacing="10.0" style="-fx-padding: 10 0 0 0;">
+                <!-- 2 Thẻ đặc điểm tối giản đồng bộ tông màu -->
+                <VBox spacing="10.0" style="-fx-padding: 8 0 0 0;">
                     <children>
-                        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="glass-feature-card">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="glass-feature-card">
                             <children>
-                                <Label text="⚡" textFill="#38bdf8">
+                                <Label text="•" textFill="#93c5fd">
                                     <font>
-                                        <Font size="16.0" />
+                                        <Font name="System Bold" size="16.0" />
                                     </font>
                                 </Label>
-                                <Label text="Đấu giá thời gian thực (Real-time Bidding)" textFill="#f1f5f9">
+                                <Label text="Đấu giá thời gian thực minh bạch" textFill="#e2e8f0">
                                     <font>
-                                        <Font name="System Bold" size="12.0" />
+                                        <Font size="12.5" />
                                     </font>
                                 </Label>
                             </children>
                         </HBox>
 
-                        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="glass-feature-card">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="glass-feature-card">
                             <children>
-                                <Label text="🛡️" textFill="#fbbf24">
+                                <Label text="•" textFill="#93c5fd">
                                     <font>
-                                        <Font size="16.0" />
+                                        <Font name="System Bold" size="16.0" />
                                     </font>
                                 </Label>
-                                <Label text="Kiểm duyệt sản phẩm &amp; giao dịch bảo mật" textFill="#f1f5f9">
+                                <Label text="Kiểm duyệt sản phẩm &amp; giao dịch an toàn" textFill="#e2e8f0">
                                     <font>
-                                        <Font name="System Bold" size="12.0" />
+                                        <Font size="12.5" />
                                     </font>
                                 </Label>
                             </children>
@@ -93,12 +93,12 @@
                 <!-- KHUNG 1: ĐĂNG NHẬP -->
                 <VBox fx:id="loginPane" alignment="CENTER" prefWidth="480.0" spacing="18.0" style="-fx-background-color: #ffffff;">
                     <padding>
-                        <Insets bottom="30.0" left="48.0" right="48.0" top="25.0" />
+                        <Insets bottom="30.0" left="52.0" right="52.0" top="25.0" />
                     </padding>
                     <children>
                         <HBox alignment="CENTER_RIGHT">
                             <children>
-                                <Label fx:id="errorLabel" prefHeight="18.0" prefWidth="350.0" text="" textFill="#ef4444">
+                                <Label fx:id="errorLabel" prefHeight="18.0" prefWidth="340.0" text="" textFill="#dc2626">
                                     <font>
                                         <Font name="System Bold" size="12.0" />
                                     </font>
@@ -109,12 +109,12 @@
 
                         <VBox alignment="CENTER_LEFT" spacing="4.0">
                             <children>
-                                <Label text="Chào mừng trở lại!" textFill="#0f172a">
+                                <Label text="Chào mừng trở lại" textFill="#0f172a">
                                     <font>
                                         <Font name="System Bold" size="26.0" />
                                     </font>
                                 </Label>
-                                <Label text="Đăng nhập để tiếp tục tham gia các phiên đấu giá hấp dẫn" textFill="#64748b">
+                                <Label text="Đăng nhập để tiếp tục tham gia các phiên đấu giá" textFill="#64748b">
                                     <font>
                                         <Font size="13.0" />
                                     </font>
@@ -153,7 +153,7 @@
                             </children>
                         </VBox>
 
-                        <Button fx:id="loginButton" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" styleClass="btn-primary-gradient" text="ĐĂNG NHẬP NGAY">
+                        <Button fx:id="loginButton" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" styleClass="btn-primary-gradient" text="Đăng nhập">
                             <VBox.margin>
                                 <Insets top="6.0" />
                             </VBox.margin>
@@ -187,7 +187,7 @@
                 <!-- KHUNG 2: ĐĂNG KÝ (Ẩn mặc định, hiện khi bấm Đăng ký) -->
                 <VBox fx:id="registerPane" alignment="CENTER" prefWidth="480.0" spacing="14.0" style="-fx-background-color: #ffffff;" visible="false">
                     <padding>
-                        <Insets bottom="25.0" left="48.0" right="48.0" top="25.0" />
+                        <Insets bottom="25.0" left="52.0" right="52.0" top="25.0" />
                     </padding>
                     <children>
                         <VBox alignment="CENTER_LEFT" spacing="4.0">
@@ -248,7 +248,7 @@
                             </children>
                         </VBox>
 
-                        <Button fx:id="registerButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" styleClass="btn-primary-gradient" text="HOÀN TẤT ĐĂNG KÝ">
+                        <Button fx:id="registerButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" styleClass="btn-primary-gradient" text="Tạo tài khoản">
                             <VBox.margin>
                                 <Insets top="6.0" />
                             </VBox.margin>

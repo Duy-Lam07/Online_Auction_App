@@ -1,14 +1,49 @@
 /* ==========================================================================
-1. SIDEBAR DỌC, THANH TIÊU ĐỀ & CÁC NÚT ĐIỀU HƯỚNG (HOME / MAIN / ADMIN)
+   0. DESIGN TOKENS & TYPOGRAPHY (BIẾN MÀU TOÀN CỤC & FONT)
+   ========================================================================== */
+.root {
+    -fx-primary: #2563eb;
+    -fx-primary-hover: #1d4ed8;
+    -fx-primary-soft: #eff6ff;
+    -fx-brand-deep: #091e3a;
+    -fx-brand-mid: #0d5cbe;
+
+    -fx-dark-sidebar: #0f172a;
+    -fx-dark-sidebar-hover: #1e293b;
+
+    -fx-bg-app: #f1f5f9;
+    -fx-bg-surface: #ffffff;
+    -fx-border-color: #e2e8f0;
+
+    -fx-text-main: #0f172a;
+    -fx-text-secondary: #475569;
+    -fx-text-muted: #94a3b8;
+
+    -fx-success: #16a34a;
+    -fx-warning: #d97706;
+    -fx-danger: #dc2626;
+
+    -fx-font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.label, .text {
+    -fx-font-smoothing-type: gray;
+}
+
+/* ==========================================================================
+   1. SIDEBAR DỌC, THANH TIÊU ĐỀ & CÁC NÚT ĐIỀU HƯỚNG (HOME / MAIN / ADMIN)
    ========================================================================== */
 .nav-btn,
 #btnTrangChu, #btnDanhSachDauGia, #btnDangSanPham, #btnLichSu, #btnNapTien, #btnQuanLyNguoiDung,
 #btnSanPham, #btnNguoiDung, #btnPhienDauGia, #btnPheDuyetSanPham {
     -fx-background-radius: 8;
-    -fx-padding: 0 14;
+    -fx-padding: 10 14;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
+    -fx-cursor: hand;
 }
 
 .nav-btn:hover,
@@ -25,12 +60,21 @@
     -fx-text-fill: #ffffff;
 }
 
+.nav-btn-active {
+    -fx-background-color: rgba(37, 99, 235, 0.22);
+    -fx-text-fill: #60a5fa;
+    -fx-border-color: transparent transparent transparent #3b82f6;
+    -fx-border-width: 0 0 0 3;
+    -fx-background-radius: 0 8 8 0;
+}
+
 .header-btn,
 #accButton, #btnUserProfile, #btnAdminPanel, #btnRefreshAll, #btnLogout {
-    -fx-background-radius: 6;
-    -fx-padding: 0 14;
-    -fx-font-size: 12px;
+    -fx-background-radius: 8;
+    -fx-padding: 7 14;
+    -fx-font-size: 12.5px;
     -fx-font-weight: bold;
+    -fx-cursor: hand;
 }
 
 #accButton:hover, #btnUserProfile:hover, #btnRefreshAll:hover {
@@ -38,18 +82,13 @@
     -fx-text-fill: #ffffff;
 }
 
-#btnBrowseAuctions:hover, #btnAdminPanel:hover {
-    -fx-background-color: #1d4ed8;
-    -fx-text-fill: #ffffff;
-}
-
-#btnHowItWorks:hover {
-    -fx-background-color: #334155;
+#btnAdminPanel:hover {
+    -fx-background-color: -fx-primary-hover;
     -fx-text-fill: #ffffff;
 }
 
 #btnLogout:hover {
-    -fx-background-color: #dc2626;
+    -fx-background-color: -fx-danger;
     -fx-text-fill: #ffffff;
 }
 
@@ -64,35 +103,102 @@
     -fx-padding: 3 10;
 }
 
-.button:hover {
-    -fx-opacity: 0.94;
+/* ==========================================================================
+   2. HỆ THỐNG NÚT BẤM TÁI SỬ DỤNG (BUTTON SYSTEM)
+   ========================================================================== */
+.btn-primary {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
 }
 
-.button:pressed {
-    -fx-opacity: 0.82;
+.btn-primary:hover {
+    -fx-background-color: -fx-primary-hover;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: #1e40af;
+}
+
+.btn-secondary {
+    -fx-background-color: #f8fafc;
+    -fx-text-fill: -fx-text-main;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #e2e8f0;
+}
+
+.btn-success {
+    -fx-background-color: -fx-success;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.btn-success:hover {
+    -fx-background-color: #15803d;
+}
+
+.btn-danger {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: -fx-danger;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.btn-danger:hover {
+    -fx-background-color: -fx-danger;
+    -fx-text-fill: #ffffff;
 }
 
 /* ==========================================================================
-2. Ô NHẬP LIỆU (TEXTFIELD & PASSWORDFIELD)
+   3. Ô NHẬP LIỆU (TEXTFIELD, PASSWORDFIELD & TEXTAREA)
    ========================================================================== */
-.text-field, .password-field {
-    -fx-padding: 6 12;
+.text-field, .password-field, .text-area {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 7 12;
     -fx-prompt-text-fill: #94a3b8;
+    -fx-text-fill: #0f172a;
 }
 
-.text-field:hover, .password-field:hover {
+.text-field:hover, .password-field:hover, .text-area:hover {
     -fx-border-color: #94a3b8;
 }
 
-.text-field:focused, .password-field:focused {
+.text-field:focused, .password-field:focused, .text-area:focused {
     -fx-background-color: #ffffff;
     -fx-border-color: #3b82f6;
     -fx-border-width: 1.5;
     -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.25), 8, 0, 0, 0);
 }
 
+.text-area .content {
+    -fx-background-color: transparent;
+}
+
 /* ==========================================================================
-3. BẢNG DỮ LIỆU ĐẤU GIÁ, LỊCH SỬ & QUẢN TRỊ (TABLEVIEW)
+   4. BẢNG DỮ LIỆU ĐẤU GIÁ, LỊCH SỬ & QUẢN TRỊ (TABLEVIEW)
    ========================================================================== */
 .table-view {
     -fx-background-color: #ffffff;
@@ -109,6 +215,10 @@
     -fx-border-width: 1;
 }
 
+.table-view .column-header-background .filler {
+    -fx-background-color: #f8fafc;
+}
+
 .table-view .column-header {
     -fx-background-color: transparent;
     -fx-size: 40px;
@@ -118,7 +228,13 @@
     -fx-text-fill: #475569;
     -fx-font-weight: bold;
     -fx-font-size: 12.5px;
-    -fx-alignment: CENTER-LEFT;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-view .table-cell {
+    -fx-border-color: transparent;
+    -fx-padding: 0 12;
+    -fx-alignment: CENTER_LEFT;
 }
 
 .table-row-cell {
@@ -148,9 +264,13 @@
 }
 
 /* ==========================================================================
-4. DANH SÁCH LỊCH SỬ GIAO DỊCH (LISTVIEW)
+   5. DANH SÁCH LỊCH SỬ GIAO DỊCH (LISTVIEW)
    ========================================================================== */
 .list-view {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
     -fx-padding: 4;
 }
 
@@ -179,7 +299,7 @@
 }
 
 /* ==========================================================================
-5. COMBOBOX, DATEPICKER & THANH CUỘN MẢNH (SCROLLBAR)
+   6. COMBOBOX, DATEPICKER, DIALOG & THANH CUỘN MẢNH (SCROLLBAR)
    ========================================================================== */
 .combo-box, .date-picker {
     -fx-background-color: #f8fafc;
@@ -191,6 +311,31 @@
 .combo-box:focused, .date-picker:focused {
     -fx-border-color: #3b82f6;
     -fx-background-color: #ffffff;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.14), 12, 0, 0, 4);
+}
+
+.dialog-pane {
+    -fx-background-color: #ffffff;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: transparent transparent #e2e8f0 transparent;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
 }
 
 .scroll-bar:vertical, .scroll-bar:horizontal {
@@ -213,58 +358,197 @@
 }
 
 /* ==========================================================================
-6. GIAO DIỆN ĐĂNG NHẬP & ĐĂNG KÝ CAO CẤP (LOGIN / REGISTER)
+   7. CARD SẢN PHẨM, THỐNG KÊ & BADGE TRẠNG THÁI
+   ========================================================================== */
+.auction-card {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -fx-border-color;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 14;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.05), 10, 0, 0, 3);
+    -fx-cursor: hand;
+}
+
+.auction-card:hover {
+    -fx-border-color: #93c5fd;
+    -fx-effect: dropshadow(three-pass-box, rgba(37, 99, 235, 0.15), 16, 0, 0, 6);
+}
+
+.stat-card {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -fx-border-color;
+    -fx-border-radius: 12;
+    -fx-padding: 16 20;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.04), 8, 0, 0, 2);
+}
+
+.badge-live {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 10;
+    -fx-background-radius: 20;
+}
+
+.badge-pending {
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #b45309;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 10;
+    -fx-background-radius: 20;
+}
+
+.badge-ended {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #475569;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 10;
+    -fx-background-radius: 20;
+}
+
+/* ==========================================================================
+   8. GIAO DIỆN TRANG CHỦ (HOME.FXML)
+   ========================================================================== */
+.home-navbar {
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent transparent #e2e8f0 transparent;
+    -fx-border-width: 1;
+    -fx-padding: 12 28;
+}
+
+.home-hero {
+    -fx-background-color: linear-gradient(to right, #091e3a, #0f3a7d, #1d4ed8);
+    -fx-background-radius: 16;
+    -fx-padding: 32 36;
+    -fx-effect: dropshadow(three-pass-box, rgba(15, 23, 42, 0.16), 20, 0, 0, 8);
+}
+
+.hero-title {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.hero-subtitle {
+    -fx-text-fill: #cbd5e1;
+    -fx-font-size: 14px;
+}
+
+#btnBrowseAuctions, .btn-hero-primary {
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #0d5cbe;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 11 22;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.18), 10, 0, 0, 3);
+}
+
+#btnBrowseAuctions:hover, .btn-hero-primary:hover {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #1d4ed8;
+}
+
+#btnHowItWorks, .btn-hero-glass {
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-border-color: rgba(255, 255, 255, 0.35);
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 20;
+    -fx-cursor: hand;
+}
+
+#btnHowItWorks:hover, .btn-hero-glass:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.24);
+}
+
+.section-heading {
+    -fx-text-fill: #0f172a;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+
+.step-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12;
+    -fx-padding: 20;
+}
+
+.step-number-badge {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #2563eb;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-background-radius: 999;
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-alignment: CENTER;
+}
+
+/* ==========================================================================
+   9. GIAO DIỆN ĐĂNG NHẬP & ĐĂNG KÝ TỐI GIẢN, SANG TRỌNG (LOGIN / REGISTER)
    ========================================================================== */
 .brand-banner {
-    -fx-background-color: linear-gradient(to bottom right, #091e3a, #0d47a1, #1976d2);
+    -fx-background-color: linear-gradient(to bottom right, #090d16, #0f1e36, #162d50);
 }
 
 .logo-glow-container {
-    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-color: rgba(255, 255, 255, 0.06);
     -fx-background-radius: 100;
     -fx-padding: 18;
-    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-border-color: rgba(255, 255, 255, 0.14);
     -fx-border-radius: 100;
-    -fx-border-width: 1.5;
-    -fx-effect: dropshadow(gaussian, rgba(56, 189, 248, 0.45), 25, 0.2, 0, 0);
+    -fx-border-width: 1;
 }
 
-.gold-badge {
-    -fx-background-color: rgba(251, 191, 36, 0.18);
-    -fx-border-color: rgba(251, 191, 36, 0.55);
+.subtle-badge {
+    -fx-background-color: rgba(148, 163, 184, 0.14);
+    -fx-border-color: rgba(148, 163, 184, 0.28);
     -fx-border-radius: 20;
     -fx-background-radius: 20;
-    -fx-text-fill: #fde047;
-    -fx-font-size: 11px;
+    -fx-text-fill: #cbd5e1;
+    -fx-font-size: 10.5px;
     -fx-font-weight: bold;
     -fx-padding: 4 14;
 }
 
 .glass-feature-card {
-    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-background-color: rgba(255, 255, 255, 0.05);
     -fx-background-radius: 10;
-    -fx-border-color: rgba(255, 255, 255, 0.18);
+    -fx-border-color: rgba(255, 255, 255, 0.10);
     -fx-border-radius: 10;
-    -fx-padding: 10 14;
+    -fx-padding: 11 16;
 }
 
 .server-box {
     -fx-background-color: #f8fafc;
-    -fx-background-radius: 10;
+    -fx-background-radius: 8;
     -fx-border-color: #e2e8f0;
-    -fx-border-radius: 10;
-    -fx-padding: 10 12;
+    -fx-border-radius: 8;
+    -fx-padding: 8 12;
 }
 
 .input-label {
-    -fx-text-fill: #334155;
+    -fx-text-fill: #1e293b;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
 .input-label-small {
     -fx-text-fill: #64748b;
-    -fx-font-size: 10.5px;
+    -fx-font-size: 10px;
     -fx-font-weight: bold;
 }
 
@@ -273,7 +557,7 @@
     -fx-background-radius: 8;
     -fx-border-color: #cbd5e1;
     -fx-border-radius: 8;
-    -fx-border-width: 1.2;
+    -fx-border-width: 1;
     -fx-padding: 10 14;
     -fx-font-size: 13px;
     -fx-text-fill: #0f172a;
@@ -281,9 +565,9 @@
 
 .auth-input:focused {
     -fx-background-color: #ffffff;
-    -fx-border-color: #0d5cbe;
-    -fx-border-width: 1.6;
-    -fx-effect: dropshadow(gaussian, rgba(13, 92, 190, 0.22), 10, 0, 0, 0);
+    -fx-border-color: #1e40af;
+    -fx-border-width: 1.4;
+    -fx-effect: dropshadow(gaussian, rgba(30, 64, 175, 0.12), 8, 0, 0, 0);
 }
 
 .auth-combo {
@@ -296,23 +580,25 @@
 }
 
 .btn-primary-gradient {
-    -fx-background-color: linear-gradient(to right, #0d5cbe, #2563eb);
+    -fx-background-color: #162d50;
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
-    -fx-font-size: 14px;
-    -fx-background-radius: 10;
+    -fx-font-size: 13.5px;
+    -fx-background-radius: 8;
     -fx-padding: 12 20;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(three-pass-box, rgba(37, 99, 235, 0.38), 14, 0, 0, 5);
 }
 
 .btn-primary-gradient:hover {
-    -fx-background-color: linear-gradient(to right, #1d4ed8, #3b82f6);
-    -fx-effect: dropshadow(three-pass-box, rgba(37, 99, 235, 0.55), 18, 0, 0, 6);
+    -fx-background-color: #1e3a8a;
+}
+
+.btn-primary-gradient:pressed {
+    -fx-background-color: #0f1e36;
 }
 
 .link-highlight {
-    -fx-text-fill: #0d5cbe;
+    -fx-text-fill: #1e40af;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
     -fx-cursor: hand;
@@ -325,10 +611,17 @@
 
 .server-chip-btn {
     -fx-background-color: #f1f5f9;
-    -fx-background-radius: 20;
-    -fx-text-fill: #475569;
+    -fx-background-radius: 6;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 6;
+    -fx-text-fill: #64748b;
     -fx-font-weight: bold;
     -fx-font-size: 11px;
-    -fx-padding: 5 10;
+    -fx-padding: 4 9;
     -fx-cursor: hand;
+}
+
+.server-chip-btn:hover {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #0f172a;
 }
