@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
@@ -13,255 +14,254 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<HBox stylesheets="@style.css" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" style="-fx-background-color: white;" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.LoginController">
+<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="620.0" prefWidth="920.0" style="-fx-background-color: #f8fafc;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.LoginController">
     <children>
-        <!-- PHẦN BÊN TRÁI: Banner thương hiệu UET -->
-        <VBox alignment="CENTER" prefWidth="450.0" spacing="20.0" style="-fx-background-color: #0d5cbe;">
+        <!-- PHẦN BÊN TRÁI: Banner thương hiệu UET tối giản, sang trọng -->
+        <VBox alignment="CENTER" prefWidth="440.0" spacing="24.0" styleClass="brand-banner">
             <padding>
-                <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
+                <Insets bottom="44.0" left="44.0" right="44.0" top="44.0" />
             </padding>
             <children>
-                <VBox alignment="CENTER" prefHeight="90.0" prefWidth="90.0">
+                <!-- Khung chứa Logo tinh tế, không phát sáng gắt -->
+                <StackPane styleClass="logo-glow-container">
                     <children>
-                        <ImageView fitHeight="171.0" fitWidth="161.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fitHeight="140.0" fitWidth="140.0" pickOnBounds="true" preserveRatio="true">
                             <image>
                                 <Image url="@uet_logo.png" />
                             </image>
                         </ImageView>
                     </children>
+                </StackPane>
+
+                <VBox alignment="CENTER" spacing="8.0">
+                    <children>
+                        <Label text="AUCTION UET" textFill="WHITE">
+                            <font>
+                                <Font name="System Bold" size="30.0" />
+                            </font>
+                        </Label>
+                        <Label styleClass="subtle-badge" text="SÀN ĐẤU GIÁ TRỰC TUYẾN UET" />
+                    </children>
                 </VBox>
 
-                <Label text="AuctionUET" textFill="WHITE">
-                    <font>
-                        <Font name="System Bold" size="32.0" />
-                    </font>
-                </Label>
-
-                <Label text="Welcome User!" textFill="WHITE">
-                    <font>
-                        <Font name="System Bold" size="16.0" />
-                    </font>
-                </Label>
-
-                <Label alignment="CENTER" text="Nền tảng đấu giá trực tuyến uy tín dành cho sinh viên UET" textAlignment="CENTER" textFill="#cbd5e1" wrapText="true">
+                <Label alignment="CENTER" text="Nền tảng đấu giá trực tuyến minh bạch, tốc độ cao và an toàn dành riêng cho cộng đồng công nghệ." textAlignment="CENTER" textFill="#94a3b8" wrapText="true">
                     <font>
                         <Font size="13.0" />
                     </font>
                 </Label>
+
+                <!-- 2 Thẻ đặc điểm tối giản đồng bộ tông màu -->
+                <VBox spacing="10.0" style="-fx-padding: 8 0 0 0;">
+                    <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="glass-feature-card">
+                            <children>
+                                <Label text="•" textFill="#93c5fd">
+                                    <font>
+                                        <Font name="System Bold" size="16.0" />
+                                    </font>
+                                </Label>
+                                <Label text="Đấu giá thời gian thực minh bạch" textFill="#e2e8f0">
+                                    <font>
+                                        <Font size="12.5" />
+                                    </font>
+                                </Label>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="glass-feature-card">
+                            <children>
+                                <Label text="•" textFill="#93c5fd">
+                                    <font>
+                                        <Font name="System Bold" size="16.0" />
+                                    </font>
+                                </Label>
+                                <Label text="Kiểm duyệt sản phẩm &amp; giao dịch an toàn" textFill="#e2e8f0">
+                                    <font>
+                                        <Font size="12.5" />
+                                    </font>
+                                </Label>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
             </children>
         </VBox>
 
         <!-- PHẦN BÊN PHẢI: StackPane chứa 2 khung Đăng nhập & Đăng ký -->
-        <StackPane prefWidth="450.0" HBox.hgrow="ALWAYS">
+        <StackPane prefWidth="480.0" style="-fx-background-color: #ffffff;" HBox.hgrow="ALWAYS">
             <children>
                 <!-- KHUNG 1: ĐĂNG NHẬP -->
-                <VBox fx:id="loginPane" prefWidth="450.0" spacing="15.0" style="-fx-background-color: white;">
+                <VBox fx:id="loginPane" alignment="CENTER" prefWidth="480.0" spacing="18.0" style="-fx-background-color: #ffffff;">
                     <padding>
-                        <Insets bottom="30.0" left="40.0" right="40.0" top="20.0" />
+                        <Insets bottom="30.0" left="52.0" right="52.0" top="25.0" />
                     </padding>
                     <children>
                         <HBox alignment="CENTER_RIGHT">
                             <children>
-                                <Label fx:id="errorLabel" prefHeight="18.0" prefWidth="370.0" text="" textFill="RED">
+                                <Label fx:id="errorLabel" prefHeight="18.0" prefWidth="340.0" text="" textFill="#dc2626">
                                     <font>
                                         <Font name="System Bold" size="12.0" />
                                     </font>
                                 </Label>
-                                <Button mnemonicParsing="false" style="-fx-background-color: #e2e8f0; -fx-background-radius: 15;" text="S" textFill="#475569">
-                                    <font>
-                                        <Font name="System Bold" size="11.0" />
-                                    </font>
-                                    <padding>
-                                        <Insets bottom="5.0" left="9.0" right="9.0" top="5.0" />
-                                    </padding>
-                                </Button>
+                                <Button mnemonicParsing="false" styleClass="server-chip-btn" text="S" />
                             </children>
                         </HBox>
 
-                        <VBox alignment="CENTER" spacing="5.0">
+                        <VBox alignment="CENTER_LEFT" spacing="4.0">
                             <children>
-                                <Label text="Đăng nhập" textFill="#1e293b">
+                                <Label text="Chào mừng trở lại" textFill="#0f172a">
                                     <font>
-                                        <Font name="System Bold" size="24.0" />
+                                        <Font name="System Bold" size="26.0" />
                                     </font>
                                 </Label>
-                                <Label text="Đăng nhập để truy cập hệ thống đấu giá" textFill="#64748b">
+                                <Label text="Đăng nhập để tiếp tục tham gia các phiên đấu giá" textFill="#64748b">
                                     <font>
-                                        <Font size="12.0" />
+                                        <Font size="13.0" />
                                     </font>
                                 </Label>
                             </children>
                         </VBox>
 
-                        <VBox spacing="15.0">
+                        <VBox spacing="14.0">
                             <children>
-                                <VBox spacing="4.0">
+                                <!-- Khung cấu hình Server gom gọn tinh tế -->
+                                <VBox spacing="5.0" styleClass="server-box">
                                     <children>
-                                        <Label text="Cấu hình Server" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
+                                        <Label styleClass="input-label-small" text="CẤU HÌNH MÁY CHỦ (SERVER)" />
                                         <HBox spacing="10.0">
                                             <children>
-                                                <TextField fx:id="hostField" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="localhost" HBox.hgrow="ALWAYS" />
-                                                <TextField fx:id="portField" prefWidth="80.0" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" text="8888" />
+                                                <TextField fx:id="hostField" styleClass="auth-input" text="localhost" HBox.hgrow="ALWAYS" />
+                                                <TextField fx:id="portField" prefWidth="85.0" styleClass="auth-input" text="8888" />
                                             </children>
                                         </HBox>
                                     </children>
                                 </VBox>
 
-                                <VBox spacing="4.0">
+                                <VBox spacing="5.0">
                                     <children>
-                                        <Label text="Tên đăng nhập" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <TextField fx:id="usernameField" promptText="Nhập tên đăng nhập..." style="-fx-background-color: white; -fx-border-color: #3b82f6; -fx-border-radius: 4;" />
+                                        <Label styleClass="input-label" text="Tên đăng nhập" />
+                                        <TextField fx:id="usernameField" promptText="Nhập tên tài khoản của bạn..." styleClass="auth-input" />
                                     </children>
                                 </VBox>
 
-                                <VBox spacing="4.0">
+                                <VBox spacing="5.0">
                                     <children>
-                                        <Label text="Mật khẩu" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <PasswordField fx:id="passwordField" promptText="Nhập mật khẩu..." style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                        <Label styleClass="input-label" text="Mật khẩu" />
+                                        <PasswordField fx:id="passwordField" promptText="••••••••" styleClass="auth-input" />
                                     </children>
                                 </VBox>
                             </children>
                         </VBox>
 
-                        <Button fx:id="loginButton" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng nhập">
-                            <font>
-                                <Font name="System Bold" size="14.0" />
-                            </font>
-                            <padding>
-                                <Insets bottom="10.0" top="10.0" />
-                            </padding>
+                        <Button fx:id="loginButton" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleLogin" styleClass="btn-primary-gradient" text="Đăng nhập">
+                            <VBox.margin>
+                                <Insets top="6.0" />
+                            </VBox.margin>
                         </Button>
 
-                        <HBox alignment="CENTER" spacing="5.0">
+                        <HBox alignment="CENTER" spacing="10.0">
                             <children>
-                                <Label text="Bạn chưa có tài khoản?" textFill="#64748b">
+                                <Separator HBox.hgrow="ALWAYS" />
+                                <Label text="HOẶC" textFill="#94a3b8">
                                     <font>
-                                        <Font size="12.0" />
+                                        <Font name="System Bold" size="10.0" />
                                     </font>
                                 </Label>
-                                <Label onMouseClicked="#handleSwitchToRegister" style="-fx-cursor: hand;" text="Đăng ký" textFill="#0d5cbe">
+                                <Separator HBox.hgrow="ALWAYS" />
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER" spacing="6.0">
+                            <children>
+                                <Label text="Chưa có tài khoản AuctionUET?" textFill="#64748b">
                                     <font>
-                                        <Font name="System Bold" size="12.0" />
+                                        <Font size="13.0" />
                                     </font>
                                 </Label>
+                                <Label onMouseClicked="#handleSwitchToRegister" styleClass="link-highlight" text="Đăng ký miễn phí" />
                             </children>
                         </HBox>
                     </children>
                 </VBox>
 
                 <!-- KHUNG 2: ĐĂNG KÝ (Ẩn mặc định, hiện khi bấm Đăng ký) -->
-                <VBox fx:id="registerPane" prefWidth="450.0" spacing="12.0" style="-fx-background-color: white;" visible="false">
+                <VBox fx:id="registerPane" alignment="CENTER" prefWidth="480.0" spacing="14.0" style="-fx-background-color: #ffffff;" visible="false">
                     <padding>
-                        <Insets bottom="25.0" left="40.0" right="40.0" top="25.0" />
+                        <Insets bottom="25.0" left="52.0" right="52.0" top="25.0" />
                     </padding>
                     <children>
-                        <VBox alignment="CENTER" spacing="4.0">
+                        <VBox alignment="CENTER_LEFT" spacing="4.0">
                             <children>
-                                <Label text="Đăng ký tài khoản" textFill="#1e293b">
+                                <Label text="Tạo tài khoản mới" textFill="#0f172a">
                                     <font>
-                                        <Font name="System Bold" size="24.0" />
+                                        <Font name="System Bold" size="25.0" />
                                     </font>
                                 </Label>
-                                <Label text="Tạo tài khoản mới để tham gia đấu giá" textFill="#64748b">
+                                <Label text="Gia nhập cộng đồng đấu giá dành cho sinh viên UET" textFill="#64748b">
                                     <font>
-                                        <Font size="12.0" />
+                                        <Font size="12.5" />
                                     </font>
                                 </Label>
                             </children>
                         </VBox>
 
-                        <VBox spacing="10.0">
+                        <VBox spacing="11.0">
                             <children>
-                                <VBox spacing="3.0">
+                                <VBox spacing="4.0">
                                     <children>
-                                        <Label text="Tên đăng nhập" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <TextField fx:id="regUsernameField" promptText="Nhập tên đăng nhập..." style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                        <Label styleClass="input-label" text="Tên đăng nhập" />
+                                        <TextField fx:id="regUsernameField" promptText="Ví dụ: duylam_uet" styleClass="auth-input" />
                                     </children>
                                 </VBox>
 
-                                <VBox spacing="3.0">
+                                <VBox spacing="4.0">
                                     <children>
-                                        <Label text="Email" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <TextField fx:id="regEmailField" promptText="Nhập địa chỉ email..." style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                        <Label styleClass="input-label" text="Email sinh viên / cá nhân" />
+                                        <TextField fx:id="regEmailField" promptText="example@vnu.edu.vn" styleClass="auth-input" />
                                     </children>
                                 </VBox>
 
-                                <VBox spacing="3.0">
+                                <HBox spacing="12.0">
                                     <children>
-                                        <Label text="Mật khẩu" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <PasswordField fx:id="regPasswordField" promptText="Nhập mật khẩu..." style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
-                                    </children>
-                                </VBox>
+                                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <Label styleClass="input-label" text="Mật khẩu" />
+                                                <PasswordField fx:id="regPasswordField" promptText="••••••••" styleClass="auth-input" />
+                                            </children>
+                                        </VBox>
 
-                                <VBox spacing="3.0">
-                                    <children>
-                                        <Label text="Xác nhận mật khẩu" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <PasswordField fx:id="regConfirmPasswordField" promptText="Nhập lại mật khẩu..." style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <Label styleClass="input-label" text="Xác nhận mật khẩu" />
+                                                <PasswordField fx:id="regConfirmPasswordField" promptText="••••••••" styleClass="auth-input" />
+                                            </children>
+                                        </VBox>
                                     </children>
-                                </VBox>
+                                </HBox>
 
-                                <VBox spacing="3.0">
+                                <VBox spacing="4.0">
                                     <children>
-                                        <Label text="Vai trò" textFill="#475569">
-                                            <font>
-                                                <Font size="11.0" />
-                                            </font>
-                                        </Label>
-                                        <ComboBox fx:id="roleComboBox" maxWidth="1.7976931348623157E308" promptText="Chọn vai trò (Bidder / Seller)" style="-fx-background-color: white; -fx-border-color: #cbd5e1; -fx-border-radius: 4;" />
+                                        <Label styleClass="input-label" text="Vai trò tham gia" />
+                                        <ComboBox fx:id="roleComboBox" maxWidth="1.7976931348623157E308" promptText="Chọn vai trò (Bidder / Seller)" styleClass="auth-combo" />
                                     </children>
                                 </VBox>
                             </children>
                         </VBox>
 
-                        <Button fx:id="registerButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" style="-fx-background-color: #0d5cbe; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" text="Đăng ký">
-                            <font>
-                                <Font name="System Bold" size="14.0" />
-                            </font>
-                            <padding>
-                                <Insets bottom="10.0" top="10.0" />
-                            </padding>
+                        <Button fx:id="registerButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleRegister" styleClass="btn-primary-gradient" text="Tạo tài khoản">
+                            <VBox.margin>
+                                <Insets top="6.0" />
+                            </VBox.margin>
                         </Button>
 
-                        <HBox alignment="CENTER" spacing="5.0">
+                        <HBox alignment="CENTER" spacing="6.0">
                             <children>
-                                <Label text="Đã có tài khoản?" textFill="#64748b">
+                                <Label text="Đã sở hữu tài khoản?" textFill="#64748b">
                                     <font>
-                                        <Font size="12.0" />
+                                        <Font size="13.0" />
                                     </font>
                                 </Label>
-                                <Label onMouseClicked="#handleBackToLogin" style="-fx-cursor: hand;" text="Đăng nhập" textFill="#0d5cbe">
-                                    <font>
-                                        <Font name="System Bold" size="12.0" />
-                                    </font>
-                                </Label>
+                                <Label onMouseClicked="#handleBackToLogin" styleClass="link-highlight" text="Quay lại Đăng nhập" />
                             </children>
                         </HBox>
                     </children>

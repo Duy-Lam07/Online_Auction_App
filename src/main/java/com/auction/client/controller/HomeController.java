@@ -6,6 +6,7 @@ import com.auction.server.network.ApiClient;
 import com.auction.server.network.ApiRequest;
 import com.auction.server.network.ApiResponse;
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import javafx.application.Platform;
@@ -143,36 +144,72 @@ public class HomeController {
     private void loadDashboardStats() {
         CompletableFuture.runAsync(() -> {
             try {
+                long products = 0;
+                long auctions = 0;
+                long users = 0;
+
                 ApiRequest req = new ApiRequest("GET_DASHBOARD_STATS", "{}");
                 ApiResponse res = ApiClient.getInstance().request(req);
                 if (res != null && res.isSuccess() && res.getData() != null && !res.getData().isBlank()) {
                     JsonObject obj = gson.fromJson(res.getData(), JsonObject.class);
                     if (obj != null) {
-                        long products = 0;
-                        if (obj.has("totalProducts")) products = obj.get("totalProducts").getAsLong();
-                        else if (obj.has("totalItems")) products = obj.get("totalItems").getAsLong();
-                        else if (obj.has("totalAuctions")) products = obj.get("totalAuctions").getAsLong();
+                        products = extractLong(obj, "totalProducts", "totalItems", "products");
+                        auctions = extractLong(obj, "activeAuctions", "activeAuction", "totalAuctions", "openAuctions", "auctions");
+                        users = extractLong(obj, "totalUsers", "userCount", "totalBidders", "totalMembers", "users");
 
-                        long auctions = 0;
-                        if (obj.has("activeAuctions")) auctions = obj.get("activeAuctions").getAsLong();
-                        else if (obj.has("activeAuction")) auctions = obj.get("activeAuction").getAsLong();
-
-                        long users = obj.has("totalUsers") ? obj.get("totalUsers").getAsLong() : 0;
-
-                        final long fProducts = products;
-                        final long fAuctions = auctions;
-                        final long fUsers = users;
-                        Platform.runLater(() -> updateStats(fProducts, fAuctions, fUsers));
+                        if (products <= 0) {
+                            products = extractLong(obj, "totalAuctions");
+                        }
                     }
                 }
+
+                // Dự phòng: nếu server cũ chưa trả totalUsers thì lấy trực tiếp từ GET_ALL_USERS
+                if (users <= 0) {
+                    ApiResponse userRes = ApiClient.getInstance().request(new ApiRequest("GET_ALL_USERS", "{}"));
+                    if (userRes != null && userRes.isSuccess() && userRes.getData() != null && !userRes.getData().isBlank()) {
+                        JsonArray userArr = gson.fromJson(userRes.getData(), JsonArray.class);
+                        if (userArr != null) {
+                            users = userArr.size();
+                        }
+                    }
+                }
+
+                // Dự phòng: nếu activeAuctions vẫn bằng 0 thì lấy từ GET_OPEN_AUCTIONS
+                if (auctions <= 0) {
+                    ApiResponse aucRes = ApiClient.getInstance().request(new ApiRequest("GET_OPEN_AUCTIONS", "{}"));
+                    if (aucRes != null && aucRes.isSuccess() && aucRes.getData() != null && !aucRes.getData().isBlank()) {
+                        JsonArray aucArr = gson.fromJson(aucRes.getData(), JsonArray.class);
+                        if (aucArr != null) {
+                            auctions = aucArr.size();
+                        }
+                    }
+                }
+
+                final long fProducts = products;
+                final long fAuctions = auctions;
+                final long fUsers = users;
+                Platform.runLater(() -> updateStats(fProducts, fAuctions, fUsers));
             } catch (Exception e) {
                 System.err.println("[HomeController] Lỗi tải thống kê: " + e.getMessage());
             }
         });
     }
 
+    private long extractLong(JsonObject obj, String... keys) {
+        for (String key : keys) {
+            if (obj.has(key) && !obj.get(key).isJsonNull()) {
+                try {
+                    return obj.get(key).getAsLong();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return 0;
+    }
+
     @FXML
     private void handleNavHome(ActionEvent event) {
+        loadDashboardStats();
         if (paneHowItWorksOverlay != null) {
             paneHowItWorksOverlay.setVisible(false);
         }
